@@ -1,5 +1,5 @@
 import { intlLocales, type Locale } from '../i18n/locale.ts';
-import type { Currency } from './currency.ts';
+import { currencyMarks, type Currency } from './currency.ts';
 
 /**
  * Money is always an integer number of minor units, never a float: cents for EUR, kopiykas
@@ -71,13 +71,14 @@ function toDecimalString(cents: Cents): `${number}` {
  * follow and it's the only kind of separator, it groups thousands: `1,240` and `1.240` are
  * both 1240, since nobody types tenths of a cent.
  *
- * Currency symbols and codes (€, ₴, EUR, UAH, грн) are ignored: the currency comes from the
- * account the amount belongs to, not from the text.
+ * Marks of supported currencies (€, ₴, EUR, UAH, грн) are ignored: the currency comes from
+ * the account the amount belongs to, not from the text. Anything else, such as `120 zł`,
+ * isn't an amount we can read, so it returns `null` rather than a number in the wrong currency.
  *
  * No floats are involved: the digits are joined as text and read as an integer.
  */
 export function parseMoney(input: string): Cents | null {
-  let text = input.replace(/\s/g, '').replace(/€|₴|eur|uah|грн/giu, '');
+  let text = input.replace(/\s/g, '').replace(currencyMarkPattern(), '');
 
   let sign = 1;
   if (text.startsWith('-') || text.startsWith('−')) {
@@ -117,6 +118,19 @@ export function parseMoney(input: string): Cents | null {
   const cents = Number((integerDigits || '0') + fraction.padEnd(2, '0'));
   if (!Number.isSafeInteger(cents)) return null;
   return cents === 0 ? 0 : sign * cents;
+}
+
+let markPattern: RegExp | undefined;
+
+/** Matches any supported currency mark, ignoring case (`eur`, `Грн`). */
+function currencyMarkPattern(): RegExp {
+  markPattern ??= new RegExp(
+    currencyMarks()
+      .map((mark) => mark.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|'),
+    'giu',
+  );
+  return markPattern;
 }
 
 /** Removes thousands separators, checking they sit every three digits. */

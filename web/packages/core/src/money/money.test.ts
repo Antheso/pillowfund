@@ -115,6 +115,10 @@ describe('parseMoney', () => {
     ['--3'],
     ['3-'],
     ['99999999999999999'],
+    // Unsupported currencies: rejected, never read as a number in the account's currency.
+    ['120 zł'],
+    ['$5'],
+    ['PLN 120'],
   ])('rejects %j', (input) => {
     expect(parseMoney(input)).toBeNull();
   });

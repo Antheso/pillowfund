@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currencies, defaultCurrency } from './currency.ts';
+import { currencies, currencyMarks, defaultCurrency } from './currency.ts';
 
 describe('currencies', () => {
   // Amounts are stored in hundredths. A currency with other minor units (yen has none)
@@ -25,5 +25,21 @@ describe('defaultCurrency', () => {
     [[], 'EUR'],
   ] as const)('%j → %s', (preferred, expected) => {
     expect(defaultCurrency(preferred)).toBe(expected);
+  });
+});
+
+describe('currencyMarks', () => {
+  it('has the codes, symbols and typed abbreviations of every supported currency', () => {
+    expect(currencyMarks()).toEqual(expect.arrayContaining(['EUR', '€', 'UAH', '₴', 'грн']));
+  });
+
+  it('lists longer marks first, so a mark is never cut by a shorter one inside it', () => {
+    const lengths = currencyMarks().map((mark) => mark.length);
+    expect(lengths).toEqual([...lengths].sort((a, b) => b - a));
+  });
+
+  it('has no marks of unsupported currencies', () => {
+    expect(currencyMarks()).not.toContain('zł');
+    expect(currencyMarks()).not.toContain('$');
   });
 });
