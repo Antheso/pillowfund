@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { AddAccountDialog } from '@/components/accounts/AddAccountDialog';
+import { Card } from '@/components/Card';
+import { Mascot } from '@/components/layout/Logo';
+import { Button } from '@/components/ui/button';
+
+/**
+ * Home before the first transaction (docs/mockups/HomeEmpty.dc.html): an invitation in place
+ * of Recent, and a budgets prompt. Without an account yet, the invitation is to add one.
+ * The Import CSV button joins in build step 6, the sync card in step 10.
+ */
+export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
+  const { t } = useTranslation();
+  const [adding, setAdding] = useState(false);
+
+  return (
+    <>
+      <Card className="flex flex-col gap-5 sm:flex-row sm:items-start">
+        <Mascot on="card" className="size-14 shrink-0" />
+        <div>
+          <h2 className="text-heading font-bold">
+            {hasAccount ? t('home.empty.historyTitle') : t('home.empty.accountTitle')}
+          </h2>
+          <p className="mt-2 max-w-prose text-body text-muted-foreground">
+            {hasAccount ? t('home.empty.historyText') : t('home.empty.accountText')}
+          </p>
+          {!hasAccount && (
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button onClick={() => setAdding(true)}>{t('accounts.add')}</Button>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Card className="max-w-xl">
+        <h2 className="text-title font-bold">{t('home.budgets')}</h2>
+        <p className="mt-2 text-body text-muted-foreground">{t('home.empty.budgetsText')}</p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link to="/budgets">{t('home.empty.setBudgets')}</Link>
+        </Button>
+      </Card>
+
+      <AddAccountDialog open={adding} onOpenChange={setAdding} />
+    </>
+  );
+}

@@ -1,5 +1,6 @@
 // @ts-check
 import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
@@ -15,7 +16,7 @@ const browserApis = [
   'navigator',
 ];
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: [
       '**/dist/**',
@@ -29,6 +30,35 @@ export default tseslint.config(
   {
     files: ['**/*.{js,ts,tsx}'],
     languageOptions: { globals: { ...globals.node } },
+  },
+
+  // Type-aware rules: ESLint asks the TypeScript compiler about types, which plain syntax
+  // rules can't see. Slower, so only the rules worth it.
+  {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: {
+      parserOptions: {
+        // Every TypeScript project in the workspace; a linted file must belong to one.
+        project: [
+          './apps/*/tsconfig.json',
+          './packages/*/tsconfig.json',
+          './packages/theme/tsconfig.node.json',
+        ],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      // APIs marked @deprecated (they disappear in the next major version).
+      '@typescript-eslint/no-deprecated': 'error',
+      // A promise nobody awaits or handles: its failure would vanish silently. Mark
+      // intentional fire-and-forget calls with `void`.
+      '@typescript-eslint/no-floating-promises': 'error',
+    },
+  },
+  // Tiny config files outside any TypeScript project: nothing there needs type information.
+  {
+    ...tseslint.configs.disableTypeChecked,
+    files: ['vitest.config.ts', 'packages/core/vitest.config.ts'],
   },
 
   // core and theme must run unchanged in a Web Worker, Node and React Native.
@@ -58,10 +88,10 @@ export default tseslint.config(
 
   {
     files: ['apps/web/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: { ...globals.browser } },
-    plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
+    plugins: { 'react-refresh': reactRefresh },
     rules: {
-      ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true, allowExportNames: ['buttonVariants'] },

@@ -2,7 +2,7 @@ import type { BudgetLine, Category, Currency } from '@pillowfund/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useFormatMoney } from '@/app/format';
-import { Card } from './Card';
+import { Card } from '@/components/Card';
 import { ProgressBar } from './ProgressBar';
 
 export function BudgetsCard(props: {

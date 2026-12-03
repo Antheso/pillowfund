@@ -2,7 +2,7 @@ import { monthProgress, type Currency, type IsoDate, type MonthSummary } from '@
 import { useTranslation } from 'react-i18next';
 import { useFormatMoney } from '@/app/format';
 import { ProgressBar } from './ProgressBar';
-import { Card } from './Card';
+import { Card } from '@/components/Card';
 
 export function LeftToSpendCard(props: {
   summary: MonthSummary;

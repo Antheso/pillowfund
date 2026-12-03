@@ -24,15 +24,33 @@ dev web_script="dev":
     (cd web && pnpm --filter @pillowfund/web {{web_script}}) &
     wait
 
-# Like `dev`, but other devices on your network can open the app (trusted networks only)
-dev-lan: (dev "dev:lan")
+# Like `dev`, but other devices on your network can open the app over HTTPS (trusted networks only)
+dev-lan: lan-cert-check (dev "dev:lan")
+
+# HTTPS certificate for the LAN recipes: crypto.randomUUID and Web Crypto only work in a secure
+# context, which plain http://192.168.x.x is not. Needs mkcert and its CA (`mkcert -install`).
+# Rerun when your LAN address changes. The key stays in .certs/ (git-ignored).
+lan-cert:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v mkcert >/dev/null || { echo "Install mkcert first: brew install mkcert && mkcert -install" >&2; exit 1; }
+    ip=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || true)
+    host="$(scutil --get LocalHostName).local"
+    mkdir -p .certs
+    mkcert -cert-file .certs/lan.pem -key-file .certs/lan-key.pem localhost 127.0.0.1 ::1 "$host" ${ip:+"$ip"}
+    echo "Open https://${ip:-$host}:5173 (dev) or :4173 (preview) from the other device."
+    echo "That device must trust this CA once: $(mkcert -CAROOT)/rootCA.pem"
+
+[private]
+lan-cert-check:
+    @test -f .certs/lan.pem || { echo "No LAN certificate yet. Run: just lan-cert" >&2; exit 1; }
 
 # Build the web app and serve it with the production CSP, on this machine only
 preview:
     cd web && pnpm --filter @pillowfund/web build && pnpm --filter @pillowfund/web preview
 
-# Like `preview`, but reachable from other devices on your network (trusted networks only)
-preview-lan:
+# Like `preview`, but reachable from other devices on your network over HTTPS (trusted networks only)
+preview-lan: lan-cert-check
     cd web && pnpm --filter @pillowfund/web build && pnpm --filter @pillowfund/web preview:lan
 
 # Stop DynamoDB Local

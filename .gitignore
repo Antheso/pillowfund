@@ -11,6 +11,8 @@
 !.env.example
 *.pem
 *.key
+# Local HTTPS certificate and key for `just dev-lan` (`just lan-cert`)
+.certs/
 
 # Node
 node_modules/

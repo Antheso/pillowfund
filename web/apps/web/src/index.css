@@ -18,6 +18,14 @@
   }
   /* Radix locks the page behind an open sheet with an injected <style> tag, which our CSP
      blocks. It also marks the body, so this rule from our own stylesheet does the job. */
+  /* Tailwind v4 dropped the pointer cursor on buttons; on the web people expect it on
+     anything clickable. Disabled controls keep the default. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  label[for] {
+    cursor: pointer;
+  }
   body[data-scroll-locked] {
     overflow: hidden;
   }

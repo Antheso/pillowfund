@@ -1,6 +1,7 @@
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 
@@ -24,6 +25,24 @@ export const contentSecurityPolicy = [
   "object-src 'none'",
 ].join('; ');
 
+/**
+ * HTTPS for the `:lan` scripts. Another device reaches us at http://192.168.x.x, which isn't a
+ * secure context, and browsers hide crypto.randomUUID and Web Crypto outside one. localhost
+ * counts as secure, so plain `dev` and `preview` stay on HTTP. The certificate comes from
+ * `just lan-cert` (mkcert) and lives in the git-ignored .certs/ at the repo root.
+ */
+function lanHttps() {
+  if (process.env.PILLOWFUND_HTTPS !== '1') return undefined;
+  const dir = fileURLToPath(new URL('../../../.certs/', import.meta.url));
+  if (!existsSync(`${dir}lan.pem`)) {
+    throw new Error('No LAN certificate in .certs/. Run `just lan-cert` first.');
+  }
+  return { cert: readFileSync(`${dir}lan.pem`), key: readFileSync(`${dir}lan-key.pem`) };
+}
+// Spread in only when present: the option is optional, so it may not be set to `undefined`.
+const https = lanHttps();
+const httpsOption = https ? { https } : {};
+
 export default defineConfig({
   plugins: [
     react(),
@@ -38,12 +57,14 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    ...httpsOption,
     proxy: {
       '/api': { target: apiTarget, changeOrigin: false },
     },
   },
   preview: {
     port: 4173,
+    ...httpsOption,
     headers: { 'Content-Security-Policy': contentSecurityPolicy },
   },
   build: {

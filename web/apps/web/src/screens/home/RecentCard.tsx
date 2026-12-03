@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useFormatDay, useFormatMoney } from '@/app/format';
 import { cn } from '@/lib/utils';
-import { Card } from './Card';
+import { Card } from '@/components/Card';
 
 const maxItems = 6;
 

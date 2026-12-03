@@ -54,6 +54,18 @@ export const en = {
     /** {{accounts}} is a list of account names. */
     uncounted_one: "{{accounts}} isn't counted in budgets yet: it's in another currency.",
     uncounted_other: "{{accounts}} aren't counted in budgets yet: they're in another currency.",
+    /** First time, in place of the summary cards (docs/mockups/HomeEmpty.dc.html). */
+    empty: {
+      accountTitle: 'Start with an account',
+      accountText:
+        'An account is where your money lives: a card, savings or cash. Add one to begin; you can add more any time.',
+      historyTitle: 'Bring in your history',
+      historyText:
+        'Import a CSV from your bank to see where your money went. Up to six months fills Insights right away, and your file never leaves this device.',
+      budgetsText:
+        'Pick a few categories and set a monthly limit. You can start with groceries and see how it feels.',
+      setBudgets: 'Set budgets',
+    },
   },
   budget: {
     /** "€212 / €400" */
@@ -64,6 +76,68 @@ export const en = {
   transactions: {
     count_one: '{{count}} transaction',
     count_other: '{{count}} transactions',
+  },
+  accounts: {
+    add: 'Add account',
+    empty: 'No accounts yet. Add the card or account you use most.',
+    /** Shown next to an account in a currency other than the main one. */
+    otherCurrency: 'Not in budgets yet',
+  },
+  /** One per Account['type']. */
+  accountTypes: {
+    checking: 'Card or current account',
+    savings: 'Savings',
+    credit: 'Credit card',
+    cash: 'Cash',
+  },
+  accountForm: {
+    title: 'Add account',
+    description: 'Amounts in this account will be in its currency.',
+    name: 'Name',
+    nameRequired: 'Give it a name, like "Swedbank card".',
+    type: 'Type',
+    currency: 'Currency',
+    balance: 'Balance today',
+    balanceHint: 'What your bank shows right now. Leave it empty to start from zero.',
+    balanceInvalid: "That doesn't look like an amount. Try something like 1250.50.",
+    save: 'Add account',
+    cancel: 'Cancel',
+  },
+  /** The default categories, named in the language the vault was created in. */
+  defaults: {
+    groups: {
+      food: 'Food',
+      home: 'Home',
+      gettingAround: 'Getting around',
+      health: 'Health',
+      lifestyle: 'Lifestyle',
+      income: 'Income',
+    },
+    categories: {
+      groceries: 'Groceries',
+      eatingOut: 'Eating out',
+      homeAndBills: 'Home and bills',
+      transport: 'Transport',
+      health: 'Health',
+      shopping: 'Shopping',
+      fun: 'Fun',
+      subscriptions: 'Subscriptions',
+      travel: 'Travel',
+      gifts: 'Gifts',
+      salary: 'Salary',
+      otherIncome: 'Other income',
+    },
+  },
+  errors: {
+    storageUnavailable:
+      "This browser isn't letting Pillowfund save data on this device. Private windows sometimes block it; a regular window should work.",
+  },
+  /** Developer tools in Settings, only in development builds. */
+  dev: {
+    title: 'Developer tools',
+    note: 'Only in development builds.',
+    loadSample: 'Load sample data',
+    clear: 'Clear data on this device',
   },
   screens: {
     comingSoon: 'This part of Pillowfund is on its way.',

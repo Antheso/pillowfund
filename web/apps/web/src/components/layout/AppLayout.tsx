@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 import { BottomTabs } from './BottomTabs';
@@ -20,7 +21,11 @@ export function AppLayout() {
         tabIndex={-1}
         className="w-full max-w-[1080px] min-w-0 px-5 pt-6 pb-28 outline-none md:px-10 md:pt-8 md:pb-12"
       >
-        <Outlet />
+        {/* Data is preloaded before the first render, so this almost never shows. A blank
+            frame is calmer than a spinner that flashes for a few milliseconds. */}
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
       </main>
       <BottomTabs className="md:hidden" />
     </div>

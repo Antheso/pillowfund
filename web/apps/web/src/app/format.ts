@@ -56,6 +56,15 @@ export function useFormatDay() {
   };
 }
 
+/** "Euro", "Українська гривня": a currency's name in the current language, capitalized. */
+export function useFormatCurrencyName() {
+  const locale = useLocale();
+  return (currency: Currency) => {
+    const name = new Intl.DisplayNames(intlLocales[locale], { type: 'currency' }).of(currency);
+    return capitalizeFirst(name ?? currency, locale);
+  };
+}
+
 /** "Swedbank card and Monobank", in the current language. */
 export function useFormatList() {
   const locale = useLocale();

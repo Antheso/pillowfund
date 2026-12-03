@@ -12,29 +12,29 @@ afterEach(() => {
 });
 
 describe('Home', () => {
-  it('greets and titles the current month', () => {
-    renderApp('/');
+  it('greets and titles the current month', async () => {
+    await renderApp('/', { sample: true });
     expect(screen.getByText('Good morning, friend')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'December' })).toBeInTheDocument();
   });
 
-  it('shows overspending kindly', () => {
-    renderApp('/');
+  it('shows overspending kindly', async () => {
+    await renderApp('/', { sample: true });
     // Eating out: €3.20 + €74 + €62.80 against €120.
     expect(screen.getByText("€20 over, that's okay")).toBeInTheDocument();
     // Transport: €80 − €6.40 − €39.60.
     expect(screen.getByText('€34 left')).toBeInTheDocument();
   });
 
-  it('says which accounts are left out of the totals', () => {
-    renderApp('/');
+  it('says which accounts are left out of the totals', async () => {
+    await renderApp('/', { sample: true });
     expect(
       screen.getByText("Monobank isn't counted in budgets yet: it's in another currency."),
     ).toBeInTheDocument();
   });
 
-  it('groups recent transactions by day, each in its account currency', () => {
-    renderApp('/');
+  it('groups recent transactions by day, each in its account currency', async () => {
+    await renderApp('/', { sample: true });
     const recent = screen.getByRole('heading', { name: 'Recent' }).closest('section');
     expect(recent).not.toBeNull();
     const card = within(recent as HTMLElement);
@@ -45,7 +45,7 @@ describe('Home', () => {
   });
 
   it('moves between months', async () => {
-    const { user } = renderApp('/');
+    const { user } = await renderApp('/', { sample: true });
     await user.click(screen.getByRole('button', { name: 'Previous month' }));
     expect(screen.getByRole('heading', { level: 1, name: 'November' })).toBeInTheDocument();
     expect(screen.getByText('No transactions this month yet.')).toBeInTheDocument();
@@ -54,5 +54,21 @@ describe('Home', () => {
     await user.click(screen.getByRole('button', { name: 'Next month' }));
     await user.click(screen.getByRole('button', { name: 'Next month' }));
     expect(screen.getByRole('heading', { level: 1, name: 'January 2027' })).toBeInTheDocument();
+  });
+
+  describe('the first time', () => {
+    it('invites to add an account, then to bring in history', async () => {
+      const { user } = await renderApp('/');
+      expect(screen.getByRole('heading', { name: 'Start with an account' })).toBeInTheDocument();
+      expect(screen.queryByText('Left to spend this month')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Add account' }));
+      const dialog = within(screen.getByRole('dialog', { name: 'Add account' }));
+      await user.type(dialog.getByLabelText('Name'), 'Revolut');
+      await user.click(dialog.getByRole('button', { name: 'Add account' }));
+
+      expect(screen.getByRole('heading', { name: 'Bring in your history' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Set budgets' })).toHaveAttribute('href', '/budgets');
+    });
   });
 });

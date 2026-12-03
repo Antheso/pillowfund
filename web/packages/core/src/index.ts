@@ -13,7 +13,8 @@ export type {
   YearMonth,
 } from './model/types.ts';
 export { collectionNames, defaultSettings, SETTINGS_ID } from './model/types.ts';
-export { budgetId } from './model/ids.ts';
+export { budgetId, newId } from './model/ids.ts';
+export { defaultCategories, defaultCategoryId } from './model/defaults.ts';
 export {
   addMonths,
   isIsoDate,
@@ -25,6 +26,18 @@ export {
   toIsoDate,
   type PartOfDay,
 } from './model/dates.ts';
+
+// Vault and accounts
+export { setUpVault, type SetupOptions } from './vault/setup.ts';
+export {
+  accountBalance,
+  accountProblems,
+  accountTypes,
+  maxAccountNameLength,
+  newAccount,
+  type AccountInput,
+  type AccountProblems,
+} from './accounts/accounts.ts';
 
 // Budget
 export {

@@ -24,6 +24,11 @@ export function setLocale(locale: Locale): void {
   void i18n.changeLanguage(locale);
 }
 
+/** The current language, outside React. */
+export function currentLocale(): Locale {
+  return isLocale(i18n.language) ? i18n.language : 'en';
+}
+
 /** The current language; components re-render when it changes. */
 export function useLocale(): Locale {
   const { i18n: instance } = useTranslation();

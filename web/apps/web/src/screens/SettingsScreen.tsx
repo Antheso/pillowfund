@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { setLocale, useLocale } from '@/app/i18n';
 import { setThemePreference, themePreferences, useThemePreference } from '@/app/theme';
+import { DevTools } from './DevTools';
 import { PageTitle } from './PageTitle';
 
 /** For now: theme and language. The rest of Settings arrives in build step 7. */
@@ -33,6 +34,7 @@ export function SettingsScreen() {
           onChange={setLocale}
           options={locales.map((value) => ({ value, label: t(`languages.${value}`), lang: value }))}
         />
+        {import.meta.env.DEV && <DevTools />}
       </div>
     </>
   );

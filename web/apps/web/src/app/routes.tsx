@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { AccountsScreen } from '@/screens/AccountsScreen';
 import { HomeScreen } from '@/screens/home/HomeScreen';
 import { PlaceholderScreen } from '@/screens/PlaceholderScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
@@ -13,7 +14,7 @@ export const routes: RouteObject[] = [
       { path: 'transactions', element: <PlaceholderScreen label="transactions" /> },
       { path: 'budgets', element: <PlaceholderScreen label="budgets" /> },
       { path: 'categories', element: <PlaceholderScreen label="categories" /> },
-      { path: 'accounts', element: <PlaceholderScreen label="accounts" /> },
+      { path: 'accounts', element: <AccountsScreen /> },
       { path: 'insights', element: <PlaceholderScreen label="insights" /> },
       { path: 'settings', element: <SettingsScreen /> },
       { path: '*', element: <Navigate to="/" replace /> },
