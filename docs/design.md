@@ -12,7 +12,7 @@ Pillowfund is a privacy-first budgeting web app: data is encrypted in the browse
 - End-to-end encrypted sync that a non-technical person can set up in minutes.
 - Learn React, C# and AWS on a real product; run for roughly $0–30 a month.
 
-**Not in the MVP:** bank linking, the mobile app, receipt scanning, split transactions, multi-currency, real-time sync, shared budgets, savings goals.
+**Not in the MVP:** bank linking, the mobile app, receipt scanning, split transactions, currency conversion (accounts can be in EUR or UAH, but totals count only the main currency until conversion arrives), real-time sync, shared budgets, savings goals.
 
 **Constraints**
 
@@ -131,13 +131,17 @@ Being signed in and being unlocked are separate: the session tells the server wh
 Each entity below is one record, encrypted and synced on its own; sync metadata (field stamps, tombstones) lives in a wrapper the sync layer handles, so the domain types stay clean.
 
 ```ts
-// Money is always an integer in minor units (cents), never a float.
+// Money is always an integer in minor units (cents, kopiykas), never a float.
 type Cents = number;
+
+// Supported currencies; each has two decimal places.
+type Currency = 'EUR' | 'UAH';
 
 interface Account {
   id: string;
   name: string;                  // "Swedbank card"
   type: 'cash' | 'checking' | 'savings' | 'credit';
+  currency: Currency;            // fixed once the account has transactions
   openingBalance: Cents;
   openingDate: string;           // 'YYYY-MM-DD'
   archived: boolean;
@@ -155,7 +159,7 @@ interface Transaction {
   id: string;
   accountId: string;
   date: string;                  // 'YYYY-MM-DD', local date
-  amount: Cents;                 // negative = money out
+  amount: Cents;                 // negative = money out; in the account's currency
   payee: string;                 // free text, autocompleted from history
   categoryId: string | null;     // null = uncategorized
   note?: string;
@@ -167,7 +171,7 @@ interface Budget {
   id: string;                    // deterministic: `${month}:${categoryId}`
   month: string;                 // 'YYYY-MM'
   categoryId: string;
-  amount: Cents;                 // a monthly limit, no rollover
+  amount: Cents;                 // a monthly limit, no rollover; in the main currency
 }
 
 interface ImportPreset {
@@ -176,6 +180,7 @@ interface ImportPreset {
   columns: { date: number; amount: number; payee: number; note?: number };
   dateFormat: string;            // 'YYYY-MM-DD' | 'DD.MM.YYYY'
   decimalSeparator: '.' | ',';
+  currency?: Currency;           // known for bundled bank presets
 }
 
 // Remembered cleanups for bank payee names, synced like any record
@@ -190,7 +195,7 @@ interface PayeeRule {
 interface Settings {
   id: 'settings';
   name?: string;                 // optional, for the greeting
-  currency: 'EUR';
+  mainCurrency: Currency;        // budgets and totals
   monthStartDay: number;         // 1, or payday, e.g. 25
 }
 ```
@@ -208,6 +213,17 @@ interface Settings {
 - **Bank formats are global and curated:** presets for the main Baltic and Ukrainian banks (Swedbank, SEB, Luminor, Revolut, Monobank, PrivatBank) ship with the app and are recognized by the CSV's header row. A user's own preset overrides the bundled one. The UI never lists the banks by name ("Most bank exports are recognized automatically"). Later, an opt-in "Share this format" sends only header names and settings for review; never automatic, since some bank exports carry personal details in their top lines.
 - **Payee names resolve on the device, in order:** the user's own `PayeeRule`, then a bundled merchant dictionary of public chains (Rimi, Maxima, Bolt, Telia…) with clean names and default categories, then cleanup heuristics (strip UAB, AB, SIA; fix capitals), then the raw bank text.
 - **Nothing is learned from users' data on the server.** It only holds ciphertext, and where people shop is exactly what Pillowfund promises to keep private.
+
+**Currencies**
+
+Each account has one currency, EUR or UAH, and its transactions inherit it; budgets and totals use one main currency from Settings.
+
+- **Where the currency comes from:** first setup asks for the main currency, guessing UAH when a preferred language names Ukraine as the region (`uk-UA`, `ru-UA`) and EUR otherwise (by region, not language: a Ukrainian in Vilnius spends euros). New accounts default to the main currency. CSV import detects the file's currency from the bank preset, then header hints (Monobank's `(UAH)`) or a single-valued currency column, and otherwise asks.
+- **No silent mismatches:** importing a file in one currency into an account in another is stopped with a kind explanation and an offer to import into a new account in the file's currency. Rows in other currencies within one file are unticked by default, like duplicates. Card payments abroad import the amount in the card's currency, which is what changed the balance.
+- **Changing currencies:** an account's currency is fixed once it has transactions (relabelling history would corrupt its balance); while empty it can change. Changing the main currency relabels budget limits without converting them, with a warning that says so.
+- **Transfers between currencies** need nothing extra: each side is in its own account's currency (−€50 from Swedbank, +₴2,300 on Monobank).
+- **In the MVP, totals count only main-currency accounts:** left to spend, budgets, category spending and Insights. Amounts always show in their own currency; account balances show in theirs, with a badge when it differs from the main currency; the Transactions summary bar gives one line per currency in the filter and never adds them together. When another currency is present, Home and Budgets say so in one quiet line ("Monobank isn't counted in budgets yet: it's in hryvnias").
+- **After launch, conversion:** the API fetches official daily rates (NBU for UAH, ECB for EUR) and caches them; the app keeps the rates it needs on the device for offline use; each transaction converts at the rate of its own date, so history doesn't shift. Rates are public data, fetched through our API so the browser never calls a third party. No data migration is needed.
 
 **Agreed for MVP:** monthly budget limits without rollover; payees as free text with autocomplete.
 
@@ -394,7 +410,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | --- | --- | --- |
 | Welcome | One-line pitch, language switch | Create account, Sign in |
 | Create account | Optional name, email, password with strength meter, marketing opt-in; derives the keys | First setup |
-| First setup | Optional guided setup, each step skippable or "Skip all": first account and opening balance, review categories, import up to 6 months of CSV history. Skipping applies sensible defaults | Home |
+| First setup | Optional guided setup, each step skippable or "Skip all": main currency, first account and opening balance, review categories, import up to 6 months of CSV history. Skipping applies sensible defaults | Home |
 | Sign in | Email and password on a new device; downloads the vault if sync is on | Home |
 | Unlock | Password only, "keep this device unlocked" option, forgot-password link | Home, Recover |
 | Recover | Email and recovery code, then a new password; or reset the vault | Unlock |
@@ -409,7 +425,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | Categories | Add, rename, group and archive categories; this month's spending per category | Transactions, filtered |
 | Accounts | Balances; add or archive accounts | Transactions, filtered; Import CSV |
 | Insights | Spending by category, 6-month trend; a friendly empty state until there's about a month of data | Transactions, filtered |
-| Settings | Name, email and password, sync and plan, Recovery Kit, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
+| Settings | Name, email and password, sync and plan, Recovery Kit, main currency, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
 
 **Overlays:** Quick add (`Cmd+K` anywhere; `12.50 coffee` fills amount, payee and a guessed category), the transaction editor (a side drawer with every field, transfers, delete), and the Import CSV wizard (upload, map columns, preview with duplicates flagged, confirm).
 
@@ -433,6 +449,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | Site vs app | Astro site at `pillowfund.com`, React SPA at `app.pillowfund.com` | Indexable marketing pages; strict CSP on the key-holding origin |
 | Mobile | Expo (React Native) later, sharing `packages/core` and `packages/theme` | React Native experience; native UI |
 | Languages | English and Ukrainian | |
+| Currencies | EUR and UAH, one per account; one main currency for budgets and totals; conversion at official daily rates after launch | Ukrainian banks are mainly UAH; a currency on the account keeps records consistent, and adding it before any data exists avoids a migration |
 | Payments | Paddle; €30/year or €4/month; no trial; 90-day lapse policy | Merchant of record handles EU VAT |
 
 **Open**

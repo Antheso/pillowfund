@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { isIsoDate, isYearMonth, monthOf, partOfDay, toIsoDate } from './dates.ts';
+import { budgetId } from './ids.ts';
+import { defaultSettings } from './types.ts';
+
+describe('budgetId', () => {
+  it('is the same on every device for the same month and category', () => {
+    expect(budgetId('2026-12', 'groceries')).toBe('2026-12:groceries');
+  });
+});
+
+describe('isIsoDate', () => {
+  it.each(['2026-12-03', '2024-02-29', '2000-02-29', '2026-01-31'])('accepts %s', (value) => {
+    expect(isIsoDate(value)).toBe(true);
+  });
+
+  it.each([
+    '2026-02-29',
+    '1900-02-29',
+    '2026-04-31',
+    '2026-13-01',
+    '2026-00-10',
+    '2026-1-3',
+    '2026-12-03T10:00',
+    '',
+  ])('rejects %j', (value) => {
+    expect(isIsoDate(value)).toBe(false);
+  });
+});
+
+describe('isYearMonth', () => {
+  it('accepts real months only', () => {
+    expect(isYearMonth('2026-12')).toBe(true);
+    expect(isYearMonth('2026-13')).toBe(false);
+    expect(isYearMonth('2026-12-03')).toBe(false);
+  });
+});
+
+describe('monthOf', () => {
+  it('takes the month of a date', () => {
+    expect(monthOf('2026-12-03')).toBe('2026-12');
+  });
+});
+
+describe('toIsoDate', () => {
+  it('uses the local calendar date, not UTC', () => {
+    // 23:30 local time stays on the same local day, whatever the machine's time zone.
+    expect(toIsoDate(new Date(2026, 11, 31, 23, 30))).toBe('2026-12-31');
+    expect(toIsoDate(new Date(2026, 0, 1, 0, 15))).toBe('2026-01-01');
+  });
+});
+
+describe('partOfDay', () => {
+  it.each([
+    [4, 'evening'],
+    [5, 'morning'],
+    [11, 'morning'],
+    [12, 'afternoon'],
+    [17, 'afternoon'],
+    [18, 'evening'],
+    [23, 'evening'],
+  ] as const)('%i:00 is %s', (hour, expected) => {
+    expect(partOfDay(hour)).toBe(expected);
+  });
+});
+
+describe('defaultSettings', () => {
+  it('starts with the chosen main currency and calendar months', () => {
+    expect(defaultSettings('UAH')).toEqual({
+      id: 'settings',
+      mainCurrency: 'UAH',
+      monthStartDay: 1,
+    });
+  });
+});

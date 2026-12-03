@@ -4,9 +4,7 @@
     // Plain TS tokens, shared with the web app, the site and later React Native:
     // no DOM and no Node types in src.
     "lib": ["ES2023"],
-    "types": [],
-    // Imports keep their .ts extension so Node can run scripts/generate.ts directly.
-    "allowImportingTsExtensions": true
+    "types": []
   },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"]

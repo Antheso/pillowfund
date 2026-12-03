@@ -44,6 +44,7 @@ Each side keeps its own native tooling. No Nx. Add Turborepo only if builds get 
 
 **Money and dates**
 - Money is always integer cents (`type Cents = number`). Never floats for amounts; format only at the edge.
+- Currencies are EUR and UAH. A transaction's currency is its account's; budgets and totals use the main currency from Settings, and there's no conversion in the MVP (see "Currencies" in `docs/design.md`). Never format or add up money without knowing its currency.
 - Dates are local calendar dates as `'YYYY-MM-DD'` strings; months as `'YYYY-MM'`.
 - Balances are always computed from transactions, never stored.
 
@@ -79,7 +80,7 @@ Work in small, reviewable steps; get each one running and tested before the next
 
 1. **Scaffold** the monorepo exactly as laid out above: pnpm workspace, TypeScript strict, ESLint and Prettier, Vitest; .NET solution with Api, Api.Tests and Infra; justfile; GitHub Actions for lint and test with path filters and gitleaks; `.gitignore`, `README.md`.
 2. **`packages/theme`**: Lavender dusk tokens from `docs/design.md`, exported for Tailwind (CSS variables) and as plain TS for later NativeWind use.
-3. **`packages/core` foundations**: domain types, money helpers (parse and format, EUR, en and uk locales), i18n setup, storage interface. Unit tests.
+3. **`packages/core` foundations**: domain types, money helpers (parse and format, EUR and UAH, en and uk locales), i18n setup, storage interface. Unit tests.
 4. **`apps/web` shell**: shadcn/ui themed with the tokens, sidebar layout (bottom tabs at phone width), light/dark switch, routing for the seven sidebar screens, Home built from `docs/mockups/Main.dc.html` with sample data.
 5. **Local data**: Dexie storage implementation, accounts, categories (fixed-ID defaults), transactions, quick add, Transactions screen with grouping and summary bar.
 6. **CSV import**: upload, map columns, review; bundled bank presets; payee cleanup and `PayeeRule`.
