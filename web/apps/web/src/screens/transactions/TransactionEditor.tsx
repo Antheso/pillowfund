@@ -7,11 +7,17 @@ import {
   maxPayeeLength,
   newTransaction,
   parseMoney,
+  leaveTransfer,
   pickAccount,
   transactionProblems,
+  transferProblems,
+  transferRecords,
+  transferSides,
   type IsoDate,
   type Transaction,
   type TransactionInput,
+  type TransferChanges,
+  type TransferInput,
 } from '@pillowfund/core';
 import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,8 +40,10 @@ import {
 import { useCollection, useDeleteRecords, useSaveRecords, useSettings } from '@/data/queries';
 import { cn } from '@/lib/utils';
 
-type Direction = 'out' | 'in';
-type Errors = Partial<Record<'amount' | 'payee' | 'date' | 'note', string>>;
+type Direction = 'out' | 'in' | 'transfer';
+type Errors = Partial<
+  Record<'amount' | 'payee' | 'toAccount' | 'received' | 'date' | 'note', string>
+>;
 
 /** Most past payees offered as suggestions; plenty for typing, light for the page. */
 const maxSuggestions = 300;
@@ -102,24 +110,35 @@ function EditorForm({
   const remove = useDeleteRecords('transactions');
   const id = useId();
 
+  const sides = original?.transferId !== undefined ? transferSides(original, transactions) : null;
+  const existing = sides
+    ? [sides.from, sides.to].filter((side) => side !== undefined)
+    : original
+      ? [original]
+      : [];
+  const usedAccounts = new Set(existing.map((side) => side.accountId));
+
   // Archived accounts and categories aren't offered, except the ones this transaction uses.
   const accounts = allAccounts
-    .filter((account) => !account.archived || account.id === original?.accountId)
+    .filter((account) => !account.archived || usedAccounts.has(account.id))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const canTransfer = sides !== null || allAccounts.filter((a) => !a.archived).length >= 2;
 
   const [direction, setDirection] = useState<Direction>(
-    original && original.amount > 0 ? 'in' : 'out',
+    sides ? 'transfer' : original && original.amount > 0 ? 'in' : 'out',
   );
-  const [amountText, setAmountText] = useState(
-    original ? amountInputText(Math.abs(original.amount), locale) : '',
-  );
-  const [payee, setPayee] = useState(original?.payee ?? '');
+  const [amountText, setAmountText] = useState(() => {
+    const amount = sides?.from?.amount ?? original?.amount;
+    return amount === undefined ? '' : amountInputText(Math.abs(amount), locale);
+  });
+  const [payee, setPayee] = useState(sides ? '' : (original?.payee ?? ''));
   // `undefined`: not chosen yet, so a new transaction gets a guess from its payee.
   const [chosenCategory, setChosenCategory] = useState<string | null | undefined>(
     original ? original.categoryId : undefined,
   );
   const [accountId, setAccountId] = useState(
     () =>
+      sides?.from?.accountId ??
       original?.accountId ??
       pickAccount({
         accounts,
@@ -129,12 +148,22 @@ function EditorForm({
       })?.id ??
       '',
   );
+  const [toAccountId, setToAccountId] = useState(
+    () => sides?.to?.accountId ?? accounts.find((other) => other.id !== accountId)?.id ?? '',
+  );
+  const [receivedText, setReceivedText] = useState(
+    sides?.to ? amountInputText(sides.to.amount, locale) : '',
+  );
   const [date, setDate] = useState<string>(original?.date ?? defaultDate);
   const [note, setNote] = useState(original?.note ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
+  const transfer = direction === 'transfer';
   const account = accounts.find((candidate) => candidate.id === accountId);
+  const toAccount = accounts.find((candidate) => candidate.id === toAccountId);
+  const differentCurrencies =
+    account !== undefined && toAccount !== undefined && account.currency !== toAccount.currency;
   const kind = direction === 'in' ? 'income' : 'expense';
   const choices = categories.filter(
     (category) =>
@@ -149,8 +178,53 @@ function EditorForm({
 
   const payees = pastPayees(transactions);
 
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const apply = (changes: TransferChanges) => {
+    save.mutate(changes.save, {
+      onSuccess: () => {
+        if (changes.remove.length > 0) remove.mutate(changes.remove, { onSuccess: onDone });
+        else onDone();
+      },
+    });
+  };
+
+  const showErrors = (found: Errors, order: readonly (keyof Errors)[]) => {
+    setErrors(found);
+    const first = order.find((field) => found[field]);
+    // Move focus to the first field to fix, so keyboard and screen reader users land on it.
+    if (first) document.getElementById(`${id}-${first}`)?.focus();
+    return first !== undefined;
+  };
+
+  const amountError = (text: string, required: string) =>
+    text.trim() === '' ? required : t('editor.amountInvalid');
+
+  const submitTransfer = () => {
+    const sent = amountText.trim() === '' ? null : parseMoney(amountText);
+    const received = receivedText.trim() === '' ? null : parseMoney(receivedText);
+    const input: TransferInput = {
+      fromAccountId: accountId,
+      toAccountId,
+      amount: sent === null ? 0 : Math.abs(sent),
+      received: received === null ? null : Math.abs(received),
+      date: isIsoDate(date) ? date : '',
+      note,
+    };
+    const problems = transferProblems(input, allAccounts);
+    const found: Errors = {
+      ...(problems.toAccountId && { toAccount: t('editor.sameAccount') }),
+      ...(problems.amount && { amount: amountError(amountText, t('editor.amountRequired')) }),
+      ...(problems.received && {
+        received: amountError(receivedText, t('editor.receivedRequired')),
+      }),
+      ...(problems.date && { date: t('editor.dateInvalid') }),
+      ...(problems.note && { note: t('editor.noteTooLong') }),
+    };
+    if (showErrors(found, ['toAccount', 'amount', 'received', 'date', 'note'])) return;
+    if (problems.fromAccountId) return;
+    apply(transferRecords(input, allAccounts, existing));
+  };
+
+  const submitTransaction = () => {
     const cents = amountText.trim() === '' ? null : parseMoney(amountText);
     const amount = cents === null ? 0 : direction === 'in' ? Math.abs(cents) : -Math.abs(cents);
     const input: TransactionInput = {
@@ -163,107 +237,174 @@ function EditorForm({
     };
     const problems = transactionProblems(input);
     const found: Errors = {
-      ...(problems.amount && {
-        amount: amountText.trim() === '' ? t('editor.amountRequired') : t('editor.amountInvalid'),
-      }),
+      ...(problems.amount && { amount: amountError(amountText, t('editor.amountRequired')) }),
       ...(problems.payee && { payee: t('editor.payeeRequired') }),
       ...(problems.date && { date: t('editor.dateInvalid') }),
       ...(problems.note && { note: t('editor.noteTooLong') }),
     };
-    setErrors(found);
-    const first = (['amount', 'payee', 'date', 'note'] as const).find((field) => found[field]);
-    if (first) {
-      // Move focus to the first field to fix, so keyboard and screen reader users land on it.
-      document.getElementById(`${id}-${first}`)?.focus();
-      return;
-    }
+    if (showErrors(found, ['amount', 'payee', 'date', 'note'])) return;
     if (problems.accountId) return; // No account to pick: the select shows that already.
-    const record = original ? editTransaction(original, input) : newTransaction(input);
-    save.mutate([record], { onSuccess: onDone });
+    if (sides && original) apply(leaveTransfer(original, existing, input));
+    else {
+      const record = original ? editTransaction(original, input) : newTransaction(input);
+      apply({ save: [record], remove: [] });
+    }
+  };
+
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (transfer) submitTransfer();
+    else submitTransaction();
   };
 
   const describedBy = (field: keyof Errors, hint = false) =>
     errors[field] ? `${id}-${field}-error` : hint ? `${id}-${field}-hint` : undefined;
 
+  const accountOptions = accounts.map((candidate) => (
+    <NativeSelectOption key={candidate.id} value={candidate.id}>
+      {candidate.name}
+    </NativeSelectOption>
+  ));
+
+  const amountField = (
+    <Field
+      id={`${id}-amount`}
+      label={account ? `${t('editor.amount')} (${account.currency})` : t('editor.amount')}
+      error={errors.amount}
+    >
+      <Input
+        id={`${id}-amount`}
+        value={amountText}
+        onChange={(event) => setAmountText(event.target.value)}
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0.00"
+        className="tabular-nums"
+        // A new transaction starts with the amount; an edit opens on what was saved.
+        autoFocus={!original}
+        aria-invalid={errors.amount ? true : undefined}
+        aria-describedby={describedBy('amount')}
+      />
+    </Field>
+  );
+
+  const accountField = (
+    <Field id={`${id}-account`} label={transfer ? t('editor.fromAccount') : t('editor.account')}>
+      <NativeSelect
+        id={`${id}-account`}
+        value={accountId}
+        onChange={(event) => setAccountId(event.target.value)}
+      >
+        {accountOptions}
+      </NativeSelect>
+    </Field>
+  );
+
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <RadioGroup
-        aria-label={t('editor.direction')}
-        value={direction}
-        onValueChange={(value) => setDirection(value === 'in' ? 'in' : 'out')}
-        className="flex gap-6"
-      >
-        {(['out', 'in'] as const).map((value) => (
-          <div key={value} className="flex items-center gap-2">
-            <RadioGroupItem id={`${id}-${value}`} value={value} />
-            <label htmlFor={`${id}-${value}`} className="text-body">
-              {t(`editor.${value}`)}
-            </label>
-          </div>
-        ))}
-      </RadioGroup>
-
-      <Field
-        id={`${id}-amount`}
-        label={account ? `${t('editor.amount')} (${account.currency})` : t('editor.amount')}
-        error={errors.amount}
-      >
-        <Input
-          id={`${id}-amount`}
-          value={amountText}
-          onChange={(event) => setAmountText(event.target.value)}
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0.00"
-          className="tabular-nums"
-          // A new transaction starts with the amount; an edit opens on what was saved.
-          autoFocus={!original}
-          aria-invalid={errors.amount ? true : undefined}
-          aria-describedby={describedBy('amount')}
-        />
-      </Field>
-
-      <Field id={`${id}-payee`} label={t('editor.payee')} error={errors.payee}>
-        <Input
-          id={`${id}-payee`}
-          value={payee}
-          onChange={(event) => setPayee(event.target.value)}
-          list={`${id}-payees`}
-          maxLength={maxPayeeLength}
-          autoComplete="off"
-          aria-invalid={errors.payee ? true : undefined}
-          aria-describedby={describedBy('payee')}
-        />
-        <datalist id={`${id}-payees`}>
-          {payees.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-      </Field>
-
-      <Field id={`${id}-category`} label={t('editor.category')}>
-        <NativeSelect
-          id={`${id}-category`}
-          value={categoryId ?? ''}
-          onChange={(event) => setChosenCategory(event.target.value || null)}
+      <div>
+        <RadioGroup
+          aria-label={t('editor.direction')}
+          aria-describedby={canTransfer ? undefined : `${id}-direction-hint`}
+          value={direction}
+          onValueChange={(value) =>
+            setDirection(value === 'in' || value === 'transfer' ? value : 'out')
+          }
+          className="flex flex-wrap gap-x-6 gap-y-3"
         >
-          <CategoryOptions categories={choices} noneLabel={t('editor.uncategorized')} />
-        </NativeSelect>
-      </Field>
-
-      <Field id={`${id}-account`} label={t('editor.account')}>
-        <NativeSelect
-          id={`${id}-account`}
-          value={accountId}
-          onChange={(event) => setAccountId(event.target.value)}
-        >
-          {accounts.map((candidate) => (
-            <NativeSelectOption key={candidate.id} value={candidate.id}>
-              {candidate.name}
-            </NativeSelectOption>
+          {(['out', 'in', 'transfer'] as const).map((value) => (
+            <div key={value} className="flex items-center gap-2">
+              <RadioGroupItem
+                id={`${id}-${value}`}
+                value={value}
+                disabled={value === 'transfer' && !canTransfer}
+              />
+              <label
+                htmlFor={`${id}-${value}`}
+                className={cn(
+                  'text-body',
+                  value === 'transfer' && !canTransfer && 'text-muted-foreground',
+                )}
+              >
+                {t(`editor.${value}`)}
+              </label>
+            </div>
           ))}
-        </NativeSelect>
-      </Field>
+        </RadioGroup>
+        {!canTransfer && (
+          <p id={`${id}-direction-hint`} className="mt-2 text-small text-muted-foreground">
+            {t('editor.transferNeedsAccounts')}
+          </p>
+        )}
+      </div>
+
+      {transfer ? (
+        <>
+          {accountField}
+          <Field id={`${id}-toAccount`} label={t('editor.toAccount')} error={errors.toAccount}>
+            <NativeSelect
+              id={`${id}-toAccount`}
+              value={toAccountId}
+              onChange={(event) => setToAccountId(event.target.value)}
+              aria-invalid={errors.toAccount ? true : undefined}
+              aria-describedby={describedBy('toAccount')}
+            >
+              {accountOptions}
+            </NativeSelect>
+          </Field>
+          {amountField}
+          {differentCurrencies && (
+            <Field
+              id={`${id}-received`}
+              label={`${t('editor.received')} (${toAccount.currency})`}
+              error={errors.received}
+            >
+              <Input
+                id={`${id}-received`}
+                value={receivedText}
+                onChange={(event) => setReceivedText(event.target.value)}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0.00"
+                className="tabular-nums"
+                aria-invalid={errors.received ? true : undefined}
+                aria-describedby={describedBy('received')}
+              />
+            </Field>
+          )}
+        </>
+      ) : (
+        <>
+          {amountField}
+          <Field id={`${id}-payee`} label={t('editor.payee')} error={errors.payee}>
+            <Input
+              id={`${id}-payee`}
+              value={payee}
+              onChange={(event) => setPayee(event.target.value)}
+              list={`${id}-payees`}
+              maxLength={maxPayeeLength}
+              autoComplete="off"
+              aria-invalid={errors.payee ? true : undefined}
+              aria-describedby={describedBy('payee')}
+            />
+            <datalist id={`${id}-payees`}>
+              {payees.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </Field>
+          <Field id={`${id}-category`} label={t('editor.category')}>
+            <NativeSelect
+              id={`${id}-category`}
+              value={categoryId ?? ''}
+              onChange={(event) => setChosenCategory(event.target.value || null)}
+            >
+              <CategoryOptions categories={choices} noneLabel={t('editor.uncategorized')} />
+            </NativeSelect>
+          </Field>
+          {accountField}
+        </>
+      )}
 
       <Field id={`${id}-date`} label={t('editor.date')} error={errors.date}>
         <Input
@@ -302,14 +443,19 @@ function EditorForm({
             className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-4"
           >
             <p id={`${id}-delete-question`} className="text-body">
-              {t('editor.deleteConfirm')}
+              {sides ? t('editor.deleteTransferConfirm') : t('editor.deleteConfirm')}
             </p>
             <div className="flex flex-wrap gap-3">
               <Button
                 type="button"
                 variant="destructive"
                 disabled={remove.isPending}
-                onClick={() => remove.mutate([original.id], { onSuccess: onDone })}
+                onClick={() =>
+                  remove.mutate(
+                    existing.map((side) => side.id),
+                    { onSuccess: onDone },
+                  )
+                }
               >
                 {t('editor.deleteYes')}
               </Button>
@@ -326,7 +472,7 @@ function EditorForm({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" disabled={save.isPending || remove.isPending}>
               {original ? t('editor.save') : t('editor.add')}
             </Button>
             <Button type="button" variant="outline" onClick={onDone}>

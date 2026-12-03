@@ -280,3 +280,118 @@ describe('Transaction editor', () => {
     expect(payees()).not.toContain('Cinema');
   });
 });
+
+describe('Transfers', () => {
+  const sent: Transaction = {
+    id: 't-out',
+    accountId: 'card',
+    date: '2026-11-12',
+    amount: -5000,
+    payee: '',
+    categoryId: null,
+    transferId: 'tr1',
+  };
+  const arrived: Transaction = { ...sent, id: 't-in', accountId: 'hryvnia', amount: 230000 };
+  const openWithTransfer = (path = '/transactions') =>
+    renderApp(path, {
+      seed: async (storage) => {
+        await seed(storage);
+        await storage.collection('transactions').putMany([sent, arrived]);
+      },
+    });
+
+  it('adds a transfer between currencies as one row that changes no totals', async () => {
+    const { user, storage } = await open();
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    const editor = await screen.findByRole('dialog', { name: 'Add transaction' });
+
+    await user.click(within(editor).getByRole('radio', { name: 'Transfer' }));
+    expect(within(editor).queryByLabelText('Payee')).not.toBeInTheDocument();
+    await user.selectOptions(within(editor).getByLabelText('From'), 'Card');
+    await user.selectOptions(within(editor).getByLabelText('To'), 'Hryvnia card');
+    await user.type(within(editor).getByLabelText('Amount (EUR)'), '50');
+    await user.click(within(editor).getByRole('button', { name: 'Add transaction' }));
+    expect(within(editor).getByLabelText('Amount received (UAH)')).toHaveFocus();
+    await user.type(within(editor).getByLabelText('Amount received (UAH)'), '2300');
+    await user.click(within(editor).getByRole('button', { name: 'Add transaction' }));
+
+    const sides = (await storage.collection('transactions').getAll()).filter(
+      (transaction) => transaction.transferId !== undefined,
+    );
+    expect(sides.map((side) => [side.accountId, side.amount, side.date])).toEqual(
+      expect.arrayContaining([
+        ['card', -5000, '2026-11-18'],
+        ['hryvnia', 230000, '2026-11-18'],
+      ]),
+    );
+    expect(sides[0]?.transferId).toBe(sides[1]?.transferId);
+
+    const row = screen.getByRole('button', { name: /^Card → Hryvnia card/ });
+    expect(row).toHaveTextContent(`${minus}€50.00`);
+    expect(row).toHaveTextContent('+₴2,300.00');
+    const summary = screen.getByText('For the 5 transactions shown').parentElement as HTMLElement;
+    expect(within(summary).getByText('+€2,378.50')).toBeInTheDocument();
+  });
+
+  it('asks for two different accounts', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    const editor = await screen.findByRole('dialog', { name: 'Add transaction' });
+    await user.click(within(editor).getByRole('radio', { name: 'Transfer' }));
+    await user.selectOptions(within(editor).getByLabelText('From'), 'Card');
+    await user.selectOptions(within(editor).getByLabelText('To'), 'Card');
+    await user.type(within(editor).getByLabelText('Amount (EUR)'), '10');
+    await user.click(within(editor).getByRole('button', { name: 'Add transaction' }));
+    expect(within(editor).getByLabelText('To')).toHaveFocus();
+    expect(within(editor).getByLabelText('To')).toHaveAccessibleDescription(
+      'Pick two different accounts.',
+    );
+  });
+
+  it('shows one side when filtered to an account, and edits the whole transfer from it', async () => {
+    const { user, storage } = await openWithTransfer('/transactions?account=hryvnia');
+    await user.click(screen.getByRole('button', { name: /^Transfer from Card/ }));
+    const editor = await screen.findByRole('dialog', { name: 'Edit transaction' });
+
+    expect(within(editor).getByRole('radio', { name: 'Transfer' })).toBeChecked();
+    expect(within(editor).getByLabelText('From')).toHaveDisplayValue('Card');
+    expect(within(editor).getByLabelText('Amount (EUR)')).toHaveValue('50.00');
+    const received = within(editor).getByLabelText('Amount received (UAH)');
+    expect(received).toHaveValue('2300.00');
+    await user.clear(received);
+    await user.type(received, '2250');
+    await user.click(within(editor).getByRole('button', { name: 'Save' }));
+
+    expect(await storage.collection('transactions').get('t-in')).toMatchObject({
+      amount: 225000,
+      transferId: 'tr1',
+    });
+    expect(await storage.collection('transactions').get('t-out')).toMatchObject({
+      amount: -5000,
+      transferId: 'tr1',
+    });
+  });
+
+  it('deletes both sides', async () => {
+    const { user, storage } = await openWithTransfer();
+    await user.click(screen.getByRole('button', { name: /^Card → Hryvnia card/ }));
+    const editor = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    await user.click(within(editor).getByRole('button', { name: 'Delete' }));
+    const question = within(editor).getByRole('group', {
+      name: "Delete this transfer from both accounts? This can't be undone.",
+    });
+    await user.click(within(question).getByRole('button', { name: 'Delete' }));
+
+    expect(await storage.collection('transactions').get('t-out')).toBeUndefined();
+    expect(await storage.collection('transactions').get('t-in')).toBeUndefined();
+  });
+
+  it('groups transfers last by category, and hides them under a category filter', async () => {
+    const { user } = await openWithTransfer();
+    await user.click(screen.getByRole('button', { name: 'Category' }));
+    expect(headings().at(-1)).toBe('Transfers · 1 transaction');
+
+    await user.selectOptions(screen.getByLabelText('Category'), 'No category');
+    expect(payees()).toEqual(['Cinema']);
+  });
+});

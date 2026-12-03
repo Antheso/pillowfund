@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Account, Category, Transaction } from '../model/types.ts';
-import { groupTransactions, queryTransactions, totalsByCurrency, uncategorized } from './list.ts';
+import {
+  groupTransactions,
+  listItems,
+  queryTransactions,
+  totalsByCurrency,
+  transfersGroup,
+  uncategorized,
+  type ListItem,
+} from './list.ts';
 
 const account = (id: string, name: string, currency: 'EUR' | 'UAH'): Account => ({
   id,
@@ -65,10 +73,7 @@ describe('queryTransactions', () => {
       queryTransactions(all, query).map((t) => t.payee);
     expect(payees({ month: '2026-12', accountId: 'mono' })).toEqual(['Сільпо']);
     expect(payees({ month: '2026-12', categoryId: 'food' })).toEqual(['Сільпо', 'Rimi']);
-    expect(payees({ month: '2026-12', categoryId: uncategorized })).toEqual([
-      'Salary',
-      'To savings',
-    ]);
+    expect(payees({ month: '2026-12', categoryId: uncategorized })).toEqual(['Salary']);
   });
 
   it('searches payee and note, ignoring case', () => {
@@ -97,8 +102,49 @@ describe('totalsByCurrency', () => {
   });
 });
 
+/** Payees of plain rows, and "from→to" accounts of transfer rows. */
+const describeItem = (item: ListItem) =>
+  item.kind === 'transaction'
+    ? item.transaction.payee
+    : item.shown.map((side) => side.accountId).join('→');
+
+describe('listItems', () => {
+  const out = tx({
+    date: '2026-12-05',
+    amount: -5000,
+    payee: '',
+    transferId: 'tr',
+    accountId: 'swed',
+  });
+  const into = tx({
+    date: '2026-12-05',
+    amount: 230000,
+    payee: '',
+    transferId: 'tr',
+    accountId: 'mono',
+  });
+  const coffee = tx({ date: '2026-12-05', amount: -300, payee: 'Coffee' });
+
+  it('shows both sides of a transfer as one item, where its first side was', () => {
+    const items = listItems([into, coffee, out], [out, into, coffee]);
+    expect(items.map(describeItem)).toEqual(['swed→mono', 'Coffee']);
+    expect(items[0]).toMatchObject({ kind: 'transfer', from: out, to: into });
+  });
+
+  it('keeps a lone side, with the other side found among all transactions', () => {
+    const [item] = listItems([into], [out, into]);
+    expect(item).toEqual({ kind: 'transfer', key: into.id, shown: [into], from: out, to: into });
+  });
+
+  it("doesn't join sides on different dates, or when asked not to", () => {
+    const later = { ...into, date: '2026-12-06' };
+    expect(listItems([later, out], [out, later]).map(describeItem)).toEqual(['mono', 'swed']);
+    expect(listItems([into, out], [out, into], false).map(describeItem)).toEqual(['mono', 'swed']);
+  });
+});
+
 describe('groupTransactions', () => {
-  const options = { accounts, categories, mainCurrency: 'EUR' as const };
+  const options = { accounts, categories, mainCurrency: 'EUR' as const, all: december };
   const sorted = queryTransactions(december, { month: '2026-12' });
 
   it('groups by day, newest first, with per-currency subtotals', () => {
@@ -117,7 +163,30 @@ describe('groupTransactions', () => {
 
   it('groups by category name, uncategorized last', () => {
     const groups = groupTransactions(sorted, 'category', options);
-    expect(groups.map((g) => g.key)).toEqual(['out', 'food', uncategorized]);
+    expect(groups.map((g) => g.key)).toEqual(['out', 'food', uncategorized, transfersGroup]);
     expect(groups[1]?.totals.map((t) => t.currency)).toEqual(['EUR', 'UAH']);
+    expect(groups[3]?.totals).toEqual([]);
+  });
+
+  it('joins a transfer into one item by day and category, but not by account', () => {
+    const out = tx({
+      date: '2026-12-04',
+      amount: -700,
+      payee: '',
+      transferId: 'p',
+      accountId: 'swed',
+    });
+    const into = tx({
+      date: '2026-12-04',
+      amount: 700,
+      payee: '',
+      transferId: 'p',
+      accountId: 'rev',
+    });
+    const both = [into, out];
+    const all = { ...options, all: both };
+    expect(groupTransactions(both, 'day', all)[0]?.items).toHaveLength(1);
+    expect(groupTransactions(both, 'category', all)[0]?.items).toHaveLength(1);
+    expect(groupTransactions(both, 'account', all).map((g) => g.items.length)).toEqual([1, 1]);
   });
 });

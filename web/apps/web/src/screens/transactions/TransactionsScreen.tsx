@@ -7,6 +7,7 @@ import {
   queryTransactions,
   toIsoDate,
   totalsByCurrency,
+  transfersGroup,
   uncategorized,
   type Account,
   type Category,
@@ -15,13 +16,14 @@ import {
   type Transaction,
   type TransactionGroup,
 } from '@pillowfund/core';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMediaQuery, wideScreen } from '@/app/media';
 import { useFormatDay, useFormatMoney } from '@/app/format';
 import { Card } from '@/components/Card';
 import { MonthPicker } from '@/components/MonthPicker';
+import { useTransferText } from '@/components/useTransferText';
 import { Button } from '@/components/ui/button';
 import { useCollection, useSettings } from '@/data/queries';
 import { cn } from '@/lib/utils';
@@ -57,7 +59,12 @@ export function TransactionsScreen() {
     categoryId: filters.categoryId,
     search: filters.search,
   });
-  const options = { accounts, categories, mainCurrency: settings.mainCurrency };
+  const options = {
+    accounts,
+    categories,
+    mainCurrency: settings.mainCurrency,
+    all: transactions,
+  };
   const groups = groupTransactions(shown, filters.group, options);
   const totals = totalsByCurrency(shown, accounts, settings.mainCurrency);
   const title = t('nav.transactions');
@@ -106,7 +113,10 @@ export function TransactionsScreen() {
 
         <TransactionFilters filters={filters} accounts={accounts} categories={categories} />
 
-        <SummaryBar totals={totals} count={shown.length} />
+        <SummaryBar
+          totals={totals}
+          count={groups.reduce((sum, group) => sum + group.items.length, 0)}
+        />
 
         {shown.length === 0 ? (
           <Card>
@@ -173,7 +183,7 @@ function SummaryBar(props: { totals: CurrencyTotals[]; count: number }) {
               <dt className="text-small text-muted-foreground">{t('transactions.in')}</dt>
               <dd
                 className={cn(
-                  'mt-0.5 text-body font-bold tabular-nums sm:text-title',
+                  'mt-0.5 text-label font-bold whitespace-nowrap tabular-nums min-[400px]:text-body sm:text-title',
                   totals.in > 0 && 'text-income',
                 )}
               >
@@ -182,13 +192,13 @@ function SummaryBar(props: { totals: CurrencyTotals[]; count: number }) {
             </div>
             <div className="sm:min-w-32">
               <dt className="text-small text-muted-foreground">{t('transactions.out')}</dt>
-              <dd className="mt-0.5 text-body font-bold tabular-nums sm:text-title">
+              <dd className="mt-0.5 text-label font-bold whitespace-nowrap tabular-nums min-[400px]:text-body sm:text-title">
                 {money(Math.abs(totals.out), totals.currency)}
               </dd>
             </div>
             <div className="sm:min-w-32">
               <dt className="text-small text-muted-foreground">{t('transactions.net')}</dt>
-              <dd className="mt-0.5 text-body font-bold tabular-nums sm:text-title">
+              <dd className="mt-0.5 text-label font-bold whitespace-nowrap tabular-nums min-[400px]:text-body sm:text-title">
                 {money(totals.net, totals.currency, { sign: 'always' })}
               </dd>
             </div>
@@ -216,6 +226,7 @@ function GroupSection(props: {
   const headingId = useId();
   const accounts = new Map(props.accounts.map((account) => [account.id, account]));
   const categories = new Map(props.categories.map((category) => [category.id, category]));
+  const transferText = useTransferText(accounts);
 
   const yesterday = previousDay(props.today);
   const dayLabel = (date: IsoDate) =>
@@ -233,7 +244,9 @@ function GroupSection(props: {
         ? (accounts.get(key)?.name ?? '')
         : key === uncategorized
           ? t('transactions.uncategorized')
-          : (categories.get(key)?.name ?? '');
+          : key === transfersGroup
+            ? t('transactions.transfers')
+            : (categories.get(key)?.name ?? '');
 
   return (
     <section aria-labelledby={headingId} className="pt-4">
@@ -241,7 +254,7 @@ function GroupSection(props: {
         <h2 id={headingId} className="min-w-0 text-label font-bold">
           {name}{' '}
           <span className="font-normal text-muted-foreground">
-            · {t('transactions.count', { count: props.group.transactions.length })}
+            · {t('transactions.count', { count: props.group.items.length })}
           </span>
         </h2>
         <span className="shrink-0 text-right text-label font-bold whitespace-nowrap tabular-nums">
@@ -251,7 +264,40 @@ function GroupSection(props: {
         </span>
       </div>
       <ul>
-        {props.group.transactions.map((transaction) => {
+        {props.group.items.map((item) => {
+          if (item.kind === 'transfer') {
+            const [first] = item.shown as [Transaction];
+            const { title, amounts } = transferText(item);
+            const meta = props.by === 'day' ? t('transactions.transfer') : dayLabel(first.date);
+            const note = item.shown.find((side) => side.note)?.note;
+            return (
+              <li key={item.key} className="border-b border-border last:border-b-0">
+                <button type="button" onClick={() => props.onOpen(first)} className={rowButton}>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 text-body font-semibold">
+                      <ArrowLeftRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                      />
+                      <span className="truncate">{title}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-small text-muted-foreground">
+                      {meta}
+                      {note && ` · ${note}`}
+                    </span>
+                  </span>
+                  <span className="min-w-28 shrink-0 text-right text-body font-semibold tabular-nums">
+                    {amounts.map((amount) => (
+                      <span key={amount} className="block">
+                        {amount}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              </li>
+            );
+          }
+          const { transaction } = item;
           const account = accounts.get(transaction.accountId);
           const category = transaction.categoryId
             ? categories.get(transaction.categoryId)
@@ -264,11 +310,7 @@ function GroupSection(props: {
                 : `${dayLabel(transaction.date)} · ${account?.name ?? ''}`;
           return (
             <li key={transaction.id} className="border-b border-border last:border-b-0">
-              <button
-                type="button"
-                onClick={() => props.onOpen(transaction)}
-                className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
-              >
+              <button type="button" onClick={() => props.onOpen(transaction)} className={rowButton}>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body font-semibold">
                     {transaction.payee}
@@ -299,3 +341,6 @@ function GroupSection(props: {
     </section>
   );
 }
+
+const rowButton =
+  '-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring';

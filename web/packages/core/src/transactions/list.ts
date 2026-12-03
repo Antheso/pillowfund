@@ -7,7 +7,7 @@ import type { Cents } from '../money/money.ts';
 export interface TransactionQuery {
   month: YearMonth;
   accountId?: string | undefined;
-  /** A category ID, or `uncategorized` for transactions without one. */
+  /** A category ID, or `uncategorized` for transactions without one. Hides transfers. */
   categoryId?: string | undefined;
   /** Matches payee or note, ignoring case. */
   search?: string | undefined;
@@ -27,7 +27,9 @@ export function queryTransactions(
       (transaction) =>
         monthOf(transaction.date) === query.month &&
         (!query.accountId || transaction.accountId === query.accountId) &&
-        (!query.categoryId || (transaction.categoryId ?? uncategorized) === query.categoryId) &&
+        (!query.categoryId ||
+          (transaction.transferId === undefined &&
+            (transaction.categoryId ?? uncategorized) === query.categoryId)) &&
         (search === '' ||
           transaction.payee.toLowerCase().includes(search) ||
           (transaction.note?.toLowerCase().includes(search) ?? false)),
@@ -79,10 +81,74 @@ export function totalsByCurrency(
 export const groupings = ['day', 'account', 'category'] as const;
 export type GroupBy = (typeof groupings)[number];
 
+/** The group key for transfers when grouping by category; it comes last. */
+export const transfersGroup = 'transfers';
+
+/**
+ * A row in a transaction list. A transfer is one row when both its sides are shown on the
+ * same day; `from` and `to` are its sides as far as they're known, shown or not.
+ */
+export type ListItem =
+  | { kind: 'transaction'; transaction: Transaction }
+  | {
+      kind: 'transfer';
+      key: string;
+      shown: Transaction[];
+      from: Transaction | undefined;
+      to: Transaction | undefined;
+    };
+
+/**
+ * Rows for `transactions`, in their order. Both sides of a transfer on the same day become one
+ * row where the first of them was, unless `joinTransfers` is false; `all` is where the other
+ * side of a lone one is looked up.
+ */
+export function listItems(
+  transactions: readonly Transaction[],
+  all: readonly Transaction[],
+  joinTransfers = true,
+): ListItem[] {
+  const used = new Set<string>();
+  const items: ListItem[] = [];
+  for (const transaction of transactions) {
+    if (used.has(transaction.id)) continue;
+    const { transferId } = transaction;
+    if (transferId === undefined) {
+      items.push({ kind: 'transaction', transaction });
+      continue;
+    }
+    const partner = joinTransfers
+      ? transactions.find(
+          (other) =>
+            other.transferId === transferId &&
+            other.id !== transaction.id &&
+            other.date === transaction.date &&
+            !used.has(other.id),
+        )
+      : undefined;
+    const shown = partner
+      ? [transaction, partner].sort((a, b) => a.amount - b.amount)
+      : [transaction];
+    for (const side of shown) used.add(side.id);
+    const sides = all.filter((other) => other.transferId === transferId);
+    items.push({
+      kind: 'transfer',
+      key: shown.map((side) => side.id).join(':'),
+      shown,
+      from: sides.find((side) => side.amount < 0),
+      to: sides.find((side) => side.amount > 0),
+    });
+  }
+  return items;
+}
+
 export interface TransactionGroup {
-  /** A date for `day`, an account ID for `account`, a category ID or `uncategorized` for `category`. */
+  /**
+   * A date for `day`, an account ID for `account`, and for `category` a category ID,
+   * `uncategorized` or `transfersGroup`.
+   */
   key: string;
-  transactions: Transaction[];
+  items: ListItem[];
   totals: CurrencyTotals[];
 }
 
@@ -90,31 +156,40 @@ export interface GroupOptions {
   accounts: readonly Account[];
   categories: readonly Category[];
   mainCurrency: Currency;
+  /** Every transaction, to find the other side of a transfer that isn't shown. */
+  all: readonly Transaction[];
 }
 
 /**
- * Groups transactions (newest first, as `queryTransactions` returns them) with subtotals:
- * by day, newest day first; by account or category, by name, with uncategorized last.
- * Transactions keep their order inside each group.
+ * Groups transactions (newest first, as `queryTransactions` returns them) into rows with
+ * subtotals: by day, newest day first; by account or category, by name, with uncategorized
+ * and then transfers last. Rows keep their order inside each group. By account, the two sides
+ * of a transfer stay apart, each under its own account.
  */
 export function groupTransactions(
   transactions: readonly Transaction[],
   by: GroupBy,
   options: GroupOptions,
 ): TransactionGroup[] {
-  const keyOf = (transaction: Transaction): string =>
-    by === 'day'
+  const keyOf = (item: ListItem): string => {
+    if (item.kind === 'transfer') {
+      const [first] = item.shown as [Transaction];
+      return by === 'day' ? first.date : by === 'account' ? first.accountId : transfersGroup;
+    }
+    const { transaction } = item;
+    return by === 'day'
       ? transaction.date
       : by === 'account'
         ? transaction.accountId
         : (transaction.categoryId ?? uncategorized);
+  };
 
-  const groups = new Map<string, Transaction[]>();
-  for (const transaction of transactions) {
-    const key = keyOf(transaction);
+  const groups = new Map<string, ListItem[]>();
+  for (const item of listItems(transactions, options.all, by !== 'account')) {
+    const key = keyOf(item);
     const members = groups.get(key);
-    if (members) members.push(transaction);
-    else groups.set(key, [transaction]);
+    if (members) members.push(item);
+    else groups.set(key, [item]);
   }
 
   const names = new Map<string, string>(
@@ -122,21 +197,26 @@ export function groupTransactions(
       ? options.accounts.map((account) => [account.id, account.name])
       : options.categories.map((category) => [category.id, category.name]),
   );
+  const last = [uncategorized, transfersGroup];
   const keys = [...groups.keys()];
   if (by === 'day') keys.sort((a, b) => b.localeCompare(a));
   else {
     keys.sort((a, b) => {
-      if (a === uncategorized) return 1;
-      if (b === uncategorized) return -1;
+      const rankA = last.indexOf(a);
+      const rankB = last.indexOf(b);
+      if (rankA !== -1 || rankB !== -1) return rankA - rankB;
       return (names.get(a) ?? '').localeCompare(names.get(b) ?? '');
     });
   }
 
   return keys.map((key) => {
-    const members = groups.get(key) ?? [];
+    const items = groups.get(key) ?? [];
+    const members = items.flatMap((item) =>
+      item.kind === 'transaction' ? [item.transaction] : item.shown,
+    );
     return {
       key,
-      transactions: members,
+      items,
       totals: totalsByCurrency(members, options.accounts, options.mainCurrency),
     };
   });

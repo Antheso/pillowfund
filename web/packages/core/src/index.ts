@@ -60,15 +60,27 @@ export {
 export {
   groupings,
   groupTransactions,
+  listItems,
   queryTransactions,
   totalsByCurrency,
+  transfersGroup,
   uncategorized,
   type CurrencyTotals,
   type GroupBy,
   type GroupOptions,
+  type ListItem,
   type TransactionGroup,
   type TransactionQuery,
 } from './transactions/list.ts';
+export {
+  leaveTransfer,
+  transferProblems,
+  transferRecords,
+  transferSides,
+  type TransferChanges,
+  type TransferInput,
+  type TransferProblems,
+} from './transactions/transfers.ts';
 
 // Budget
 export {
