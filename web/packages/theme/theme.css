@@ -21,6 +21,7 @@
   --input: #8F8AA1;
   --ring: #5F4E99;
   --placeholder: #716C85;
+  --income: #5F4E99;
   --link: #5F4E99;
   --link-hover: #4E3F80;
   --accent-border: #C9C0E3;
@@ -52,6 +53,7 @@
   --input: #706A7F;
   --ring: #BCAFE6;
   --placeholder: #8D879C;
+  --income: #BCAFE6;
   --link: #BCAFE6;
   --link-hover: #D3C9F2;
   --accent-border: #4E4670;
@@ -84,6 +86,7 @@
     --input: #706A7F;
     --ring: #BCAFE6;
     --placeholder: #8D879C;
+    --income: #BCAFE6;
     --link: #BCAFE6;
     --link-hover: #D3C9F2;
     --accent-border: #4E4670;

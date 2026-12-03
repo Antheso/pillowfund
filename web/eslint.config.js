@@ -62,8 +62,21 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'react-refresh/only-export-components': [
+        'warn',
+        { allowConstantExport: true, allowExportNames: ['buttonVariants'] },
+      ],
+      'no-restricted-imports': [
+        'error',
+        { name: 'cn', message: "Use cn from '@/lib/utils' (it knows the theme's font sizes)." },
+      ],
     },
+  },
+
+  // Plain scripts served as-is, before the app bundle loads.
+  {
+    files: ['apps/web/public/**/*.js'],
+    languageOptions: { globals: { ...globals.browser }, sourceType: 'script' },
   },
 
   prettier,

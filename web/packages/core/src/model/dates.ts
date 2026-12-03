@@ -44,6 +44,43 @@ export function partOfDay(hour: number): PartOfDay {
   return 'evening';
 }
 
+/** `'2026-12'` → `{ year: 2026, month: 12 }`. */
+function parseYearMonth(value: YearMonth): { year: number; month: number } {
+  return { year: Number(value.slice(0, 4)), month: Number(value.slice(5, 7)) };
+}
+
+function formatYearMonth(year: number, month: number): YearMonth {
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+}
+
+/** `addMonths('2026-12', 1)` → `'2027-01'`; works backwards with negative counts. */
+export function addMonths(value: YearMonth, count: number): YearMonth {
+  const { year, month } = parseYearMonth(value);
+  const index = year * 12 + (month - 1) + count;
+  return formatYearMonth(Math.floor(index / 12), (index % 12) + 1);
+}
+
+/** How far into its month a date is: `'2026-12-29'` → day 29 of 31, 2 days to go. */
+export function monthProgress(date: IsoDate): {
+  day: number;
+  daysInMonth: number;
+  remaining: number;
+} {
+  const { year, month } = parseYearMonth(monthOf(date));
+  const day = Number(date.slice(8, 10));
+  const total = daysInMonth(year, month);
+  return { day, daysInMonth: total, remaining: total - day };
+}
+
+/** `'2026-12-03'` → `'2026-12-02'`; crosses months and years. */
+export function previousDay(date: IsoDate): IsoDate {
+  const day = Number(date.slice(8, 10));
+  if (day > 1) return `${date.slice(0, 8)}${String(day - 1).padStart(2, '0')}`;
+  const previousMonth = addMonths(monthOf(date), -1);
+  const { year, month } = parseYearMonth(previousMonth);
+  return `${previousMonth}-${String(daysInMonth(year, month)).padStart(2, '0')}`;
+}
+
 function daysInMonth(year: number, month: number): number {
   if (month === 2) return isLeapYear(year) ? 29 : 28;
   return [4, 6, 9, 11].includes(month) ? 30 : 31;

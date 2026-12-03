@@ -24,6 +24,7 @@ export const cssVariables = {
   input: 'borderControl',
   ring: 'accentText',
   placeholder: 'placeholder',
+  income: 'accentText',
   link: 'accentText',
   'link-hover': 'accentTextHover',
   'accent-border': 'accentBorder',

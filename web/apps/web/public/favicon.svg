@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30">
+  <!-- The mascot from src/components/layout/Logo.tsx. Colors are the theme's accent and
+       background (packages/theme/src/tokens.ts): a favicon can't read CSS variables. -->
+  <style>
+    .line { stroke: #7D6BB3; }
+    .fill { fill: #F5F3F8; }
+    @media (prefers-color-scheme: dark) {
+      .line { stroke: #A898D8; }
+      .fill { fill: #1B1924; }
+    }
+  </style>
+  <rect class="line" x="2" y="8" width="26" height="16" rx="8" fill="none" stroke-width="2.5" />
+  <circle class="line fill" cx="22" cy="8" r="5" stroke-width="2.5" />
+</svg>

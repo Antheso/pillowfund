@@ -36,7 +36,7 @@ CSS variables and Tailwind colors use [shadcn/ui](https://ui.shadcn.com/docs/the
 | `placeholder`              | `placeholder`                                                              | `placeholder:text-placeholder` |
 | `accent`                   | `primary`                                                                  | `bg-primary`                   |
 | `onAccent`                 | `primary-foreground`                                                       | `text-primary-foreground`      |
-| `accentText`               | `link`, `ring`, `secondary-foreground`                                     | `text-link`, `ring-ring`       |
+| `accentText`               | `link`, `ring`, `secondary-foreground`, `income`                           | `text-link`, `text-income`     |
 | `accentTextHover`          | `link-hover`                                                               | `hover:text-link-hover`        |
 | `accentBorder`             | `accent-border`                                                            | `border-accent-border`         |
 | `border`                   | `border`                                                                   | `border-border`                |

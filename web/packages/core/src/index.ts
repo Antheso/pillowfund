@@ -15,13 +15,24 @@ export type {
 export { collectionNames, defaultSettings, SETTINGS_ID } from './model/types.ts';
 export { budgetId } from './model/ids.ts';
 export {
+  addMonths,
   isIsoDate,
   isYearMonth,
   monthOf,
+  monthProgress,
   partOfDay,
+  previousDay,
   toIsoDate,
   type PartOfDay,
 } from './model/dates.ts';
+
+// Budget
+export {
+  summarizeMonth,
+  type BudgetLine,
+  type MonthSummary,
+  type MonthSummaryInput,
+} from './budget/summary.ts';
 
 // Money
 export { currencies, defaultCurrency, type Currency } from './money/currency.ts';

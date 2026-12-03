@@ -1,0 +1,69 @@
+import {
+  formatMoney,
+  intlLocales,
+  type Cents,
+  type Currency,
+  type FormatMoneyOptions,
+  type IsoDate,
+  type YearMonth,
+} from '@pillowfund/core';
+import { useLocale } from './i18n';
+import type { Locale } from '@pillowfund/core';
+
+/** `formatMoney` bound to the current language. */
+export function useFormatMoney() {
+  const locale = useLocale();
+  return (cents: Cents, currency: Currency, options?: FormatMoneyOptions) =>
+    formatMoney(cents, currency, locale, options);
+}
+
+/** A local `Date` at midnight for a `'YYYY-MM-DD'` string (never parsed as UTC). */
+export function dateFromIso(date: IsoDate): Date {
+  return new Date(
+    Number(date.slice(0, 4)),
+    Number(date.slice(5, 7)) - 1,
+    Number(date.slice(8, 10)),
+  );
+}
+
+/** "December", or "December 2025" outside the current year; capitalized for headings. */
+export function useFormatMonthTitle() {
+  const locale = useLocale();
+  return (month: YearMonth, currentMonth: YearMonth) => {
+    const sameYear = month.slice(0, 4) === currentMonth.slice(0, 4);
+    const text = new Intl.DateTimeFormat(intlLocales[locale], {
+      month: 'long',
+      ...(sameYear ? {} : { year: 'numeric' }),
+    }).format(dateFromIso(`${month}-01`));
+    return capitalizeFirst(text, locale);
+  };
+}
+
+/**
+ * "Tuesday, 1 December" for day headers older than yesterday. Capitalized because it's a
+ * heading: Ukrainian writes weekdays and months in lowercase ("вівторок, 1 грудня"), but a
+ * heading starts like a sentence ("Вівторок, 1 грудня").
+ */
+export function useFormatDay() {
+  const locale = useLocale();
+  return (date: IsoDate) => {
+    const text = new Intl.DateTimeFormat(intlLocales[locale], {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(dateFromIso(date));
+    return capitalizeFirst(text, locale);
+  };
+}
+
+/** "Swedbank card and Monobank", in the current language. */
+export function useFormatList() {
+  const locale = useLocale();
+  return (items: readonly string[]) =>
+    new Intl.ListFormat(intlLocales[locale], { type: 'conjunction' }).format(items);
+}
+
+/** Upper-cases the first letter by the language's rules, leaving the rest as `Intl` wrote it. */
+function capitalizeFirst(text: string, locale: Locale): string {
+  return text.charAt(0).toLocaleUpperCase(intlLocales[locale]) + text.slice(1);
+}

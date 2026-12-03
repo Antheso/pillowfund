@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@pillowfund/theme/fonts.css';
+@import '@pillowfund/theme/tailwind.css';
+
+/* shadcn's newer styles write `data-open:` and friends; Radix marks state as data-state="…".
+   These map one to the other (what `shadcn init` would add via its own stylesheet). */
+@custom-variant data-open (&:where([data-state='open']), &:where([data-open]:not([data-open='false'])));
+@custom-variant data-closed (&:where([data-state='closed']), &:where([data-closed]:not([data-closed='false'])));
+@custom-variant data-checked (&:where([data-state='checked']), &:where([data-checked]:not([data-checked='false'])));
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-body text-foreground antialiased;
+  }
+  * {
+    @apply border-border;
+  }
+  /* Radix locks the page behind an open sheet with an injected <style> tag, which our CSP
+     blocks. It also marks the body, so this rule from our own stylesheet does the job. */
+  body[data-scroll-locked] {
+    overflow: hidden;
+  }
+}

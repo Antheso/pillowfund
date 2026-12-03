@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { isIsoDate, isYearMonth, monthOf, partOfDay, toIsoDate } from './dates.ts';
+import {
+  addMonths,
+  isIsoDate,
+  isYearMonth,
+  monthOf,
+  monthProgress,
+  partOfDay,
+  previousDay,
+  toIsoDate,
+} from './dates.ts';
 import { budgetId } from './ids.ts';
 import { defaultSettings } from './types.ts';
 
@@ -71,5 +80,35 @@ describe('defaultSettings', () => {
       mainCurrency: 'UAH',
       monthStartDay: 1,
     });
+  });
+});
+
+describe('addMonths', () => {
+  it.each([
+    ['2026-12', 1, '2027-01'],
+    ['2026-01', -1, '2025-12'],
+    ['2026-05', 0, '2026-05'],
+    ['2026-03', -15, '2024-12'],
+    ['2026-03', 24, '2028-03'],
+  ] as const)('%s %+i → %s', (month, count, expected) => {
+    expect(addMonths(month, count)).toBe(expected);
+  });
+});
+
+describe('monthProgress', () => {
+  it('counts the day and what is left of the month', () => {
+    expect(monthProgress('2026-12-29')).toEqual({ day: 29, daysInMonth: 31, remaining: 2 });
+    expect(monthProgress('2024-02-01')).toEqual({ day: 1, daysInMonth: 29, remaining: 28 });
+  });
+});
+
+describe('previousDay', () => {
+  it.each([
+    ['2026-12-03', '2026-12-02'],
+    ['2026-12-01', '2026-11-30'],
+    ['2026-01-01', '2025-12-31'],
+    ['2024-03-01', '2024-02-29'],
+  ])('%s → %s', (date, expected) => {
+    expect(previousDay(date)).toBe(expected);
   });
 });
