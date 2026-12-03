@@ -41,6 +41,8 @@ export {
 
 // Transactions
 export {
+  editTransaction,
+  maxNoteLength,
   maxPayeeLength,
   newTransaction,
   transactionProblems,
@@ -55,6 +57,18 @@ export {
   type PickAccountInput,
   type QuickAddText,
 } from './transactions/quickAdd.ts';
+export {
+  groupings,
+  groupTransactions,
+  queryTransactions,
+  totalsByCurrency,
+  uncategorized,
+  type CurrencyTotals,
+  type GroupBy,
+  type GroupOptions,
+  type TransactionGroup,
+  type TransactionQuery,
+} from './transactions/list.ts';
 
 // Budget
 export {
@@ -67,6 +81,7 @@ export {
 // Money
 export { currencies, defaultCurrency, type Currency } from './money/currency.ts';
 export {
+  amountInputText,
   formatMoney,
   isCents,
   parseMoney,

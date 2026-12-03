@@ -17,7 +17,7 @@ describe('App layout', () => {
       'Settings',
     ]) {
       await user.click(sidebar.getByRole('link', { name }));
-      expect(screen.getByRole('heading', { level: 1, name })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument();
     }
   });
 

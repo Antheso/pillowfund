@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { newTransaction, transactionProblems, type TransactionInput } from './transactions.ts';
+import {
+  editTransaction,
+  newTransaction,
+  transactionProblems,
+  type TransactionInput,
+} from './transactions.ts';
 
 const valid: TransactionInput = {
   accountId: 'account-1',
@@ -52,5 +57,43 @@ describe('newTransaction', () => {
 
   it('refuses invalid input', () => {
     expect(() => newTransaction({ ...valid, amount: 0 })).toThrow(/Invalid transaction/);
+  });
+});
+
+describe('notes', () => {
+  it('stores a trimmed note and leaves out an empty one', () => {
+    expect(newTransaction({ ...valid, note: '  with Ana ' }).note).toBe('with Ana');
+    expect(newTransaction({ ...valid, note: '   ' })).not.toHaveProperty('note');
+    expect(transactionProblems({ ...valid, note: 'x'.repeat(501) }).note).toBe('invalid');
+  });
+});
+
+describe('editTransaction', () => {
+  it('applies the edits, keeping the ID, import hash and transfer link', () => {
+    const original = {
+      ...newTransaction({ ...valid, note: 'old' }),
+      importHash: 'h1',
+      transferId: 'x1',
+    };
+    const edited = editTransaction(original, {
+      ...valid,
+      amount: 300,
+      payee: 'Refund',
+      categoryId: null,
+    });
+    expect(edited).toEqual({
+      id: original.id,
+      accountId: 'account-1',
+      date: '2026-12-03',
+      amount: 300,
+      payee: 'Refund',
+      categoryId: null,
+      importHash: 'h1',
+      transferId: 'x1',
+    });
+  });
+
+  it('refuses invalid input', () => {
+    expect(() => editTransaction(newTransaction(valid), { ...valid, payee: '' })).toThrow();
   });
 });

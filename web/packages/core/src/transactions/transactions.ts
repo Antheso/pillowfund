@@ -11,12 +11,17 @@ export interface TransactionInput {
   amount: Cents;
   payee: string;
   categoryId: string | null;
+  /** Optional; an empty note isn't stored. */
+  note?: string | undefined;
 }
 
 export type TransactionProblems = Partial<Record<keyof TransactionInput, 'required' | 'invalid'>>;
 
 /** Longest payee, so lists stay readable. Bank exports rarely come close. */
 export const maxPayeeLength = 100;
+
+/** Longest note: a sentence or two, not a diary. */
+export const maxNoteLength = 500;
 
 /** What's wrong with the input, field by field; empty when it can be saved. */
 export function transactionProblems(input: TransactionInput): TransactionProblems {
@@ -30,6 +35,7 @@ export function transactionProblems(input: TransactionInput): TransactionProblem
   if (payee === '') problems.payee = 'required';
   else if (payee.length > maxPayeeLength) problems.payee = 'invalid';
   if (input.categoryId === '') problems.categoryId = 'invalid';
+  if ((input.note?.trim().length ?? 0) > maxNoteLength) problems.note = 'invalid';
   return problems;
 }
 
@@ -39,12 +45,35 @@ export function newTransaction(input: TransactionInput): Transaction {
   if (Object.keys(problems).length > 0) {
     throw new Error(`Invalid transaction: ${JSON.stringify(problems)}`);
   }
+  return { id: newId(), ...fieldsFrom(input) };
+}
+
+/**
+ * The transaction with the edited fields applied (check `transactionProblems` first). Keeps
+ * its ID, and what the editor doesn't show: the import hash and a transfer link.
+ */
+export function editTransaction(original: Transaction, input: TransactionInput): Transaction {
+  const problems = transactionProblems(input);
+  if (Object.keys(problems).length > 0) {
+    throw new Error(`Invalid transaction: ${JSON.stringify(problems)}`);
+  }
+  const { id, importHash, transferId } = original;
   return {
-    id: newId(),
+    id,
+    ...fieldsFrom(input),
+    ...(importHash !== undefined && { importHash }),
+    ...(transferId !== undefined && { transferId }),
+  };
+}
+
+function fieldsFrom(input: TransactionInput): Omit<Transaction, 'id'> {
+  const note = input.note?.trim() ?? '';
+  return {
     accountId: input.accountId,
     date: input.date,
     amount: input.amount,
     payee: input.payee.trim(),
     categoryId: input.categoryId,
+    ...(note !== '' && { note }),
   };
 }

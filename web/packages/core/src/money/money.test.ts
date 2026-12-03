@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { currencies } from './currency.ts';
-import { formatMoney, isCents, parseMoney } from './money.ts';
+import { amountInputText, formatMoney, isCents, parseMoney } from './money.ts';
 
 // Intl output uses non-breaking spaces (U+00A0) in Ukrainian; spell them out to be exact.
 const nbsp = ' ';
@@ -128,6 +128,20 @@ describe('parseMoney', () => {
       for (const currency of currencies) {
         expect(parseMoney(formatMoney(cents, currency, 'en'))).toBe(cents);
         expect(parseMoney(formatMoney(cents, currency, 'uk'))).toBe(cents);
+      }
+    }
+  });
+});
+
+describe('amountInputText', () => {
+  it('writes cents as plain editable text and reads back the same', () => {
+    expect(amountInputText(125050, 'en')).toBe('1250.50');
+    expect(amountInputText(125050, 'uk')).toBe('1250,50');
+    expect(amountInputText(-320, 'en')).toBe('-3.20');
+    expect(amountInputText(5, 'en')).toBe('0.05');
+    for (const cents of [1, 99, 100, 125050, 9_007_199_254_740_991]) {
+      for (const locale of ['en', 'uk'] as const) {
+        expect(parseMoney(amountInputText(cents, locale))).toBe(cents);
       }
     }
   });

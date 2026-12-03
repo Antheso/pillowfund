@@ -13,6 +13,8 @@ import { loadSampleData } from '@/sample/sampleData';
 interface Options {
   /** Start from the sample records, as of today (fake the date to pin them). */
   sample?: boolean;
+  /** Writes a test's own records after setup, before the app reads anything. */
+  seed?: (storage: Storage) => Promise<void>;
 }
 
 /**
@@ -23,11 +25,24 @@ export async function renderApp(path = '/', options: Options = {}) {
   const storage: Storage = new MemoryStorage();
   await setUpVault(storage, { locale: 'en', preferredLanguages: ['en-IE'] });
   if (options.sample) await loadSampleData(storage, toIsoDate(new Date()));
+  await options.seed?.(storage);
   const queryClient = createQueryClient();
   await preloadCollections(queryClient, storage);
 
   const user = userEvent.setup();
   const router = createMemoryRouter(routes, { initialEntries: [path] });
+  // Screens split into their own bundles load asynchronously: wait for the first one, so
+  // tests can query it right away.
+  if (!router.state.initialized) {
+    await new Promise<void>((resolve) => {
+      const unsubscribe = router.subscribe((state) => {
+        if (state.initialized) {
+          unsubscribe();
+          resolve();
+        }
+      });
+    });
+  }
   render(
     <I18nextProvider i18n={i18n}>
       <DataProvider storage={storage} queryClient={queryClient}>

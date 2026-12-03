@@ -64,3 +64,19 @@ export function useSaveRecords<K extends CollectionName>(name: K) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: collectionKey(name) }),
   });
 }
+
+/**
+ * Deletes records by `id`, then refreshes every screen reading them. (With sync in build
+ * step 10, deletes become tombstones so other devices learn about them.)
+ */
+export function useDeleteRecords<K extends CollectionName>(name: K) {
+  const storage = useStorage();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: readonly string[]) => {
+      const collection = storage.collection(name);
+      await Promise.all(ids.map((id) => collection.delete(id)));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: collectionKey(name) }),
+  });
+}

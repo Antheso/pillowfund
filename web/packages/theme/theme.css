@@ -29,6 +29,7 @@
   --over: #D9A35B;
   --over-foreground: #8F6224;
   --over-soft: #FBF1E2;
+  --destructive: #B3413A;
   --highlight: #FBF7EF;
   --mascot-coin: #F7E6C8;
 }
@@ -61,6 +62,7 @@
   --over: #E2B677;
   --over-foreground: #E2B677;
   --over-soft: #3A3126;
+  --destructive: #E88B82;
   --highlight: #2A2631;
   --mascot-coin: #4A3D29;
 }
@@ -94,6 +96,7 @@
     --over: #E2B677;
     --over-foreground: #E2B677;
     --over-soft: #3A3126;
+    --destructive: #E88B82;
     --highlight: #2A2631;
     --mascot-coin: #4A3D29;
   }

@@ -10,9 +10,10 @@ import {
   type AccountInput,
   type Currency,
 } from '@pillowfund/core';
-import { useId, useState, type SubmitEvent, type ReactNode } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatCurrencyName } from '@/app/format';
+import { Field } from '@/components/Field';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -23,7 +24,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useSaveRecords, useSettings } from '@/data/queries';
 
@@ -173,32 +173,5 @@ function AccountForm(props: { onCancel: () => void; onAdded: (account: Account) 
         </Button>
       </DialogFooter>
     </form>
-  );
-}
-
-/** A label, the control, and a hint or an error below it (linked by `aria-describedby`). */
-function Field(props: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={props.id}>{props.label}</Label>
-      {props.children}
-      {props.error ? (
-        <p id={`${props.id}-error`} className="text-small text-over-foreground">
-          {props.error}
-        </p>
-      ) : (
-        props.hint && (
-          <p id={`${props.id}-hint`} className="text-small text-muted-foreground">
-            {props.hint}
-          </p>
-        )
-      )}
-    </div>
   );
 }

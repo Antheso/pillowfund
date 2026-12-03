@@ -402,7 +402,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | Over budget (text) | `#8F6224` | `#E2B677` |
 
 - **Type:** Nunito for the UI (rounded, friendly); amounts in tabular figures so columns line up. Monospace (JetBrains Mono) only for the recovery code.
-- **Overspending:** soft amber with kind copy ("€20 over, that's okay"); red appears only in delete confirmations.
+- **Overspending:** soft amber with kind copy ("€20 over, that's okay"); red appears only for form errors and in delete confirmations.
 - **Shape:** 12px corners on cards, 8px on controls, fully rounded progress bars, no heavy shadows.
 - **Mascot:** a small pillow with a coin peeking out, drawn in the accent color, for empty states and onboarding only.
 - **Contrast:** accent used as text gets the darker shade to pass WCAG AA; check every pair before building.

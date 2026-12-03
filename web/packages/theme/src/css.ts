@@ -32,6 +32,7 @@ export const cssVariables = {
   over: 'over',
   'over-foreground': 'overText',
   'over-soft': 'overSoft',
+  destructive: 'danger',
   highlight: 'highlight',
   'mascot-coin': 'mascotCoin',
 } as const satisfies Record<string, keyof ColorTokens>;

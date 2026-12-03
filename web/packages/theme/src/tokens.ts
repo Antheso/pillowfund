@@ -47,6 +47,8 @@ export interface ColorTokens {
   overText: string;
   /** Over budget: soft background, e.g. the "2 duplicates" pill. */
   overSoft: string;
+  /** Delete confirmations only: the one place red appears (docs/design.md). */
+  danger: string;
   /** Warm row highlight, e.g. likely duplicates in import review. */
   highlight: string;
   /** The coin in the mascot illustration. */
@@ -76,6 +78,7 @@ export const colors = {
     over: '#D9A35B',
     overText: '#8F6224',
     overSoft: '#FBF1E2',
+    danger: '#B3413A',
     highlight: '#FBF7EF',
     mascotCoin: '#F7E6C8',
   },
@@ -99,6 +102,7 @@ export const colors = {
     over: '#E2B677',
     overText: '#E2B677',
     overSoft: '#3A3126', // derived
+    danger: '#E88B82', // derived
     highlight: '#2A2631', // derived
     mascotCoin: '#4A3D29', // derived
   },

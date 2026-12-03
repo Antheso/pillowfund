@@ -63,6 +63,15 @@ function toDecimalString(cents: Cents): `${number}` {
 }
 
 /**
+ * An amount as plain text to edit in a field: no currency, no grouping, the language's
+ * decimal separator. `amountInputText(125050, 'uk')` → `"1250,50"`. `parseMoney` reads it back.
+ */
+export function amountInputText(cents: Cents, locale: Locale): string {
+  const text = toDecimalString(cents);
+  return locale === 'uk' ? text.replace('.', ',') : text;
+}
+
+/**
  * Reads an amount someone typed and returns cents, or `null` if it isn't one.
  *
  * Accepts both conventions, whatever the app language, because people type both:

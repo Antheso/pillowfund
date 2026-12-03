@@ -69,6 +69,7 @@
   --color-over: var(--over);
   --color-over-foreground: var(--over-foreground);
   --color-over-soft: var(--over-soft);
+  --color-destructive: var(--destructive);
   --color-highlight: var(--highlight);
   --color-mascot-coin: var(--mascot-coin);
 }

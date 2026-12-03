@@ -11,13 +11,10 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useFormatMoney } from '@/app/format';
 import { quickAddAriaKeys, quickAddKeys } from '@/app/shortcuts';
+import { CategoryOptions } from '@/components/CategoryOptions';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from '@/components/ui/native-select';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useCollection, useSaveRecords, useSettings } from '@/data/queries';
 import { cn } from '@/lib/utils';
 import { lastQuickAddAccount, rememberQuickAddAccount } from './lastAccount';
@@ -190,7 +187,7 @@ export function QuickAddForm({
           id={hintId}
           className={cn(
             'mt-2 px-1 text-small',
-            tried ? 'text-over-foreground' : 'text-muted-foreground',
+            tried ? 'text-destructive' : 'text-muted-foreground',
           )}
         >
           {t(`quickAdd.${problem}`)}
@@ -215,16 +212,7 @@ export function QuickAddForm({
               value={categoryId ?? ''}
               onChange={(event) => setChoice({ payee, categoryId: event.target.value || null })}
             >
-              <NativeSelectOption value="">{t('quickAdd.uncategorized')}</NativeSelectOption>
-              {groupByName(choices).map(([group, members]) => (
-                <NativeSelectOptGroup key={group} label={group}>
-                  {members.map((category) => (
-                    <NativeSelectOption key={category.id} value={category.id}>
-                      {category.name}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelectOptGroup>
-              ))}
+              <CategoryOptions categories={choices} noneLabel={t('quickAdd.uncategorized')} />
             </NativeSelect>
 
             {accounts.length > 1 && (
@@ -256,15 +244,4 @@ export function QuickAddForm({
       </div>
     </form>
   );
-}
-
-/** Categories grouped under their group name, in the order the groups first appear. */
-function groupByName(categories: readonly Category[]): [string, Category[]][] {
-  const groups = new Map<string, Category[]>();
-  for (const category of categories) {
-    const members = groups.get(category.group);
-    if (members) members.push(category);
-    else groups.set(category.group, [category]);
-  }
-  return [...groups];
 }

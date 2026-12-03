@@ -23,6 +23,8 @@ const textPairs: Pair[] = [
   ['overText', 'background'],
   ['overText', 'surface'],
   ['overText', 'overSoft'],
+  ['danger', 'background'],
+  ['danger', 'surface'],
 ];
 
 /**
