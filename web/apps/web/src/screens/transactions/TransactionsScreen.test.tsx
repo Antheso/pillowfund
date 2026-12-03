@@ -126,10 +126,11 @@ describe('Transactions', () => {
   });
 
   it('opens filtered from a link, and clears filters that match nothing', async () => {
-    const { user } = await open('/transactions?account=hryvnia&q=rimi');
+    const { user, router } = await open('/transactions?month=2026-10&account=hryvnia&q=rimi');
     expect(screen.getByText('Nothing matches these filters.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(router.state.location.search).toBe('');
     expect(payees()).toHaveLength(4);
   });
 
@@ -161,6 +162,33 @@ describe('Transactions', () => {
     await user.click(screen.getByRole('button', { name: 'Previous month' }));
     expect(router.state.location.search).toBe('?month=2026-10');
     expect(payees()).toEqual(['Rimi']);
+  });
+});
+
+describe('Transactions on phones', () => {
+  beforeEach(() => {
+    const desktop = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...desktop(query),
+      matches: false,
+    }));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps account, category and group by in a Filters sheet', async () => {
+    const { user, router } = await open();
+    expect(screen.queryByLabelText('Account')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add transaction' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.selectOptions(within(sheet).getByLabelText('Account'), 'Hryvnia card');
+    await user.click(within(sheet).getByRole('button', { name: 'Category' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Done' }));
+
+    expect(router.state.location.search).toBe('?account=hryvnia&group=category');
+    expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toBeInTheDocument();
+    expect(payees()).toEqual(['Silpo']);
   });
 });
 

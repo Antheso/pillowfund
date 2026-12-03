@@ -56,6 +56,15 @@ export function useFormatDay() {
   };
 }
 
+/** The twelve month names, January first, capitalized: "June", "Червень". */
+export function useMonthNames(): string[] {
+  const locale = useLocale();
+  const format = new Intl.DateTimeFormat(intlLocales[locale], { month: 'long' });
+  return Array.from({ length: 12 }, (_, index) =>
+    capitalizeFirst(format.format(new Date(2026, index, 1)), locale),
+  );
+}
+
 /** "Euro", "Українська гривня": a currency's name in the current language, capitalized. */
 export function useFormatCurrencyName() {
   const locale = useLocale();

@@ -57,6 +57,6 @@ export function useTransactionFilters(currentMonth: YearMonth) {
     setCategory: (value: string) => update({ category: value }),
     // The first letter adds a history entry; the rest replace it.
     setSearch: (value: string) => update({ q: value }, params.has('q')),
-    clear: () => update({ account: '', category: '', q: '' }),
+    clear: () => update({ month: '', account: '', category: '', q: '' }),
   };
 }

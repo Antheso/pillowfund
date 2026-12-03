@@ -2,6 +2,7 @@ import { addMonths, monthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillo
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MonthPicker } from '@/components/MonthPicker';
 import { InlineQuickAdd } from '@/components/quickAdd/InlineQuickAdd';
 import { Button } from '@/components/ui/button';
 import { useFormatMonthTitle } from '@/app/format';
@@ -40,7 +41,11 @@ export function HomeScreen() {
       <div>
         <p className="text-label text-muted-foreground">{greeting}</p>
         <h1 className="mt-0.5 text-page font-bold" aria-live="polite">
-          {formatMonthTitle(month, currentMonth)}
+          {firstTime ? (
+            formatMonthTitle(month, currentMonth)
+          ) : (
+            <MonthPicker month={month} currentMonth={currentMonth} onChange={setMonth} />
+          )}
         </h1>
       </div>
       {!firstTime && (
@@ -113,7 +118,7 @@ export function HomeScreen() {
 
         <UncountedNote accounts={summary.uncountedAccounts} />
 
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <BudgetsCard
             lines={summary.budgets}
             categories={categories}

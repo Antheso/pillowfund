@@ -73,6 +73,12 @@ export const en = {
     left: '{{amount}} left',
     over: "{{amount}} over, that's okay",
   },
+  monthPicker: {
+    title: 'Choose a month',
+    previousYear: 'Previous year',
+    nextYear: 'Next year',
+    thisMonth: 'This month',
+  },
   transactions: {
     count_one: '{{count}} transaction',
     count_other: '{{count}} transactions',
@@ -99,6 +105,9 @@ export const en = {
     empty: 'No transactions this month yet.',
     noMatches: 'Nothing matches these filters.',
     clearFilters: 'Clear filters',
+    filters: 'Filters',
+    filtersOn: 'Filters, {{count}} on',
+    done: 'Done',
   },
   /** The transaction editor: a side drawer, full screen on phones. */
   editor: {

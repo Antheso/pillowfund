@@ -70,6 +70,12 @@ export const uk = {
     left: 'Залишилось {{amount}}',
     over: '{{amount}} понад бюджет, усе гаразд',
   },
+  monthPicker: {
+    title: 'Вибрати місяць',
+    previousYear: 'Попередній рік',
+    nextYear: 'Наступний рік',
+    thisMonth: 'Цей місяць',
+  },
   transactions: {
     count_one: '{{count}} операція',
     count_few: '{{count}} операції',
@@ -99,6 +105,9 @@ export const uk = {
     empty: 'Цього місяця операцій ще немає.',
     noMatches: 'Нічого не підходить під ці фільтри.',
     clearFilters: 'Скинути фільтри',
+    filters: 'Фільтри',
+    filtersOn: 'Фільтри, увімкнено: {{count}}',
+    done: 'Готово',
   },
   editor: {
     addTitle: 'Додати операцію',

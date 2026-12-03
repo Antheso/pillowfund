@@ -15,20 +15,19 @@ import {
   type Transaction,
   type TransactionGroup,
 } from '@pillowfund/core';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFormatDay, useFormatMoney, useFormatMonthTitle } from '@/app/format';
+import { useMediaQuery, wideScreen } from '@/app/media';
+import { useFormatDay, useFormatMoney } from '@/app/format';
 import { Card } from '@/components/Card';
-import { CategoryOptions } from '@/components/CategoryOptions';
+import { MonthPicker } from '@/components/MonthPicker';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useCollection, useSettings } from '@/data/queries';
 import { cn } from '@/lib/utils';
 import { PageTitle } from '../PageTitle';
 import { TransactionEditor } from './TransactionEditor';
+import { TransactionFilters } from './TransactionFilters';
 import { useTransactionFilters } from './useTransactionFilters';
 
 /**
@@ -37,12 +36,11 @@ import { useTransactionFilters } from './useTransactionFilters';
  */
 export function TransactionsScreen() {
   const { t } = useTranslation();
-  const formatMonthTitle = useFormatMonthTitle();
   const settings = useSettings();
   const accounts = useCollection('accounts');
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
-  const id = useId();
+  const wide = useMediaQuery(wideScreen);
 
   const [today] = useState(() => toIsoDate(new Date()));
   const currentMonth = monthOf(today);
@@ -68,87 +66,45 @@ export function TransactionsScreen() {
     <>
       <PageTitle page={title} />
       <div className="flex flex-col gap-5">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-page font-bold">{title}</h1>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('home.previousMonth')}
-                onClick={() => filters.setMonth(addMonths(filters.month, -1))}
-              >
-                <ChevronLeft aria-hidden="true" />
-              </Button>
-              <span className="min-w-36 text-center text-body font-semibold" aria-live="polite">
-                {formatMonthTitle(filters.month, currentMonth)}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('home.nextMonth')}
-                onClick={() => filters.setMonth(addMonths(filters.month, 1))}
-              >
-                <ChevronRight aria-hidden="true" />
-              </Button>
-            </div>
+        <header className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
+          <h1 className="text-page font-bold">{title}</h1>
+          <div className="flex flex-1 items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('home.previousMonth')}
+              onClick={() => filters.setMonth(addMonths(filters.month, -1))}
+            >
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('home.nextMonth')}
+              onClick={() => filters.setMonth(addMonths(filters.month, 1))}
+            >
+              <ChevronRight aria-hidden="true" />
+            </Button>
+            <span className="ml-2" aria-live="polite">
+              <MonthPicker
+                month={filters.month}
+                currentMonth={currentMonth}
+                onChange={filters.setMonth}
+                className="text-body font-semibold"
+              />
+            </span>
+            <Button
+              className="ml-auto"
+              size={wide ? 'default' : 'icon'}
+              aria-label={wide ? undefined : t('transactions.add')}
+              onClick={() => setEditor({ open: true, transaction: null })}
+            >
+              {wide ? t('transactions.add') : <Plus aria-hidden="true" />}
+            </Button>
           </div>
-          <Button onClick={() => setEditor({ open: true, transaction: null })}>
-            {t('transactions.add')}
-          </Button>
         </header>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Label htmlFor={`${id}-search`} className="sr-only">
-            {t('transactions.search')}
-          </Label>
-          <Input
-            id={`${id}-search`}
-            type="search"
-            value={filters.search}
-            onChange={(event) => filters.setSearch(event.target.value)}
-            placeholder={t('transactions.searchPlaceholder')}
-            className="min-w-0 flex-[1_1_15rem] bg-card"
-          />
-          <div className="flex items-center gap-2">
-            <Label htmlFor={`${id}-account`} className="text-muted-foreground">
-              {t('transactions.account')}
-            </Label>
-            <NativeSelect
-              id={`${id}-account`}
-              className="w-auto"
-              value={filters.accountId ?? ''}
-              onChange={(event) => filters.setAccount(event.target.value)}
-            >
-              <NativeSelectOption value="">{t('transactions.allAccounts')}</NativeSelectOption>
-              {accounts
-                .toSorted((a, b) => a.name.localeCompare(b.name))
-                .map((account) => (
-                  <NativeSelectOption key={account.id} value={account.id}>
-                    {account.name}
-                  </NativeSelectOption>
-                ))}
-            </NativeSelect>
-          </div>
-          <div className="flex items-center gap-2">
-            <Label htmlFor={`${id}-category`} className="text-muted-foreground">
-              {t('transactions.category')}
-            </Label>
-            <NativeSelect
-              id={`${id}-category`}
-              className="w-auto"
-              value={filters.categoryId ?? ''}
-              onChange={(event) => filters.setCategory(event.target.value)}
-            >
-              <NativeSelectOption value="">{t('transactions.allCategories')}</NativeSelectOption>
-              <NativeSelectOption value={uncategorized}>
-                {t('transactions.uncategorized')}
-              </NativeSelectOption>
-              <CategoryOptions categories={categories} />
-            </NativeSelect>
-          </div>
-          <GroupBySwitch value={filters.group} onChange={filters.setGroup} />
-        </div>
+        <TransactionFilters filters={filters} accounts={accounts} categories={categories} />
 
         <SummaryBar totals={totals} count={shown.length} />
 
@@ -192,87 +148,54 @@ export function TransactionsScreen() {
   );
 }
 
-/** Day, account or category, as pressed buttons in a group (the mockup's segmented control). */
-function GroupBySwitch(props: {
-  value: (typeof groupings)[number];
-  onChange: (value: (typeof groupings)[number]) => void;
-}) {
-  const { t } = useTranslation();
-  const labelId = useId();
-  return (
-    <div
-      role="group"
-      aria-labelledby={labelId}
-      className="flex items-center gap-0.5 rounded-lg bg-track p-1"
-    >
-      <span id={labelId} className="px-2 text-small text-muted-foreground">
-        {t('transactions.groupBy')}
-      </span>
-      {groupings.map((value) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={props.value === value}
-          onClick={() => props.onChange(value)}
-          className={cn(
-            'rounded-md px-3.5 py-2 text-label outline-none focus-visible:ring-3 focus-visible:ring-ring',
-            props.value === value && 'bg-card font-semibold',
-          )}
-        >
-          {t(`transactions.groupings.${value}`)}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** In, out and net for what's shown: one line per currency, never added together. */
 function SummaryBar(props: { totals: CurrencyTotals[]; count: number }) {
   const { t } = useTranslation();
   const money = useFormatMoney();
   if (props.count === 0) return null;
   return (
-    <Card className="flex flex-wrap items-end gap-x-8 gap-y-4 px-6 py-4">
-      {props.totals.map((totals) => (
-        // Phones: the currency pill on its own line, then In, Out and Net side by side.
-        <dl
-          key={totals.currency}
-          className="grid grid-cols-3 gap-x-4 gap-y-2 sm:flex sm:items-end sm:gap-x-8"
-        >
-          {props.totals.length > 1 && (
-            <div className="col-span-3 justify-self-start sm:self-end">
-              <dt className="sr-only">{t('accountForm.currency')}</dt>
-              <dd className="rounded-full bg-secondary px-2.5 py-0.5 text-caption text-secondary-foreground">
-                {totals.currency}
+    <Card className="flex flex-col gap-4 px-6 py-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+        {props.totals.map((totals) => (
+          <dl
+            key={totals.currency}
+            className="grid w-full grid-cols-3 gap-x-4 gap-y-2 sm:flex sm:w-auto sm:items-end sm:gap-x-8"
+          >
+            {props.totals.length > 1 && (
+              <div className="col-span-3 justify-self-start sm:w-14 sm:self-end sm:pb-1">
+                <dt className="sr-only">{t('accountForm.currency')}</dt>
+                <dd className="inline-block rounded-full bg-secondary px-2.5 py-0.5 text-caption text-secondary-foreground">
+                  {totals.currency}
+                </dd>
+              </div>
+            )}
+            <div className="sm:min-w-32">
+              <dt className="text-small text-muted-foreground">{t('transactions.in')}</dt>
+              <dd
+                className={cn(
+                  'mt-0.5 text-body font-bold tabular-nums sm:text-title',
+                  totals.in > 0 && 'text-income',
+                )}
+              >
+                {money(totals.in, totals.currency, { sign: 'always' })}
               </dd>
             </div>
-          )}
-          <div>
-            <dt className="text-small text-muted-foreground">{t('transactions.in')}</dt>
-            <dd
-              className={cn(
-                'mt-0.5 text-body font-bold tabular-nums sm:text-title',
-                totals.in > 0 && 'text-income',
-              )}
-            >
-              {money(totals.in, totals.currency, { sign: 'always' })}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-small text-muted-foreground">{t('transactions.out')}</dt>
-            <dd className="mt-0.5 text-body font-bold tabular-nums sm:text-title">
-              {money(Math.abs(totals.out), totals.currency)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-small text-muted-foreground">{t('transactions.net')}</dt>
-            <dd className="mt-0.5 text-body font-bold tabular-nums sm:text-title">
-              {money(totals.net, totals.currency, { sign: 'always' })}
-            </dd>
-          </div>
-        </dl>
-      ))}
-      <p className="ml-auto text-small text-muted-foreground">
+            <div className="sm:min-w-32">
+              <dt className="text-small text-muted-foreground">{t('transactions.out')}</dt>
+              <dd className="mt-0.5 text-body font-bold tabular-nums sm:text-title">
+                {money(Math.abs(totals.out), totals.currency)}
+              </dd>
+            </div>
+            <div className="sm:min-w-32">
+              <dt className="text-small text-muted-foreground">{t('transactions.net')}</dt>
+              <dd className="mt-0.5 text-body font-bold tabular-nums sm:text-title">
+                {money(totals.net, totals.currency, { sign: 'always' })}
+              </dd>
+            </div>
+          </dl>
+        ))}
+      </div>
+      <p className="shrink-0 text-small text-muted-foreground sm:pb-1">
         {t('transactions.shown', { count: props.count })}
       </p>
     </Card>

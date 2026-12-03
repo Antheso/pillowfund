@@ -59,7 +59,10 @@ export function TransactionEditor(props: {
       <SheetContent
         side={wide ? 'right' : 'bottom'}
         closeLabel={t('nav.close')}
-        className={cn('overflow-y-auto p-6', wide ? 'w-full sm:max-w-md' : 'h-dvh')}
+        className={cn(
+          'overflow-y-auto p-6',
+          wide ? 'w-full sm:max-w-md' : 'data-[side=bottom]:h-dvh',
+        )}
       >
         <SheetHeader className="p-0">
           <SheetTitle className="text-heading font-bold">
@@ -291,55 +294,57 @@ function EditorForm({
         />
       </Field>
 
-      {confirmingDelete && original ? (
-        <div
-          role="group"
-          aria-labelledby={`${id}-delete-question`}
-          className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-4"
-        >
-          <p id={`${id}-delete-question`} className="text-body">
-            {t('editor.deleteConfirm')}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => remove.mutate([original.id], { onSuccess: onDone })}
-            >
-              {t('editor.deleteYes')}
-            </Button>
-            {/* Focus lands on the safe choice. */}
-            <Button
-              type="button"
-              variant="outline"
-              autoFocus
-              onClick={() => setConfirmingDelete(false)}
-            >
-              {t('editor.deleteNo')}
-            </Button>
+      <div className="sticky -bottom-6 -mx-6 -mb-6 border-t border-border bg-popover px-6 py-4">
+        {confirmingDelete && original ? (
+          <div
+            role="group"
+            aria-labelledby={`${id}-delete-question`}
+            className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-4"
+          >
+            <p id={`${id}-delete-question`} className="text-body">
+              {t('editor.deleteConfirm')}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={remove.isPending}
+                onClick={() => remove.mutate([original.id], { onSuccess: onDone })}
+              >
+                {t('editor.deleteYes')}
+              </Button>
+              {/* Focus lands on the safe choice. */}
+              <Button
+                type="button"
+                variant="outline"
+                autoFocus
+                onClick={() => setConfirmingDelete(false)}
+              >
+                {t('editor.deleteNo')}
+              </Button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={save.isPending}>
-            {original ? t('editor.save') : t('editor.add')}
-          </Button>
-          <Button type="button" variant="outline" onClick={onDone}>
-            {t('editor.cancel')}
-          </Button>
-          {original && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="ml-auto"
-              onClick={() => setConfirmingDelete(true)}
-            >
-              {t('editor.delete')}
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={save.isPending}>
+              {original ? t('editor.save') : t('editor.add')}
             </Button>
-          )}
-        </div>
-      )}
+            <Button type="button" variant="outline" onClick={onDone}>
+              {t('editor.cancel')}
+            </Button>
+            {original && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="ml-auto"
+                onClick={() => setConfirmingDelete(true)}
+              >
+                {t('editor.delete')}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </form>
   );
 }
