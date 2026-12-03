@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pillowfund home, first time</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5F4E99}a:hover{color:#4E3F80}
+.num{font-variant-numeric:tabular-nums}
+input::placeholder{color:#8A8599}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; box-sizing: border-box; display: flex; flex-wrap: wrap; font-family: 'Nunito', sans-serif; background: #F5F3F8; color: #2C2838">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 28px 16px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid #E7E3EF">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 12px 24px">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="8" width="26" height="16" rx="8" fill="none" stroke="#7D6BB3" stroke-width="2"></rect><circle cx="22" cy="8" r="5" fill="#F5F3F8" stroke="#7D6BB3" stroke-width="2"></circle></svg>
+<span style="font-size: 19px; font-weight: 700">Pillowfund</span>
+</div>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; background: #E9E4F5; color: #2C2838; font-weight: 700">Home</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #6B6680">Transactions</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #6B6680">Budgets</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #6B6680">Categories</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #6B6680">Accounts</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #6B6680">Insights</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; color: #6B6680">Settings</a>
+<div style="margin-top: auto; padding: 24px 12px 0; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 13px; color: #6B6680">Saved on this device</span>
+<button style="font-family: inherit; font-size: 14px; padding: 10px 12px; border-radius: 8px; border: 1px solid #E7E3EF; background: transparent; color: #2C2838; text-align: left; cursor: pointer">Lock</button>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 24px; max-width: 1080px">
+
+<div>
+<p style="margin: 0; font-size: 14px; color: #6B6680">Good evening, friend</p>
+<h1 style="margin: 2px 0 0; font-size: 30px; font-weight: 700">December</h1>
+</div>
+
+<form style="display: flex; gap: 8px; align-items: center; background: #FFFFFF; border: 1px solid #E7E3EF; border-radius: 12px; padding: 8px 8px 8px 16px">
+<label for="quick" style="font-size: 14px; color: #6B6680; white-space: nowrap">Quick add</label>
+<input id="quick" placeholder="12.50 coffee" style="flex: 1; min-width: 0; font-family: inherit; font-size: 16px; border: none; outline: none; background: transparent; color: #2C2838; padding: 10px 4px">
+<span style="font-size: 12px; color: #6B6680; border: 1px solid #E7E3EF; border-radius: 6px; padding: 3px 7px">⌘K</span>
+<button type="button" style="font-family: inherit; font-size: 15px; font-weight: 600; padding: 12px 20px; border-radius: 8px; border: none; background: #7D6BB3; color: #FFFFFF; cursor: pointer">Add</button>
+</form>
+
+<section style="background: #FFFFFF; border: 1px solid #E7E3EF; border-radius: 12px; padding: 40px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 32px">
+<svg width="140" height="110" viewBox="0 0 140 110" role="img" aria-label="A pillow with a coin peeking out from under it"><rect x="10" y="38" width="120" height="58" rx="29" fill="#EEEAF7" stroke="#7D6BB3" stroke-width="3"></rect><path d="M40 60 Q50 54 60 60" fill="none" stroke="#7D6BB3" stroke-width="3" stroke-linecap="round"></path><path d="M80 60 Q90 54 100 60" fill="none" stroke="#7D6BB3" stroke-width="3" stroke-linecap="round"></path><circle cx="108" cy="34" r="18" fill="#F7E6C8" stroke="#D9A35B" stroke-width="3"></circle><text x="108" y="40" text-anchor="middle" font-size="18" font-weight="700" fill="#8F6224" font-family="Nunito, sans-serif">€</text></svg>
+<div style="flex: 1 1 320px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">Bring in your history</h2>
+<p style="margin: 8px 0 20px; font-size: 16px; line-height: 1.5; color: #6B6680">Import a CSV from your bank to see where your money went. Up to six months fills Insights right away, and your file never leaves this device.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button style="font-family: inherit; font-size: 15px; font-weight: 600; padding: 12px 20px; border-radius: 8px; border: none; background: #7D6BB3; color: #FFFFFF; cursor: pointer">Import CSV</button>
+<button style="font-family: inherit; font-size: 15px; padding: 12px 20px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838; cursor: pointer">Add one by hand</button>
+</div>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid #E7E3EF; border-radius: 12px; padding: 24px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">Budgets</h2>
+<p style="margin: 10px 0 16px; font-size: 15px; line-height: 1.5; color: #6B6680">Pick a few categories and set a monthly limit. You can start with groceries and see how it feels.</p>
+<button style="font-family: inherit; font-size: 15px; padding: 11px 18px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838; cursor: pointer">Set budgets</button>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E7E3EF; border-radius: 12px; padding: 24px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">Keep it on every device</h2>
+<p style="margin: 10px 0 16px; font-size: 15px; line-height: 1.5; color: #6B6680">Encrypted sync keeps your phone and laptop in step. Nobody but you can read it, us included.</p>
+<a href="#" style="font-size: 15px; color: #5F4E99">See how sync works</a>
+</section>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

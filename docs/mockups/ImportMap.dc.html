@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import CSV, map columns</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5F4E99}a:hover{color:#4E3F80}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width: 880px; min-height: 880px; box-sizing: border-box; padding: 40px; background: #FFFFFF; color: #2C2838; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; gap: 22px">
+
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">Import transactions</h1>
+<button aria-label="Close" style="width: 44px; height: 44px; border-radius: 8px; border: none; background: transparent; color: #6B6680; font-size: 22px; cursor: pointer">×</button>
+</div>
+
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; font-size: 14px">
+<li style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #F5F3F8; color: #6B6680">1 · Upload</li>
+<li aria-current="step" style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #E9E4F5; color: #2C2838; font-weight: 700">2 · Map columns</li>
+<li style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #F5F3F8; color: #6B6680">3 · Review</li>
+</ol>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 300px; padding: 14px 16px; border-radius: 12px; border: 1px solid #E7E3EF">
+<p style="margin: 0; font-size: 13px; color: #6B6680">File</p>
+<p style="margin: 2px 0 0; font-size: 15px; font-weight: 600">swedbank-december.csv · 64 rows</p>
+</div>
+<label style="flex: 1 1 240px; padding: 14px 16px; border-radius: 12px; border: 1px solid #E7E3EF; font-size: 13px; color: #6B6680; display: flex; flex-direction: column; gap: 4px">Import into
+<select style="font-family: inherit; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Swedbank card</option><option>Swedbank</option><option>Revolut</option></select>
+</label>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: #F5F3F8">
+<span style="font-size: 14px">We recognized this format: <strong>Swedbank (saved preset)</strong>. Check the columns below.</span>
+</div>
+
+<div>
+<h2 style="margin: 0 0 10px; font-size: 16px; font-weight: 700">Which column holds what?</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #6B6680">Date
+<select style="font-family: inherit; font-size: 15px; padding: 10px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Data</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #6B6680">Amount
+<select style="font-family: inherit; font-size: 15px; padding: 10px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Suma</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #6B6680">Payee
+<select style="font-family: inherit; font-size: 15px; padding: 10px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Gavėjas</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #6B6680">Note (optional)
+<select style="font-family: inherit; font-size: 15px; padding: 10px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Paskirtis</option><option>Don't import</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #6B6680">Date format
+<select style="font-family: inherit; font-size: 15px; padding: 10px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>YYYY-MM-DD</option><option>DD.MM.YYYY</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #6B6680">Decimal separator
+<select style="font-family: inherit; font-size: 15px; padding: 10px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Comma (24,80)</option><option>Dot (24.80)</option></select></label>
+</div>
+</div>
+
+<div>
+<h2 style="margin: 0 0 10px; font-size: 16px; font-weight: 700">First rows of your file</h2>
+<div style="overflow-x: auto; border: 1px solid #E7E3EF; border-radius: 12px">
+<table class="num" style="width: 100%; border-collapse: collapse; font-size: 14px">
+<thead><tr style="background: #F5F3F8; text-align: left">
+<th style="padding: 10px 14px; font-weight: 700">Data <span style="font-weight: 400; color: #5F4E99">→ Date</span></th>
+<th style="padding: 10px 14px; font-weight: 700">Gavėjas <span style="font-weight: 400; color: #5F4E99">→ Payee</span></th>
+<th style="padding: 10px 14px; font-weight: 700">Paskirtis <span style="font-weight: 400; color: #5F4E99">→ Note</span></th>
+<th style="padding: 10px 14px; font-weight: 700; text-align: right">Suma <span style="font-weight: 400; color: #5F4E99">→ Amount</span></th>
+<th style="padding: 10px 14px; font-weight: 700; color: #6B6680">Valiuta</th>
+</tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 10px 14px">2026-12-29</td><td style="padding: 10px 14px">UAB Kofeinas</td><td style="padding: 10px 14px">Kortelės operacija</td><td style="padding: 10px 14px; text-align: right">-3,20</td><td style="padding: 10px 14px; color: #6B6680">EUR</td></tr>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 10px 14px">2026-12-29</td><td style="padding: 10px 14px">RIMI LIETUVA</td><td style="padding: 10px 14px">Kortelės operacija</td><td style="padding: 10px 14px; text-align: right">-24,80</td><td style="padding: 10px 14px; color: #6B6680">EUR</td></tr>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 10px 14px">2026-12-28</td><td style="padding: 10px 14px">Darbdavys UAB</td><td style="padding: 10px 14px">Atlyginimas</td><td style="padding: 10px 14px; text-align: right">2400,00</td><td style="padding: 10px 14px; color: #6B6680">EUR</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 8px 0 0; font-size: 13px; color: #6B6680">Unmapped columns are ignored. Your file never leaves this device.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding-top: 8px">
+<button style="font-family: inherit; font-size: 15px; padding: 12px 18px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838; cursor: pointer">Back</button>
+<div style="display: flex; align-items: center; gap: 16px">
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #7D6BB3">Update the Swedbank preset</label>
+<button style="font-family: inherit; font-size: 15px; font-weight: 600; padding: 12px 20px; border-radius: 8px; border: none; background: #7D6BB3; color: #FFFFFF; cursor: pointer">Continue</button>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

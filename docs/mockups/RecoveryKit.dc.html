@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Save your Recovery Kit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5F4E99}a:hover{color:#4E3F80}
+</style>
+</helmet>
+<div style="width: 960px; min-height: 900px; box-sizing: border-box; padding: 32px 40px 48px; background: #F5F3F8; color: #2C2838; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 24px">
+
+<ol aria-label="Enable sync" style="list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; font-size: 14px; width: 560px">
+<li style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #FFFFFF; color: #6B6680">✓ Verify email</li>
+<li aria-current="step" style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #E9E4F5; color: #2C2838; font-weight: 700">Save Recovery Kit</li>
+<li style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #FFFFFF; color: #6B6680">Checkout</li>
+</ol>
+
+<section style="width: 560px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E7E3EF; border-radius: 16px; padding: 36px; display: flex; flex-direction: column; gap: 20px">
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Save your Recovery Kit</h1>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #6B6680">If you ever forget your password, this code is the only way back to your data. We can't recover it for you, and that's exactly what keeps your budget private.</p>
+</div>
+
+<div style="padding: 20px; border-radius: 12px; background: #F5F3F8; border: 1px solid #E4E0EC">
+<p style="margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #6B6680">Recovery code for bohdan@example.com</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 18px; letter-spacing: 0.04em; color: #2C2838">
+<span>K7QM</span><span>29XD</span><span>HF4P</span><span>8WTN</span><span>3LCB</span><span>Q6VR</span><span>MZ2E</span><span>J9YA</span><span>T5KD</span><span>W8NC</span><span>R2PF</span><span>H7GX</span><span>4BLZ</span>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button style="flex: 1 1 160px; font-family: inherit; font-size: 15px; font-weight: 600; padding: 12px 16px; border-radius: 8px; border: none; background: #7D6BB3; color: #FFFFFF; cursor: pointer">Download Kit (PDF)</button>
+<button style="flex: 1 1 100px; font-family: inherit; font-size: 15px; padding: 12px 16px; border-radius: 8px; border: 1px solid #DDD7E8; background: #FFFFFF; color: #2C2838; cursor: pointer">Print</button>
+<button style="flex: 1 1 100px; font-family: inherit; font-size: 15px; padding: 12px 16px; border-radius: 8px; border: 1px solid #DDD7E8; background: #FFFFFF; color: #2C2838; cursor: pointer">Copy code</button>
+</div>
+
+<div>
+<h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 700">Where to keep it</h2>
+<ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.6; color: #2C2838">
+<li>Printed, with your important papers</li>
+<li>In a password manager you already trust</li>
+<li>Not only on this computer, and not in your email</li>
+</ul>
+</div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 4px">
+<a href="#" style="font-size: 14px; color: #6B6680">What's in the Kit?</a>
+<button style="font-family: inherit; font-size: 15px; font-weight: 600; padding: 12px 20px; border-radius: 8px; border: 1px solid #7D6BB3; background: #FFFFFF; color: #5F4E99; cursor: pointer">I've saved it</button>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

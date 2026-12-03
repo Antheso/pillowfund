@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // fetch, Request and Response types; this package is only used by the apps, never by core.
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["src"]
+}

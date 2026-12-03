@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // No DOM lib and no ambient types: core must run in a Web Worker, Node and React Native.
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src"]
+}

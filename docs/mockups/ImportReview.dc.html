@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import CSV, review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5F4E99}a:hover{color:#4E3F80}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width: 880px; min-height: 880px; box-sizing: border-box; padding: 40px; background: #FFFFFF; color: #2C2838; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">Import transactions</h1>
+<button aria-label="Close" style="width: 44px; height: 44px; border-radius: 8px; border: none; background: transparent; color: #6B6680; font-size: 22px; cursor: pointer">×</button>
+</div>
+
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; font-size: 14px">
+<li style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #F5F3F8; color: #6B6680">1 · Upload</li>
+<li style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #F5F3F8; color: #6B6680">2 · Map columns</li>
+<li aria-current="step" style="flex: 1; padding: 10px 12px; border-radius: 8px; background: #E9E4F5; color: #2C2838; font-weight: 700">3 · Review</li>
+</ol>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span style="font-size: 14px; padding: 8px 14px; border-radius: 99px; background: #EEEAF7; color: #4E3F80"><strong>62</strong> new</span>
+<span style="font-size: 14px; padding: 8px 14px; border-radius: 99px; background: #FBF1E2; color: #8F6224"><strong>2</strong> look like duplicates, skipped</span>
+<span style="font-size: 14px; padding: 8px 14px; border-radius: 99px; background: #F5F3F8; color: #2C2838"><strong>4</strong> need a category</span>
+</div>
+
+<div style="border: 1px solid #E7E3EF; border-radius: 12px; overflow-x: auto">
+<table class="num" style="width: 100%; border-collapse: collapse; font-size: 14px">
+<thead><tr style="background: #F5F3F8; text-align: left">
+<th style="padding: 10px 12px; width: 32px"><span style="position: absolute; left: -9999px">Include</span></th>
+<th style="padding: 10px 12px; font-weight: 700">Date</th>
+<th style="padding: 10px 12px; font-weight: 700">Payee</th>
+<th style="padding: 10px 12px; font-weight: 700">Category</th>
+<th style="padding: 10px 12px; font-weight: 700; text-align: right">Amount</th>
+</tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 8px 12px"><input type="checkbox" checked aria-label="Include Kofeinas" style="width: 18px; height: 18px; accent-color: #7D6BB3"></td><td style="padding: 8px 12px; color: #6B6680">29 Dec</td><td style="padding: 8px 12px; font-weight: 600">Kofeinas</td><td style="padding: 8px 12px"><select aria-label="Category" style="font-family: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Eating out</option></select></td><td style="padding: 8px 12px; text-align: right; font-weight: 600">−€3.20</td></tr>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 8px 12px"><input type="checkbox" checked aria-label="Include Rimi" style="width: 18px; height: 18px; accent-color: #7D6BB3"></td><td style="padding: 8px 12px; color: #6B6680">29 Dec</td><td style="padding: 8px 12px; font-weight: 600">Rimi</td><td style="padding: 8px 12px"><select aria-label="Category" style="font-family: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Groceries</option></select></td><td style="padding: 8px 12px; text-align: right; font-weight: 600">−€24.80</td></tr>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 8px 12px"><input type="checkbox" checked aria-label="Include Salary" style="width: 18px; height: 18px; accent-color: #7D6BB3"></td><td style="padding: 8px 12px; color: #6B6680">28 Dec</td><td style="padding: 8px 12px; font-weight: 600">Darbdavys UAB</td><td style="padding: 8px 12px"><select aria-label="Category" style="font-family: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Income</option></select></td><td style="padding: 8px 12px; text-align: right; font-weight: 600; color: #5F4E99">+€2,400.00</td></tr>
+<tr style="border-top: 1px solid #E7E3EF; background: #FBF7EF"><td style="padding: 8px 12px"><input type="checkbox" aria-label="Include Maxima" style="width: 18px; height: 18px; accent-color: #7D6BB3"></td><td style="padding: 8px 12px; color: #6B6680">27 Dec</td><td style="padding: 8px 12px"><span style="font-weight: 600">Maxima</span><br><span style="font-size: 13px; color: #8F6224">Already in Pillowfund</span></td><td style="padding: 8px 12px; color: #6B6680">Groceries</td><td style="padding: 8px 12px; text-align: right; color: #6B6680">−€41.15</td></tr>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 8px 12px"><input type="checkbox" checked aria-label="Include Elektrum" style="width: 18px; height: 18px; accent-color: #7D6BB3"></td><td style="padding: 8px 12px; color: #6B6680">26 Dec</td><td style="padding: 8px 12px; font-weight: 600">Elektrum</td><td style="padding: 8px 12px"><select aria-label="Category" style="font-family: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Home</option></select></td><td style="padding: 8px 12px; text-align: right; font-weight: 600">−€58.30</td></tr>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 8px 12px"><input type="checkbox" checked aria-label="Include Pigu.lt" style="width: 18px; height: 18px; accent-color: #7D6BB3"></td><td style="padding: 8px 12px; color: #6B6680">25 Dec</td><td style="padding: 8px 12px; font-weight: 600">Pigu.lt</td><td style="padding: 8px 12px"><select aria-label="Category" style="font-family: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px dashed #7D6BB3; background: #FFFFFF; color: #5F4E99"><option>Pick a category</option></select></td><td style="padding: 8px 12px; text-align: right; font-weight: 600">−€89.99</td></tr>
+<tr style="border-top: 1px solid #E7E3EF; background: #FBF7EF"><td style="padding: 8px 12px"><input type="checkbox" aria-label="Include Forum Cinemas" style="width: 18px; height: 18px; accent-color: #7D6BB3"></td><td style="padding: 8px 12px; color: #6B6680">24 Dec</td><td style="padding: 8px 12px"><span style="font-weight: 600">Forum Cinemas</span><br><span style="font-size: 13px; color: #8F6224">Already in Pillowfund</span></td><td style="padding: 8px 12px; color: #6B6680">Fun</td><td style="padding: 8px 12px; text-align: right; color: #6B6680">−€18.00</td></tr>
+<tr style="border-top: 1px solid #E7E3EF"><td style="padding: 8px 12px"><input type="checkbox" checked aria-label="Include Lidl" style="width: 18px; height: 18px; accent-color: #7D6BB3"></td><td style="padding: 8px 12px; color: #6B6680">23 Dec</td><td style="padding: 8px 12px; font-weight: 600">Lidl</td><td style="padding: 8px 12px"><select aria-label="Category" style="font-family: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838"><option>Groceries</option></select></td><td style="padding: 8px 12px; text-align: right; font-weight: 600">−€36.70</td></tr>
+</tbody>
+</table>
+<p style="margin: 0; padding: 12px; border-top: 1px solid #E7E3EF; font-size: 14px; color: #6B6680; text-align: center">and 56 more</p>
+</div>
+
+<p style="margin: 0; font-size: 13px; color: #6B6680">Categories are guessed from payees you've used before. Uncategorized transactions can be sorted out later.</p>
+
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding-top: 8px">
+<button style="font-family: inherit; font-size: 15px; padding: 12px 18px; border-radius: 8px; border: 1px solid #E7E3EF; background: #FFFFFF; color: #2C2838; cursor: pointer">Back</button>
+<button style="font-family: inherit; font-size: 15px; font-weight: 600; padding: 12px 20px; border-radius: 8px; border: none; background: #7D6BB3; color: #FFFFFF; cursor: pointer">Import 62 transactions</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

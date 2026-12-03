@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unlock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5F4E99}a:hover{color:#4E3F80}
+</style>
+</helmet>
+<div style="width: 960px; min-height: 900px; box-sizing: border-box; padding: 32px 40px 48px; background: #F5F3F8; color: #2C2838; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 28px">
+
+<div style="align-self: stretch; display: flex; align-items: center; gap: 10px">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="8" width="26" height="16" rx="8" fill="none" stroke="#7D6BB3" stroke-width="2"></rect><circle cx="22" cy="8" r="5" fill="#F5F3F8" stroke="#7D6BB3" stroke-width="2"></circle></svg>
+<span style="font-size: 19px; font-weight: 700">Pillowfund</span>
+</div>
+
+<form style="width: 440px; margin-top: 60px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E7E3EF; border-radius: 16px; padding: 36px; display: flex; flex-direction: column; gap: 20px">
+<svg width="96" height="70" viewBox="0 0 140 110" style="align-self: center" role="img" aria-label="A sleeping pillow with a coin"><rect x="10" y="38" width="120" height="58" rx="29" fill="#EEEAF7" stroke="#7D6BB3" stroke-width="3"></rect><path d="M40 62 Q50 68 60 62" fill="none" stroke="#7D6BB3" stroke-width="3" stroke-linecap="round"></path><path d="M80 62 Q90 68 100 62" fill="none" stroke="#7D6BB3" stroke-width="3" stroke-linecap="round"></path><circle cx="108" cy="34" r="18" fill="#F7E6C8" stroke="#D9A35B" stroke-width="3"></circle><text x="108" y="40" text-anchor="middle" font-size="18" font-weight="700" fill="#8F6224" font-family="Nunito, sans-serif">€</text></svg>
+<div style="text-align: center">
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Welcome back, Bohdan</h1>
+<p style="margin: 8px 0 0; font-size: 15px; color: #6B6680">Enter your password to unlock your budget.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pw" style="font-size: 14px; font-weight: 600">Password</label>
+<input id="pw" type="password" value="sleepy-otter-saves-coins" style="font-family: inherit; font-size: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid #DDD7E8; background: #FFFFFF; color: #2C2838">
+</div>
+
+<div>
+<label style="display: flex; align-items: flex-start; gap: 10px; font-size: 15px; font-weight: 600">
+<input type="checkbox" style="width: 18px; height: 18px; margin-top: 2px; accent-color: #7D6BB3">
+Keep this device unlocked for 30 days
+</label>
+<p style="margin: 4px 0 0 28px; font-size: 13px; line-height: 1.5; color: #6B6680">Anyone using this browser can see your budget. Only use on your personal device.</p>
+</div>
+
+<button type="button" style="font-family: inherit; font-size: 16px; font-weight: 600; padding: 14px 20px; border-radius: 8px; border: none; background: #7D6BB3; color: #FFFFFF; cursor: pointer">Unlock</button>
+
+<div style="display: flex; justify-content: space-between; font-size: 14px">
+<a href="#">Forgot password?</a>
+<a href="#" style="color: #6B6680">Not you? Sign out</a>
+</div>
+</form>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

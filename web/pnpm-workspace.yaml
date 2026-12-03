@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Exact versions so installs are reproducible; dependencies are pinned and audited in CI.
+saveExact: true
+
+# pnpm's minimumReleaseAge gate stays on (a guard against freshly published, compromised
+# packages): don't add exclusions, pick a slightly older version instead.
+
+peerDependencyRules:
+  allowedVersions:
+    # openapi-typescript only uses TypeScript to print the generated file; 6.x works.
+    openapi-typescript>typescript: '6'

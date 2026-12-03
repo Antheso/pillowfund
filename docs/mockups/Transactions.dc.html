@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pillowfund transactions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5F4E99}a:hover{color:#4E3F80}
+.num{font-variant-numeric:tabular-nums}
+input::placeholder{color:#8A8599}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1240px; box-sizing: border-box; display: flex; flex-wrap: wrap; font-family: 'Nunito', sans-serif; background: {{t.bg}}; color: {{t.text}}">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 28px 16px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid {{t.border}}">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 12px 24px">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="8" width="26" height="16" rx="8" fill="none" stroke="{{t.accent}}" stroke-width="2"></rect><circle cx="22" cy="8" r="5" fill="{{t.bg}}" stroke="{{t.accent}}" stroke-width="2"></circle></svg>
+<span style="font-size: 19px; font-weight: 700">Pillowfund</span>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; background: {{n.bg}}; color: {{n.color}}; font-weight: {{n.weight}}">{{n.label}}</a>
+</sc-for>
+<div style="margin-top: auto; padding: 24px 12px 0; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 13px; color: {{t.sec}}">Synced 2 minutes ago</span>
+<button style="font-family: inherit; font-size: 14px; padding: 10px 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: transparent; color: {{t.text}}; text-align: left; cursor: pointer">Lock</button>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1080px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">Transactions</h1>
+<div style="display: flex; align-items: center; gap: 4px; margin-left: 8px">
+<button aria-label="Previous month" style="width: 44px; height: 44px; border-radius: 8px; border: none; background: transparent; color: {{t.text}}; font-size: 18px; cursor: pointer">‹</button>
+<span style="font-size: 16px; font-weight: 600">December 2026</span>
+<button aria-label="Next month" style="width: 44px; height: 44px; border-radius: 8px; border: none; background: transparent; color: {{t.text}}; font-size: 18px; cursor: pointer">›</button>
+</div>
+</div>
+<div style="display: flex; gap: 8px">
+<button style="font-family: inherit; font-size: 15px; padding: 12px 18px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">Import CSV</button>
+<button style="font-family: inherit; font-size: 15px; font-weight: 600; padding: 12px 18px; border-radius: 8px; border: none; background: {{t.accent}}; color: {{t.onAccent}}; cursor: pointer">Add transaction</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<label for="search" style="position: absolute; left: -9999px">Search</label>
+<input id="search" placeholder="Search payee or note" style="flex: 1 1 240px; min-width: 0; font-family: inherit; font-size: 15px; padding: 11px 14px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}">
+<label style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: {{t.sec}}">Account
+<select style="font-family: inherit; font-size: 14px; padding: 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}"><option>All accounts</option><option>Swedbank</option><option>Swedbank card</option><option>Revolut</option></select>
+</label>
+<label style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: {{t.sec}}">Category
+<select style="font-family: inherit; font-size: 14px; padding: 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}"><option>All categories</option><option>Groceries</option><option>Eating out</option><option>Transport</option><option>Home</option><option>Fun</option></select>
+</label>
+<div role="group" aria-label="Group by" style="display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px; background: {{t.track}}">
+<span style="font-size: 13px; color: {{t.sec}}; padding: 0 8px">Group by</span>
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="3">
+<button onClick="{{ s.pick }}" aria-pressed="{{s.pressed}}" style="font-family: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; background: {{s.bg}}; color: {{t.text}}; font-weight: {{s.weight}}">{{s.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: baseline; background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 12px; padding: 16px 24px">
+<div><p style="margin: 0; font-size: 13px; color: {{t.sec}}">In</p><p class="num" style="margin: 2px 0 0; font-size: 20px; font-weight: 700; color: {{t.accentText}}">{{sum.in}}</p></div>
+<div><p style="margin: 0; font-size: 13px; color: {{t.sec}}">Out</p><p class="num" style="margin: 2px 0 0; font-size: 20px; font-weight: 700">{{sum.out}}</p></div>
+<div><p style="margin: 0; font-size: 13px; color: {{t.sec}}">Net</p><p class="num" style="margin: 2px 0 0; font-size: 20px; font-weight: 700">{{sum.net}}</p></div>
+<p style="margin: 0 0 0 auto; font-size: 13px; color: {{t.sec}}">For the 10 transactions shown</p>
+</div>
+
+<div style="background: {{t.surface}}; border: 1px solid {{t.border}}; border-radius: 12px; padding: 8px 24px 16px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<div style="padding-top: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px; border-bottom: 1px solid {{t.border}}">
+<span style="font-size: 14px; font-weight: 700">{{g.name}} <span style="font-weight: 400; color: {{t.sec}}">· {{g.count}}</span></span>
+<span class="num" style="font-size: 14px; font-weight: 700; color: {{g.totalColor}}">{{g.total}}</span>
+</div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid {{t.border}}">
+<div style="flex: 1; min-width: 0">
+<p style="margin: 0; font-size: 15px; font-weight: 600">{{r.payee}}</p>
+<p style="margin: 2px 0 0; font-size: 13px; color: {{t.sec}}">{{r.meta}}</p>
+</div>
+<span style="font-size: 12px; padding: 3px 10px; border-radius: 99px; background: {{t.chip}}; color: {{t.accentText}}">{{r.cat}}</span>
+<span class="num" style="width: 104px; text-align: right; font-size: 15px; font-weight: 600; color: {{r.color}}">{{r.amount}}</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { group: 'category' };
+  }
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const t = dark ? {
+      bg: '#1B1924', surface: '#25222F', text: '#E8E4F0', sec: '#9E98B0', border: '#353041',
+      accent: '#A898D8', accentText: '#BCAFE6', onAccent: '#1B1924', track: '#2E2A3A', chip: '#332D45', navActive: '#332D45', segOn: '#25222F'
+    } : {
+      bg: '#F5F3F8', surface: '#FFFFFF', text: '#2C2838', sec: '#6B6680', border: '#E7E3EF',
+      accent: '#7D6BB3', accentText: '#5F4E99', onAccent: '#FFFFFF', track: '#E4E0EC', chip: '#EEEAF7', navActive: '#E9E4F5', segOn: '#FFFFFF'
+    };
+    const nav = ['Home', 'Transactions', 'Budgets', 'Categories', 'Accounts', 'Insights', 'Settings'].map((label, i) => ({
+      label, bg: i === 1 ? t.navActive : 'transparent', color: i === 1 ? t.text : t.sec, weight: i === 1 ? 700 : 400
+    }));
+    const fmt = (c) => (c < 0 ? '−' : '+') + '€' + (Math.abs(c) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const tx = [
+      ['29 Dec', 'Kofeinas', 'Eating out', 'Swedbank card', -320],
+      ['29 Dec', 'Rimi', 'Groceries', 'Swedbank card', -2480],
+      ['28 Dec', 'Bolt', 'Transport', 'Revolut', -640],
+      ['28 Dec', 'Salary', 'Income', 'Swedbank', 240000],
+      ['27 Dec', 'Maxima', 'Groceries', 'Revolut', -4115],
+      ['26 Dec', 'Elektrum', 'Home', 'Swedbank', -5830],
+      ['24 Dec', 'Forum Cinemas', 'Fun', 'Revolut', -1800],
+      ['23 Dec', 'Lidl', 'Groceries', 'Swedbank card', -3670],
+      ['22 Dec', 'Bolt Food', 'Eating out', 'Revolut', -2290],
+      ['20 Dec', 'Telia', 'Home', 'Swedbank', -1499]
+    ];
+    const g = this.state.group;
+    const keyOf = (r) => g === 'day' ? r[0] : g === 'account' ? r[3] : r[2];
+    const order = [];
+    const map = {};
+    tx.forEach((r) => { const k = keyOf(r); if (!map[k]) { map[k] = []; order.push(k); } map[k].push(r); });
+    const groups = order.map((k) => {
+      const rows = map[k];
+      const total = rows.reduce((s, r) => s + r[4], 0);
+      return {
+        name: k,
+        count: rows.length + (rows.length === 1 ? ' transaction' : ' transactions'),
+        total: fmt(total),
+        totalColor: total > 0 ? t.accentText : t.text,
+        rows: rows.map((r) => ({
+          payee: r[1],
+          cat: r[2],
+          meta: g === 'day' ? r[3] : g === 'account' ? r[0] : r[0] + ' · ' + r[3],
+          amount: fmt(r[4]),
+          color: r[4] > 0 ? t.accentText : t.text
+        }))
+      };
+    });
+    const inc = tx.filter((r) => r[4] > 0).reduce((s, r) => s + r[4], 0);
+    const out = tx.filter((r) => r[4] < 0).reduce((s, r) => s + r[4], 0);
+    const sum = { in: fmt(inc), out: fmt(out), net: fmt(inc + out) };
+    const segs = [['day', 'Day'], ['account', 'Account'], ['category', 'Category']].map(([id, label]) => ({
+      label,
+      pressed: g === id ? 'true' : 'false',
+      bg: g === id ? t.segOn : 'transparent',
+      weight: g === id ? 700 : 400,
+      pick: () => this.setState({ group: id })
+    }));
+    return { t, nav, groups, sum, segs };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Local services for `just dev`. DynamoDB Local keeps its data in ./.dynamodb (gitignored).
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    command:
+      [
+        "-jar",
+        "DynamoDBLocal.jar",
+        "-sharedDb",
+        "-dbPath",
+        "/home/dynamodblocal/data",
+      ]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./.dynamodb:/home/dynamodblocal/data
+    user: root

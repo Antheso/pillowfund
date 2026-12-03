@@ -1,0 +1,12 @@
+{
+  "app": "dotnet run --project Infra.csproj",
+  "watch": {
+    "include": ["**"],
+    "exclude": ["bin", "obj", "cdk.out"]
+  },
+  "context": {
+    "cli-telemetry": false,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/core:target-partitions": ["aws"]
+  }
+}

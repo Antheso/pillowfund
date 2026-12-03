@@ -1,0 +1,35 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Env and secrets (secrets live in SSM Parameter Store, never in the repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node
+node_modules/
+dist/
+coverage/
+.astro/
+*.tsbuildinfo
+.eslintcache
+.vite/
+
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
+# CDK
+cdk.out/
+cdk.context.json
+
+# DynamoDB Local
+.dynamodb/

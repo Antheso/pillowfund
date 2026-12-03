@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Create account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5F4E99}a:hover{color:#4E3F80}
+input::placeholder{color:#8A8599}
+</style>
+</helmet>
+<div style="width: 960px; min-height: 900px; box-sizing: border-box; padding: 32px 40px 48px; background: #F5F3F8; color: #2C2838; font-family: 'Nunito', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 28px">
+
+<div style="align-self: stretch; display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="8" width="26" height="16" rx="8" fill="none" stroke="#7D6BB3" stroke-width="2"></rect><circle cx="22" cy="8" r="5" fill="#F5F3F8" stroke="#7D6BB3" stroke-width="2"></circle></svg>
+<span style="font-size: 19px; font-weight: 700">Pillowfund</span>
+</div>
+<div style="display: flex; gap: 4px; font-size: 14px">
+<button aria-pressed="true" style="font-family: inherit; font-size: 14px; padding: 8px 12px; border-radius: 8px; border: none; background: #E9E4F5; color: #2C2838; font-weight: 700; cursor: pointer">English</button>
+<button aria-pressed="false" style="font-family: inherit; font-size: 14px; padding: 8px 12px; border-radius: 8px; border: none; background: transparent; color: #6B6680; cursor: pointer">Українська</button>
+</div>
+</div>
+
+<form style="width: 460px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E7E3EF; border-radius: 16px; padding: 36px; display: flex; flex-direction: column; gap: 20px">
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Create your account</h1>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #6B6680">Your budget is encrypted on this device before it goes anywhere. Not even we can read it.</p>
+</div>
+
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">What should we call you? <span style="font-weight: 400; color: #6B6680">Optional, used in greetings</span>
+<input placeholder="Bohdan" style="font-family: inherit; font-size: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid #DDD7E8; background: #FFFFFF; color: #2C2838">
+</label>
+
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Email
+<input type="email" placeholder="name@example.com" style="font-family: inherit; font-size: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid #DDD7E8; background: #FFFFFF; color: #2C2838">
+</label>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pw" style="font-size: 14px; font-weight: 600">Password</label>
+<input id="pw" type="password" value="sleepy-otter-saves-coins" style="font-family: inherit; font-size: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid #DDD7E8; background: #FFFFFF; color: #2C2838">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 4px">
+<div style="height: 5px; border-radius: 99px; background: #7D6BB3"></div><div style="height: 5px; border-radius: 99px; background: #7D6BB3"></div><div style="height: 5px; border-radius: 99px; background: #7D6BB3"></div><div style="height: 5px; border-radius: 99px; background: #E4E0EC"></div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5F4E99; font-weight: 600">Strong</p>
+</div>
+
+<div style="padding: 14px 16px; border-radius: 12px; background: #F5F3F8; font-size: 14px; line-height: 1.5">
+Your password is the key to your data. <strong>We can't reset it for you</strong>, so pick one you'll remember. You'll also get a Recovery Kit as a backup.
+</div>
+
+<label style="display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; color: #2C2838">
+<input type="checkbox" style="width: 18px; height: 18px; margin-top: 1px; accent-color: #7D6BB3">
+Send me occasional product news. Never more than once a month.
+</label>
+
+<button type="button" style="font-family: inherit; font-size: 16px; font-weight: 600; padding: 14px 20px; border-radius: 8px; border: none; background: #7D6BB3; color: #FFFFFF; cursor: pointer">Create account</button>
+
+<p style="margin: 0; font-size: 14px; color: #6B6680; text-align: center">Already have an account? <a href="#">Sign in</a></p>
+</form>
+
+<p style="margin: 0; font-size: 13px; color: #6B6680">By creating an account you agree to the <a href="#">Terms</a> and <a href="#">Privacy policy</a>.</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

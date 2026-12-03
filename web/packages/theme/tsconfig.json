@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Plain TS tokens, shared with the web app, the site and later React Native.
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src"]
+}
