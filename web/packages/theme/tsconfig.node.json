@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Tests and the generate script run in Node.
+    "types": ["node"]
+  },
+  "include": ["src/**/*.test.ts", "scripts", "vitest.config.ts"],
+  "exclude": []
+}

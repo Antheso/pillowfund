@@ -1,0 +1,6 @@
+/*
+ * Self-hosted fonts (no CDN, the app runs under a strict CSP). The bundler copies the
+ * woff2 files into the build; browsers download only the subsets a page uses.
+ */
+@import '@fontsource-variable/nunito/wght.css';
+@import '@fontsource/jetbrains-mono/500.css';

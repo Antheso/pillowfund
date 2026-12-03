@@ -31,23 +31,24 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
 
-  // packages/core must run unchanged in a Web Worker, Node and React Native.
+  // core and theme must run unchanged in a Web Worker, Node and React Native.
   {
-    files: ['packages/core/**/*.ts'],
+    files: ['packages/core/**/*.ts', 'packages/theme/src/**/*.ts'],
+    ignores: ['**/*.test.ts'],
     languageOptions: { globals: {} },
     rules: {
       'no-restricted-globals': [
         'error',
         ...browserApis.map((name) => ({
           name,
-          message: 'packages/core must not use browser APIs. Go through an interface instead.',
+          message: 'Shared packages must not use browser APIs. Go through an interface instead.',
         })),
       ],
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            { group: ['react', 'react-*', 'react/*'], message: 'No React in packages/core.' },
+            { group: ['react', 'react-*', 'react/*'], message: 'No React in shared packages.' },
             { group: ['dexie', 'dexie/*'], message: 'Storage goes through an interface.' },
           ],
         },

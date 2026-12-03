@@ -1,0 +1,97 @@
+/* Generated from src/tokens.ts by `pnpm --filter @pillowfund/theme generate`. Do not edit. */
+/* Color variables for light and dark. Import tailwind.css instead when using Tailwind. */
+
+:root {
+  color-scheme: light;
+  --background: #F5F3F8;
+  --foreground: #2C2838;
+  --card: #FFFFFF;
+  --card-foreground: #2C2838;
+  --popover: #FFFFFF;
+  --popover-foreground: #2C2838;
+  --primary: #7D6BB3;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEEAF7;
+  --secondary-foreground: #5F4E99;
+  --muted: #FAF9FC;
+  --muted-foreground: #6B6680;
+  --accent: #E9E4F5;
+  --accent-foreground: #2C2838;
+  --border: #E7E3EF;
+  --input: #8F8AA1;
+  --ring: #5F4E99;
+  --placeholder: #716C85;
+  --link: #5F4E99;
+  --link-hover: #4E3F80;
+  --accent-border: #C9C0E3;
+  --track: #E4E0EC;
+  --over: #D9A35B;
+  --over-foreground: #8F6224;
+  --over-soft: #FBF1E2;
+  --highlight: #FBF7EF;
+  --mascot-coin: #F7E6C8;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #1B1924;
+  --foreground: #E8E4F0;
+  --card: #25222F;
+  --card-foreground: #E8E4F0;
+  --popover: #25222F;
+  --popover-foreground: #E8E4F0;
+  --primary: #A898D8;
+  --primary-foreground: #1B1924;
+  --secondary: #332D45;
+  --secondary-foreground: #BCAFE6;
+  --muted: #211E2A;
+  --muted-foreground: #9E98B0;
+  --accent: #332D45;
+  --accent-foreground: #E8E4F0;
+  --border: #353041;
+  --input: #706A7F;
+  --ring: #BCAFE6;
+  --placeholder: #8D879C;
+  --link: #BCAFE6;
+  --link-hover: #D3C9F2;
+  --accent-border: #4E4670;
+  --track: #2E2A3A;
+  --over: #E2B677;
+  --over-foreground: #E2B677;
+  --over-soft: #3A3126;
+  --highlight: #2A2631;
+  --mascot-coin: #4A3D29;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --background: #1B1924;
+    --foreground: #E8E4F0;
+    --card: #25222F;
+    --card-foreground: #E8E4F0;
+    --popover: #25222F;
+    --popover-foreground: #E8E4F0;
+    --primary: #A898D8;
+    --primary-foreground: #1B1924;
+    --secondary: #332D45;
+    --secondary-foreground: #BCAFE6;
+    --muted: #211E2A;
+    --muted-foreground: #9E98B0;
+    --accent: #332D45;
+    --accent-foreground: #E8E4F0;
+    --border: #353041;
+    --input: #706A7F;
+    --ring: #BCAFE6;
+    --placeholder: #8D879C;
+    --link: #BCAFE6;
+    --link-hover: #D3C9F2;
+    --accent-border: #4E4670;
+    --track: #2E2A3A;
+    --over: #E2B677;
+    --over-foreground: #E2B677;
+    --over-soft: #3A3126;
+    --highlight: #2A2631;
+    --mascot-coin: #4A3D29;
+  }
+}

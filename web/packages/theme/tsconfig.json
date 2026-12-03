@@ -1,9 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // Plain TS tokens, shared with the web app, the site and later React Native.
+    // Plain TS tokens, shared with the web app, the site and later React Native:
+    // no DOM and no Node types in src.
     "lib": ["ES2023"],
-    "types": []
+    "types": [],
+    // Imports keep their .ts extension so Node can run scripts/generate.ts directly.
+    "allowImportingTsExtensions": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
 }

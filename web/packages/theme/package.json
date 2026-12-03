@@ -4,9 +4,30 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./theme.css": "./theme.css",
+    "./tailwind.css": "./tailwind.css",
+    "./fonts.css": "./fonts.css"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "generate": "node scripts/generate.ts",
+    "typecheck": "tsc -p . && tsc -p tsconfig.node.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/node": "4.3.5",
+    "tailwindcss": "4.3.5"
+  },
+  "peerDependencies": {
+    "tailwindcss": "^4.3.0"
+  },
+  "peerDependenciesMeta": {
+    "tailwindcss": {
+      "optional": true
+    }
   }
 }
