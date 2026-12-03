@@ -39,6 +39,23 @@ export {
   type AccountProblems,
 } from './accounts/accounts.ts';
 
+// Transactions
+export {
+  maxPayeeLength,
+  newTransaction,
+  transactionProblems,
+  type TransactionInput,
+  type TransactionProblems,
+} from './transactions/transactions.ts';
+export {
+  guessCategory,
+  parseQuickAdd,
+  pickAccount,
+  type GuessCategoryInput,
+  type PickAccountInput,
+  type QuickAddText,
+} from './transactions/quickAdd.ts';
+
 // Budget
 export {
   summarizeMonth,

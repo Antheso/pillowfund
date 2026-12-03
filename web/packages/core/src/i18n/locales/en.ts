@@ -83,6 +83,21 @@ export const en = {
     /** Shown next to an account in a currency other than the main one. */
     otherCurrency: 'Not in budgets yet',
   },
+  quickAdd: {
+    label: 'Quick add',
+    /** An example line; the amount may come first or last. */
+    placeholder: '12.50 coffee',
+    add: 'Add',
+    dialogDescription: 'An amount and what it was for. Enter adds it.',
+    needAmount: 'Start with an amount, like 12.50 coffee.',
+    needPayee: 'Add what it was for, like 12.50 coffee.',
+    category: 'Category',
+    account: 'Account',
+    uncategorized: 'No category',
+    /** Announced to screen readers after adding: "Added −€12.50, Coffee". */
+    added: 'Added {{amount}}, {{payee}}',
+    noAccount: 'Quick add needs an account to put things in.',
+  },
   /** One per Account['type']. */
   accountTypes: {
     checking: 'Card or current account',

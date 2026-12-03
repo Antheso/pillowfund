@@ -379,7 +379,7 @@ Getting in:  Welcome → Create account → First setup ─┐
              Unlock ─────────────────────────────────┘
              Recover with Kit → Unlock
 App (sidebar): Home · Transactions · Budgets · Categories · Accounts · Insights · Settings
-Overlays:    Home → Quick add (Cmd+K) · Transactions → Transaction editor · Accounts → Import CSV wizard
+Overlays:    Home → Quick add (⌘K on Mac, Ctrl+K on Windows and Linux) · Transactions → Transaction editor · Accounts → Import CSV wizard
 Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle checkout → Sync on
 ```
 
@@ -430,7 +430,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | Insights | Spending by category, 6-month trend; a friendly empty state until there's about a month of data | Transactions, filtered |
 | Settings | Name, email and password, sync and plan, Recovery Kit, main currency, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
 
-**Overlays:** Quick add (`Cmd+K` anywhere; `12.50 coffee` fills amount, payee and a guessed category), the transaction editor (a side drawer with every field, transfers, delete), and the Import CSV wizard (upload, map columns, preview with duplicates flagged, confirm).
+**Overlays:** Quick add (`⌘K` on Mac, `Ctrl+K` on Windows and Linux, anywhere: it focuses the field on Home and opens a dialog elsewhere; `12.50 coffee` fills amount, payee and a guessed category), the transaction editor (a side drawer with every field, transfers, delete), and the Import CSV wizard (upload, map columns, preview with duplicates flagged, confirm).
 
 **Enable sync:** verify email, save the Recovery Kit (with the confirm step), Paddle checkout, then the first sync runs.
 

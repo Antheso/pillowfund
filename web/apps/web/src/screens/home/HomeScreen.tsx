@@ -2,6 +2,7 @@ import { addMonths, monthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillo
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { InlineQuickAdd } from '@/components/quickAdd/InlineQuickAdd';
 import { Button } from '@/components/ui/button';
 import { useFormatMonthTitle } from '@/app/format';
 import { useCollection, useSettings } from '@/data/queries';
@@ -67,12 +68,17 @@ export function HomeScreen() {
     </header>
   );
 
+  // Quick add needs an account to put things in; until there is one, FirstSteps invites
+  // adding it.
+  const quickAdd = accounts.some((account) => !account.archived) && <InlineQuickAdd />;
+
   if (firstTime) {
     return (
       <>
         <PageTitle page={t('nav.home')} />
         <div className="flex flex-col gap-6">
           {header}
+          {quickAdd}
           <FirstSteps hasAccount={accounts.length > 0} />
         </div>
       </>
@@ -93,6 +99,7 @@ export function HomeScreen() {
       <PageTitle page={t('nav.home')} />
       <div className="flex flex-col gap-6">
         {header}
+        {quickAdd}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <LeftToSpendCard

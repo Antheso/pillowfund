@@ -56,7 +56,7 @@ Each side keeps its own native tooling. No Nx. Add Turborepo only if builds get 
 - Every user-facing string goes through i18n (English and Ukrainian from day one). No hardcoded copy in components.
 - Colors, type and spacing come only from `packages/theme` tokens; no raw hex values in components. Light and dark themes, following the system by default.
 - Tone is cozy and calm: overspending shows in soft amber with kind copy ("€20 over, that's okay"), never red. Red only in destructive confirmations.
-- Accessible by default: real buttons, links and labels; keyboard-first quick add (`Cmd+K`); WCAG AA contrast (use the darker accent shade for accent-colored text).
+- Accessible by default: real buttons, links and labels; keyboard-first quick add (`⌘K` on Mac, `Ctrl+K` elsewhere); WCAG AA contrast (use the darker accent shade for accent-colored text).
 - Sentence case everywhere, no "please", no "successfully", no exclamation marks in system copy.
 
 ## Backend conventions
