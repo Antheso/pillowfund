@@ -27,6 +27,12 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 };
 
+// jsdom has no pointer capture; Radix Toast uses it for swipe to dismiss. Nothing swipes in a
+// test, so capture that's never held is enough.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.setPointerCapture = () => undefined;
+Element.prototype.releasePointerCapture = () => undefined;
+
 // Each test starts from a fresh browser: no saved choices, system theme, English.
 afterEach(async () => {
   cleanup();

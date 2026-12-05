@@ -55,28 +55,50 @@ export function useSettings(): Settings {
   return settings;
 }
 
-/** Saves records (inserting or replacing by `id`), then refreshes every screen reading them. */
-export function useSaveRecords<K extends CollectionName>(name: K) {
+export interface RecordWriter {
+  save<K extends CollectionName>(name: K, records: readonly Entities[K][]): Promise<void>;
+  remove(name: CollectionName, ids: readonly string[]): Promise<void>;
+}
+
+/**
+ * Saves and deletes, then refreshes every screen reading the collection. Works outside the
+ * component lifecycle: Undo in a toast runs after the editor or wizard that made the change
+ * has closed. `refetchType: 'all'` refreshes collections no screen is showing right now too,
+ * since the cache is where every screen reads from.
+ */
+export function useRecordWriter(): RecordWriter {
   const storage = useStorage();
   const queryClient = useQueryClient();
+  const refresh = (name: CollectionName) =>
+    queryClient.invalidateQueries({ queryKey: collectionKey(name), refetchType: 'all' });
+  return {
+    async save(name, records) {
+      await storage.collection(name).putMany(records);
+      await refresh(name);
+    },
+    async remove(name, ids) {
+      const collection = storage.collection(name);
+      await Promise.all(ids.map((id) => collection.delete(id)));
+      await refresh(name);
+    },
+  };
+}
+
+/** Saves records (inserting or replacing by `id`), as a mutation with pending state. */
+export function useSaveRecords<K extends CollectionName>(name: K) {
+  const writer = useRecordWriter();
   return useMutation({
-    mutationFn: (records: readonly Entities[K][]) => storage.collection(name).putMany(records),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: collectionKey(name) }),
+    mutationFn: (records: readonly Entities[K][]) => writer.save(name, records),
   });
 }
 
 /**
- * Deletes records by `id`, then refreshes every screen reading them. (With sync in build
- * step 10, deletes become tombstones so other devices learn about them.)
+ * Deletes records by `id`, as a mutation with pending state. (With sync in build step 10,
+ * deletes become tombstones so other devices learn about them.)
  */
 export function useDeleteRecords<K extends CollectionName>(name: K) {
-  const storage = useStorage();
-  const queryClient = useQueryClient();
+  const writer = useRecordWriter();
   return useMutation({
-    mutationFn: async (ids: readonly string[]) => {
-      const collection = storage.collection(name);
-      await Promise.all(ids.map((id) => collection.delete(id)));
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: collectionKey(name) }),
+    mutationFn: (ids: readonly string[]) => writer.remove(name, ids),
   });
 }

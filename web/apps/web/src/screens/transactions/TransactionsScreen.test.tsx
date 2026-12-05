@@ -1,5 +1,5 @@
 import { defaultCategoryId, type Account, type Storage, type Transaction } from '@pillowfund/core';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 
@@ -272,12 +272,27 @@ describe('Transaction editor', () => {
 
     await user.click(within(editor).getByRole('button', { name: 'Delete' }));
     const question = within(editor).getByRole('group', {
-      name: "Delete this transaction? This can't be undone.",
+      name: 'Delete this transaction?',
     });
     await user.click(within(question).getByRole('button', { name: 'Delete' }));
 
     expect(await storage.collection('transactions').get('t-cinema')).toBeUndefined();
     expect(payees()).not.toContain('Cinema');
+  });
+
+  it('brings a deleted transaction back with Undo, keeping its id', async () => {
+    const { user, storage } = await open();
+    const before = await storage.collection('transactions').get('t-cinema');
+    await user.click(screen.getByRole('button', { name: /^Cinema/ }));
+    const editor = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    await user.click(within(editor).getByRole('button', { name: 'Delete' }));
+    const question = within(editor).getByRole('group', { name: 'Delete this transaction?' });
+    await user.click(within(question).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Transaction deleted')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(payees()).toContain('Cinema'));
+    expect(await storage.collection('transactions').get('t-cinema')).toEqual(before);
   });
 });
 
@@ -378,12 +393,19 @@ describe('Transfers', () => {
     const editor = await screen.findByRole('dialog', { name: 'Edit transaction' });
     await user.click(within(editor).getByRole('button', { name: 'Delete' }));
     const question = within(editor).getByRole('group', {
-      name: "Delete this transfer from both accounts? This can't be undone.",
+      name: 'Delete this transfer from both accounts?',
     });
     await user.click(within(question).getByRole('button', { name: 'Delete' }));
 
     expect(await storage.collection('transactions').get('t-out')).toBeUndefined();
     expect(await storage.collection('transactions').get('t-in')).toBeUndefined();
+
+    expect(await screen.findByText('Transfer deleted')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () =>
+      expect(await storage.collection('transactions').get('t-in')).toBeDefined(),
+    );
+    expect(await storage.collection('transactions').get('t-out')).toBeDefined();
   });
 
   it('groups transfers last by category, and hides them under a category filter', async () => {

@@ -22,7 +22,6 @@ import {
 import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/app/i18n';
-import { useMediaQuery, wideScreen } from '@/app/media';
 import { CategoryOptions } from '@/components/CategoryOptions';
 import { Field } from '@/components/Field';
 import { lastQuickAddAccount } from '@/components/quickAdd/lastAccount';
@@ -30,14 +29,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { ResponsiveDialog } from '@/components/ResponsiveDialog';
+import { useToast } from '@/components/toast/toastContext';
+import { useOpeningKey } from '@/components/useOpeningKey';
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
-import { useCollection, useDeleteRecords, useSaveRecords, useSettings } from '@/data/queries';
+  useCollection,
+  useDeleteRecords,
+  useRecordWriter,
+  useSaveRecords,
+  useSettings,
+} from '@/data/queries';
 import { cn } from '@/lib/utils';
 
 type Direction = 'out' | 'in' | 'transfer';
@@ -60,47 +61,25 @@ export function TransactionEditor(props: {
   /** Date for a new transaction. */
   defaultDate: IsoDate;
 }) {
-  const { t } = useTranslation();
-  const wide = useMediaQuery(wideScreen);
-  return (
-    <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-      <SheetContent
-        side={wide ? 'right' : 'bottom'}
-        closeLabel={t('nav.close')}
-        className={cn(
-          'overflow-y-auto p-6',
-          wide ? 'w-full sm:max-w-md' : 'data-[side=bottom]:h-dvh',
-        )}
-      >
-        <SheetHeader className="p-0">
-          <SheetTitle className="text-heading font-bold">
-            {props.transaction ? t('editor.editTitle') : t('editor.addTitle')}
-          </SheetTitle>
-          <SheetDescription className="text-body">{t('editor.description')}</SheetDescription>
-        </SheetHeader>
-        {/* Mounted only while open, so every opening starts from the transaction as saved. */}
-        {props.open && (
-          <EditorForm
-            original={props.transaction}
-            defaultDate={props.defaultDate}
-            onDone={() => props.onOpenChange(false)}
-          />
-        )}
-      </SheetContent>
-    </Sheet>
-  );
+  const opening = useOpeningKey(props.open);
+  return <EditorForm key={opening} {...props} />;
 }
 
 function EditorForm({
-  original,
+  open,
+  onOpenChange,
+  transaction: original,
   defaultDate,
-  onDone,
 }: {
-  original: Transaction | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  transaction: Transaction | null;
   defaultDate: IsoDate;
-  onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const writer = useRecordWriter();
+  const toast = useToast();
+  const onDone = () => onOpenChange(false);
   const locale = useLocale();
   const settings = useSettings();
   const allAccounts = useCollection('accounts');
@@ -109,6 +88,7 @@ function EditorForm({
   const save = useSaveRecords('transactions');
   const remove = useDeleteRecords('transactions');
   const id = useId();
+  const formId = `${id}-form`;
 
   const sides = original?.transferId !== undefined ? transferSides(original, transactions) : null;
   const existing = sides
@@ -300,198 +280,217 @@ function EditorForm({
     </Field>
   );
 
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <div>
-        <RadioGroup
-          aria-label={t('editor.direction')}
-          aria-describedby={canTransfer ? undefined : `${id}-direction-hint`}
-          value={direction}
-          onValueChange={(value) =>
-            setDirection(value === 'in' || value === 'transfer' ? value : 'out')
-          }
-          className="flex flex-wrap gap-x-6 gap-y-3"
-        >
-          {(['out', 'in', 'transfer'] as const).map((value) => (
-            <div key={value} className="flex items-center gap-2">
-              <RadioGroupItem
-                id={`${id}-${value}`}
-                value={value}
-                disabled={value === 'transfer' && !canTransfer}
-              />
-              <label
-                htmlFor={`${id}-${value}`}
-                className={cn(
-                  'text-body',
-                  value === 'transfer' && !canTransfer && 'text-muted-foreground',
-                )}
-              >
-                {t(`editor.${value}`)}
-              </label>
-            </div>
-          ))}
-        </RadioGroup>
-        {!canTransfer && (
-          <p id={`${id}-direction-hint`} className="mt-2 text-small text-muted-foreground">
-            {t('editor.transferNeedsAccounts')}
-          </p>
-        )}
-      </div>
+  const deleteAll = () => {
+    const removed = existing;
+    remove.mutate(
+      removed.map((side) => side.id),
+      {
+        onSuccess: () => {
+          onDone();
+          toast({
+            message: sides ? t('toast.deletedTransfer') : t('toast.deleted'),
+            action: { label: t('toast.undo'), run: () => writer.save('transactions', removed) },
+          });
+        },
+      },
+    );
+  };
 
-      {transfer ? (
-        <>
-          {accountField}
-          <Field id={`${id}-toAccount`} label={t('editor.toAccount')} error={errors.toAccount}>
-            <NativeSelect
-              id={`${id}-toAccount`}
-              value={toAccountId}
-              onChange={(event) => setToAccountId(event.target.value)}
-              aria-invalid={errors.toAccount ? true : undefined}
-              aria-describedby={describedBy('toAccount')}
-            >
-              {accountOptions}
-            </NativeSelect>
-          </Field>
-          {amountField}
-          {differentCurrencies && (
-            <Field
-              id={`${id}-received`}
-              label={`${t('editor.received')} (${toAccount.currency})`}
-              error={errors.received}
-            >
-              <Input
-                id={`${id}-received`}
-                value={receivedText}
-                onChange={(event) => setReceivedText(event.target.value)}
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="0.00"
-                className="tabular-nums"
-                aria-invalid={errors.received ? true : undefined}
-                aria-describedby={describedBy('received')}
-              />
-            </Field>
-          )}
-        </>
-      ) : (
-        <>
-          {amountField}
-          <Field id={`${id}-payee`} label={t('editor.payee')} error={errors.payee}>
-            <Input
-              id={`${id}-payee`}
-              value={payee}
-              onChange={(event) => setPayee(event.target.value)}
-              list={`${id}-payees`}
-              maxLength={maxPayeeLength}
-              autoComplete="off"
-              aria-invalid={errors.payee ? true : undefined}
-              aria-describedby={describedBy('payee')}
-            />
-            <datalist id={`${id}-payees`}>
-              {payees.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </Field>
-          <Field id={`${id}-category`} label={t('editor.category')}>
-            <NativeSelect
-              id={`${id}-category`}
-              value={categoryId ?? ''}
-              onChange={(event) => setChosenCategory(event.target.value || null)}
-            >
-              <CategoryOptions categories={choices} noneLabel={t('editor.uncategorized')} />
-            </NativeSelect>
-          </Field>
-          {accountField}
-        </>
-      )}
-
-      <Field id={`${id}-date`} label={t('editor.date')} error={errors.date}>
-        <Input
-          id={`${id}-date`}
-          type="date"
-          value={date}
-          onChange={(event) => setDate(event.target.value)}
-          required
-          aria-invalid={errors.date ? true : undefined}
-          aria-describedby={describedBy('date')}
-        />
-      </Field>
-
-      <Field
-        id={`${id}-note`}
-        label={t('editor.note')}
-        hint={t('editor.noteHint')}
-        error={errors.note}
+  const footer =
+    confirmingDelete && original ? (
+      <div
+        role="group"
+        aria-labelledby={`${id}-delete-question`}
+        className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-4"
       >
-        <Input
-          id={`${id}-note`}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          maxLength={maxNoteLength}
-          autoComplete="off"
-          aria-invalid={errors.note ? true : undefined}
-          aria-describedby={describedBy('note', true)}
-        />
-      </Field>
-
-      <div className="sticky -bottom-6 -mx-6 -mb-6 border-t border-border bg-popover px-6 py-4">
-        {confirmingDelete && original ? (
-          <div
-            role="group"
-            aria-labelledby={`${id}-delete-question`}
-            className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-4"
+        <p id={`${id}-delete-question`} className="text-body">
+          {sides ? t('editor.deleteTransferConfirm') : t('editor.deleteConfirm')}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={remove.isPending}
+            onClick={deleteAll}
           >
-            <p id={`${id}-delete-question`} className="text-body">
-              {sides ? t('editor.deleteTransferConfirm') : t('editor.deleteConfirm')}
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={remove.isPending}
-                onClick={() =>
-                  remove.mutate(
-                    existing.map((side) => side.id),
-                    { onSuccess: onDone },
-                  )
-                }
-              >
-                {t('editor.deleteYes')}
-              </Button>
-              {/* Focus lands on the safe choice. */}
-              <Button
-                type="button"
-                variant="outline"
-                autoFocus
-                onClick={() => setConfirmingDelete(false)}
-              >
-                {t('editor.deleteNo')}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={save.isPending || remove.isPending}>
-              {original ? t('editor.save') : t('editor.add')}
-            </Button>
-            <Button type="button" variant="outline" onClick={onDone}>
-              {t('editor.cancel')}
-            </Button>
-            {original && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="ml-auto"
-                onClick={() => setConfirmingDelete(true)}
-              >
-                {t('editor.delete')}
-              </Button>
-            )}
-          </div>
+            {t('editor.deleteYes')}
+          </Button>
+          {/* Focus lands on the safe choice. */}
+          <Button
+            type="button"
+            variant="outline"
+            autoFocus
+            onClick={() => setConfirmingDelete(false)}
+          >
+            {t('editor.deleteNo')}
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" form={formId} disabled={save.isPending || remove.isPending}>
+          {original ? t('editor.save') : t('editor.add')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onDone}>
+          {t('editor.cancel')}
+        </Button>
+        {original && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="ml-auto"
+            onClick={() => setConfirmingDelete(true)}
+          >
+            {t('editor.delete')}
+          </Button>
         )}
       </div>
-    </form>
+    );
+
+  return (
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      wide="drawer"
+      title={original ? t('editor.editTitle') : t('editor.addTitle')}
+      description={t('editor.description')}
+      footer={footer}
+    >
+      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <div>
+          <RadioGroup
+            aria-label={t('editor.direction')}
+            aria-describedby={canTransfer ? undefined : `${id}-direction-hint`}
+            value={direction}
+            onValueChange={(value) =>
+              setDirection(value === 'in' || value === 'transfer' ? value : 'out')
+            }
+            className="flex flex-wrap gap-x-6 gap-y-3"
+          >
+            {(['out', 'in', 'transfer'] as const).map((value) => (
+              <div key={value} className="flex items-center gap-2">
+                <RadioGroupItem
+                  id={`${id}-${value}`}
+                  value={value}
+                  disabled={value === 'transfer' && !canTransfer}
+                />
+                <label
+                  htmlFor={`${id}-${value}`}
+                  className={cn(
+                    'text-body',
+                    value === 'transfer' && !canTransfer && 'text-muted-foreground',
+                  )}
+                >
+                  {t(`editor.${value}`)}
+                </label>
+              </div>
+            ))}
+          </RadioGroup>
+          {!canTransfer && (
+            <p id={`${id}-direction-hint`} className="mt-2 text-small text-muted-foreground">
+              {t('editor.transferNeedsAccounts')}
+            </p>
+          )}
+        </div>
+
+        {transfer ? (
+          <>
+            {accountField}
+            <Field id={`${id}-toAccount`} label={t('editor.toAccount')} error={errors.toAccount}>
+              <NativeSelect
+                id={`${id}-toAccount`}
+                value={toAccountId}
+                onChange={(event) => setToAccountId(event.target.value)}
+                aria-invalid={errors.toAccount ? true : undefined}
+                aria-describedby={describedBy('toAccount')}
+              >
+                {accountOptions}
+              </NativeSelect>
+            </Field>
+            {amountField}
+            {differentCurrencies && (
+              <Field
+                id={`${id}-received`}
+                label={`${t('editor.received')} (${toAccount.currency})`}
+                error={errors.received}
+              >
+                <Input
+                  id={`${id}-received`}
+                  value={receivedText}
+                  onChange={(event) => setReceivedText(event.target.value)}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0.00"
+                  className="tabular-nums"
+                  aria-invalid={errors.received ? true : undefined}
+                  aria-describedby={describedBy('received')}
+                />
+              </Field>
+            )}
+          </>
+        ) : (
+          <>
+            {amountField}
+            <Field id={`${id}-payee`} label={t('editor.payee')} error={errors.payee}>
+              <Input
+                id={`${id}-payee`}
+                value={payee}
+                onChange={(event) => setPayee(event.target.value)}
+                list={`${id}-payees`}
+                maxLength={maxPayeeLength}
+                autoComplete="off"
+                aria-invalid={errors.payee ? true : undefined}
+                aria-describedby={describedBy('payee')}
+              />
+              <datalist id={`${id}-payees`}>
+                {payees.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </Field>
+            <Field id={`${id}-category`} label={t('editor.category')}>
+              <NativeSelect
+                id={`${id}-category`}
+                value={categoryId ?? ''}
+                onChange={(event) => setChosenCategory(event.target.value || null)}
+              >
+                <CategoryOptions categories={choices} noneLabel={t('editor.uncategorized')} />
+              </NativeSelect>
+            </Field>
+            {accountField}
+          </>
+        )}
+
+        <Field id={`${id}-date`} label={t('editor.date')} error={errors.date}>
+          <Input
+            id={`${id}-date`}
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            required
+            aria-invalid={errors.date ? true : undefined}
+            aria-describedby={describedBy('date')}
+          />
+        </Field>
+
+        <Field
+          id={`${id}-note`}
+          label={t('editor.note')}
+          hint={t('editor.noteHint')}
+          error={errors.note}
+        >
+          <Input
+            id={`${id}-note`}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={maxNoteLength}
+            autoComplete="off"
+            aria-invalid={errors.note ? true : undefined}
+            aria-describedby={describedBy('note', true)}
+          />
+        </Field>
+      </form>
+    </ResponsiveDialog>
   );
 }
 

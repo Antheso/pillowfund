@@ -15,7 +15,7 @@ import { CategoryOptions } from '@/components/CategoryOptions';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { useCollection, useSaveRecords, useSettings } from '@/data/queries';
+import { useCollection, useRecordWriter, useSaveRecords, useSettings } from '@/data/queries';
 import { cn } from '@/lib/utils';
 import { lastQuickAddAccount, rememberQuickAddAccount } from './lastAccount';
 
@@ -57,13 +57,19 @@ export function QuickAddForm({
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
   const save = useSaveRecords('transactions');
+  const writer = useRecordWriter();
   const id = useId();
 
   const [text, setText] = useState('');
   const [accountId, setAccountId] = useState(lastQuickAddAccount);
   const [choice, setChoice] = useState<CategoryChoice | null>(null);
   const [tried, setTried] = useState(false);
-  const [added, setAdded] = useState('');
+  /** The last one added, for the status line and Undo. */
+  const [added, setAdded] = useState<{
+    id: string;
+    text: { amount: string; payee: string };
+    undone: boolean;
+  } | null>(null);
 
   const account = pickAccount({
     accounts,
@@ -125,12 +131,11 @@ export function QuickAddForm({
         setText('');
         setChoice(null);
         setTried(false);
-        setAdded(
-          t('quickAdd.added', {
-            amount: formatMoney(amount, account.currency, { sign: 'always' }),
-            payee,
-          }),
-        );
+        setAdded({
+          id: transaction.id,
+          text: { amount: formatMoney(amount, account.currency, { sign: 'always' }), payee },
+          undone: false,
+        });
       },
     });
   };
@@ -159,7 +164,7 @@ export function QuickAddForm({
           onChange={(event) => {
             setText(event.target.value);
             setTried(false);
-            setAdded('');
+            setAdded(null);
           }}
           // The dialog focuses its field on open, as a dialog should; Home never steals focus.
           autoFocus={autoFocus}
@@ -238,9 +243,25 @@ export function QuickAddForm({
         </div>
       )}
 
-      {/* Always present, so screen readers notice when the text appears. */}
-      <div role="status" className="px-1">
-        {added && <p className="mt-2 text-small text-muted-foreground">{added}</p>}
+      <div className={cn('flex items-baseline gap-2 px-1', added && 'mt-2')}>
+        {/* Always present, so screen readers notice when the text appears. */}
+        <p role="status" className="text-small text-muted-foreground">
+          {added && t(added.undone ? 'quickAdd.removed' : 'quickAdd.added', added.text)}
+        </p>
+        {added && !added.undone && (
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0 text-small text-link"
+            onClick={() => {
+              setAdded({ ...added, undone: true });
+              document.getElementById(inputId)?.focus();
+              void writer.remove('transactions', [added.id]);
+            }}
+          >
+            {t('quickAdd.undo')}
+          </Button>
+        )}
       </div>
     </form>
   );

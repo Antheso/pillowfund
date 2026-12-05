@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { i18n } from './app/i18n';
 import { routes } from './app/routes';
+import { ToastProvider } from './components/toast/ToastProvider';
 import { DataProvider } from './data/DataProvider';
 
 export function App(props: { storage: Storage; queryClient: QueryClient }) {
@@ -12,7 +13,9 @@ export function App(props: { storage: Storage; queryClient: QueryClient }) {
   return (
     <I18nextProvider i18n={i18n}>
       <DataProvider storage={props.storage} queryClient={props.queryClient}>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </DataProvider>
     </I18nextProvider>
   );

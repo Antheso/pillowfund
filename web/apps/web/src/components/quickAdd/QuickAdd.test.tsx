@@ -1,5 +1,5 @@
 import { defaultCategoryId, toIsoDate } from '@pillowfund/core';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 
@@ -7,6 +7,22 @@ import { renderApp } from '@/test/renderApp';
 const pressShortcut = () => fireEvent.keyDown(window, { key: 'k', code: 'KeyK', ctrlKey: true });
 
 describe('Quick add', () => {
+  it('takes the last one back with Undo', async () => {
+    const { user, storage } = await renderApp('/', { sample: true });
+    const field = screen.getByLabelText('Quick add');
+    await user.type(field, '4 bakery{Enter}');
+    expect(screen.getByRole('status')).toHaveTextContent('Added −€4.00, Bakery');
+    const payees = async () =>
+      (await storage.collection('transactions').getAll()).map((transaction) => transaction.payee);
+    expect(await payees()).toContain('Bakery');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Removed −€4.00, Bakery');
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    expect(field).toHaveFocus();
+    await waitFor(async () => expect(await payees()).not.toContain('Bakery'));
+  });
+
   it('adds "12.50 coffee" to the first account, with a guessed category, dated today', async () => {
     const { user, storage } = await renderApp('/', { sample: true });
     const field = screen.getByLabelText('Quick add');

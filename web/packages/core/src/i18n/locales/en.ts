@@ -139,7 +139,7 @@ export const en = {
     add: 'Add transaction',
     cancel: 'Cancel',
     delete: 'Delete',
-    deleteConfirm: "Delete this transaction? This can't be undone.",
+    deleteConfirm: 'Delete this transaction?',
     deleteYes: 'Delete',
     deleteNo: 'Keep it',
     transfer: 'Transfer',
@@ -149,7 +149,7 @@ export const en = {
     receivedRequired: 'Add how much arrived, like 2300.00.',
     sameAccount: 'Pick two different accounts.',
     transferNeedsAccounts: 'Add a second account to move money between them.',
-    deleteTransferConfirm: "Delete this transfer from both accounts? This can't be undone.",
+    deleteTransferConfirm: 'Delete this transfer from both accounts?',
   },
   accounts: {
     add: 'Add account',
@@ -170,9 +170,20 @@ export const en = {
     uncategorized: 'No category',
     /** Announced to screen readers after adding: "Added −€12.50, Coffee". */
     added: 'Added {{amount}}, {{payee}}',
+    /** After Undo: "Removed −€12.50, Coffee". */
+    removed: 'Removed {{amount}}, {{payee}}',
+    undo: 'Undo',
     noAccount: 'Quick add needs an account to put things in.',
   },
   /** One per Account['type']. */
+  toast: {
+    /** The toast area's label for screen readers; Radix fills in the hotkey (F8). */
+    region: 'Notifications ({hotkey})',
+    undo: 'Undo',
+    dismiss: 'Dismiss',
+    deleted: 'Transaction deleted',
+    deletedTransfer: 'Transfer deleted',
+  },
   accountTypes: {
     checking: 'Card or current account',
     savings: 'Savings',

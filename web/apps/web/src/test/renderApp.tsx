@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { i18n } from '@/app/i18n';
 import { routes } from '@/app/routes';
+import { ToastProvider } from '@/components/toast/ToastProvider';
 import { DataProvider } from '@/data/DataProvider';
 import { createQueryClient } from '@/data/queryClient';
 import { preloadCollections } from '@/data/queries';
@@ -46,7 +47,9 @@ export async function renderApp(path = '/', options: Options = {}) {
   render(
     <I18nextProvider i18n={i18n}>
       <DataProvider storage={storage} queryClient={queryClient}>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </DataProvider>
     </I18nextProvider>,
   );
