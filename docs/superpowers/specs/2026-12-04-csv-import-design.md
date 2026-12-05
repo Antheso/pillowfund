@@ -122,6 +122,10 @@ type ReadRow =
 - **Review:** counts ("62 new", "2 look like duplicates, skipped", "4 need a category"), then rows
   with an include tick, date, payee, category and amount. Payee and category are editable (6.3);
   date and amount are read-only. The button says "Import 62 transactions".
+- **Filter on Review:** a "Show" menu narrows the rows to all, needs a category, linked as
+  transfers, skipped, or one category, each with its count; "4 need a category" in the summary
+  applies that filter. The rows a filter shows are fixed when it's picked, so a row stays in view
+  while it's filled in; "Refresh list" appears once they no longer match and picks it again.
 - **Worker:** decoding, parsing and drafting run in a module Web Worker (same origin, allowed by
   the CSP's `script-src 'self'`). The UI sends file bytes plus the target account's existing
   transactions and gets drafts back.

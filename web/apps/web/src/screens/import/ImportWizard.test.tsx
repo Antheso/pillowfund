@@ -303,6 +303,31 @@ describe('Import wizard: payees and categories', () => {
     expect(options).toEqual(['Pick a category', 'Salary', 'Other income']);
   });
 
+  it('filters the rows, and keeps a row in view while it is filled in', async () => {
+    const { user, dialog } = await review();
+    await user.click(dialog.getByRole('button', { name: '3 need a category' }));
+    expect(dialog.getByLabelText('Show')).toHaveDisplayValue('Needs a category (3)');
+    expect(dialog.getAllByDisplayValue('Kavos Namai')).toHaveLength(2);
+    expect(dialog.getByDisplayValue('Darbdavys')).toBeInTheDocument();
+    expect(dialog.queryByDisplayValue('Rimi')).not.toBeInTheDocument();
+
+    const [kavos] = dialog.getAllByLabelText('Category for Kavos Namai');
+    await user.selectOptions(kavos as HTMLElement, 'Eating out');
+    expect(dialog.getAllByDisplayValue('Kavos Namai')).toHaveLength(2);
+    await user.click(dialog.getByRole('button', { name: 'Refresh list' }));
+    expect(dialog.queryByDisplayValue('Kavos Namai')).not.toBeInTheDocument();
+    expect(dialog.getByDisplayValue('Darbdavys')).toBeInTheDocument();
+
+    await user.selectOptions(dialog.getByLabelText('Category for Darbdavys'), 'Salary');
+    await user.click(dialog.getByRole('button', { name: 'Refresh list' }));
+    expect(dialog.getByText('No rows match right now.')).toBeInTheDocument();
+
+    await user.selectOptions(dialog.getByLabelText('Show'), 'Groceries (2)');
+    expect(dialog.getByDisplayValue('Rimi')).toBeInTheDocument();
+    expect(dialog.getByDisplayValue('Green Grocer')).toBeInTheDocument();
+    expect(dialog.queryByDisplayValue('Darbdavys')).not.toBeInTheDocument();
+  });
+
   it('carries a rename and a category to rows with the same bank text, and remembers them', async () => {
     const { user, dialog, storage } = await review();
     const [first] = dialog.getAllByDisplayValue('Kavos Namai');

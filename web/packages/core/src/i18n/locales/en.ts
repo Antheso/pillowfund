@@ -271,6 +271,19 @@ export const en = {
       maybeTransferFrom: 'Could be a transfer from {{account}}',
       link: 'Link as transfer',
       unlink: 'Not a transfer',
+      filter: {
+        label: 'Show',
+        all: 'All rows ({{count}})',
+        needCategory: 'Needs a category ({{count}})',
+        transfers: 'Linked as transfers ({{count}})',
+        skipped: 'Skipped ({{count}})',
+        categories: 'Categories',
+        /** A category with how many rows are in it: "Groceries (12)". */
+        category: '{{name}} ({{count}})',
+        /** Shown once rows have changed since the filter was picked. */
+        refresh: 'Refresh list',
+        empty: 'No rows match right now.',
+      },
       include: 'Include {{payee}}, {{date}}',
       /** For screen readers, on each row's payee field: "Payee, 29 Nov, −€3.20". */
       payeeLabel: 'Payee, {{date}}, {{amount}}',

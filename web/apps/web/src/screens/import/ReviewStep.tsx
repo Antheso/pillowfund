@@ -19,6 +19,8 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useCollection } from '@/data/queries';
 import { cn } from '@/lib/utils';
+import { ReviewFilterBar } from './ReviewFilterBar';
+import { filterCounts, filterRows, needsCategory, type ReviewFilter } from './reviewFilter';
 import type { WizardState } from './wizardState';
 
 const pageSize = 100;
@@ -40,6 +42,10 @@ export function ReviewStep(props: {
   const shortDate = useFormatShortDate();
   const [shown, setShown] = useState(pageSize);
   const transferId = useId();
+  const [view, setView] = useState<{ filter: ReviewFilter; rows: number[] }>({
+    filter: 'all',
+    rows: [],
+  });
   const categories = useCollection('categories').filter((category) => !category.archived);
   const accounts = new Map(useCollection('accounts').map((account) => [account.id, account]));
   const transactions = new Map(
@@ -63,14 +69,19 @@ export function ReviewStep(props: {
       ],
       ['invalid', read.invalidRows.length],
       ['transfers', count((draft) => draft.include && draft.transfer?.link === true)],
-      [
-        'needCategory',
-        count((draft) => draft.include && !draft.transfer?.link && draft.categoryId === null),
-      ],
+      ['needCategory', count(needsCategory)],
     ] as const
-  )
-    .filter(([, total]) => total > 0)
-    .map(([key, total]) => t(`import.review.${key}`, { count: total }));
+  ).filter(([, total]) => total > 0);
+
+  // The rows a filter shows are fixed when it's picked, so a row doesn't vanish while it's being
+  // filled in (or when a rename changes its neighbours); "Refresh list" picks it again.
+  const pick = (filter: ReviewFilter) => {
+    setView({ filter, rows: filter === 'all' ? [] : filterRows(drafts, filter) });
+    setShown(pageSize);
+  };
+  const rows = view.filter === 'all' ? drafts.map((_, index) => index) : view.rows;
+  const live = view.filter === 'all' ? rows : filterRows(drafts, view.filter);
+  const stale = live.length !== rows.length || live.some((row, at) => row !== rows[at]);
 
   const amountText = (draft: NamedDraft) => {
     const code = draft.row.currency === '' ? props.account.currency : draft.row.currency;
@@ -128,13 +139,43 @@ export function ReviewStep(props: {
       className="flex flex-col gap-4"
     >
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-body font-semibold">
-        {summary.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
+        {summary.map(([key, total]) => {
+          const line = t(`import.review.${key}`, { count: total });
+          return (
+            <li key={key}>
+              {key === 'needCategory' ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto p-0 text-body font-semibold text-link underline"
+                  onClick={() => pick('needCategory')}
+                >
+                  {line}
+                </Button>
+              ) : (
+                line
+              )}
+            </li>
+          );
+        })}
       </ul>
 
-      <ul className="divide-y divide-border rounded-md border border-border">
-        {drafts.slice(0, shown).map((draft, index) => {
+      <ReviewFilterBar
+        filter={view.filter}
+        counts={filterCounts(drafts)}
+        categories={categories}
+        stale={stale}
+        onPick={pick}
+      />
+
+      {rows.length === 0 && (
+        <p className="text-body text-muted-foreground">{t('import.review.filter.empty')}</p>
+      )}
+
+      <ul className="divide-y divide-border rounded-md border border-border empty:hidden">
+        {rows.slice(0, shown).map((index) => {
+          const draft = drafts[index];
+          if (!draft) return null;
           const reason = reasonText(draft);
           const date = shortDate(draft.row.date);
           const amount = amountText(draft);
@@ -226,14 +267,14 @@ export function ReviewStep(props: {
         })}
       </ul>
 
-      {drafts.length > shown && (
+      {rows.length > shown && (
         <Button
           type="button"
           variant="outline"
           className="self-start"
           onClick={() => setShown((current) => current + pageSize)}
         >
-          {t('import.review.more', { count: drafts.length - shown })}
+          {t('import.review.more', { count: rows.length - shown })}
         </Button>
       )}
 
