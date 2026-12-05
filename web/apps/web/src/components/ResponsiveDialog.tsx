@@ -21,7 +21,7 @@ export function ResponsiveDialog(props: {
   description?: string;
   /** Buttons outside the body's `<form>` submit it with `form={id}`. */
   footer: ReactNode;
-  guard?: DiscardGuard;
+  guard?: DiscardGuard | undefined;
   /** Width of the centered dialog, e.g. `sm:max-w-3xl`. */
   className?: string;
   children: ReactNode;

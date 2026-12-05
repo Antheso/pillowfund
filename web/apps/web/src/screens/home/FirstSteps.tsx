@@ -5,15 +5,17 @@ import { AddAccountDialog } from '@/components/accounts/AddAccountDialog';
 import { Card } from '@/components/Card';
 import { Mascot } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
+import { ImportWizard } from '@/screens/import/ImportWizard';
 
 /**
  * Home before the first transaction (docs/mockups/HomeEmpty.dc.html): an invitation in place
- * of Recent, and a budgets prompt. Without an account yet, the invitation is to add one.
- * The Import CSV button joins in build step 6, the sync card in step 10.
+ * of Recent, and a budgets prompt. Without an account yet, the invitation is to add one;
+ * with one, to import a CSV. The sync card joins in build step 10.
  */
 export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   return (
     <>
@@ -26,11 +28,13 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
           <p className="mt-2 max-w-prose text-body text-muted-foreground">
             {hasAccount ? t('home.empty.historyText') : t('home.empty.accountText')}
           </p>
-          {!hasAccount && (
-            <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-3">
+            {hasAccount ? (
+              <Button onClick={() => setImporting(true)}>{t('import.openFirst')}</Button>
+            ) : (
               <Button onClick={() => setAdding(true)}>{t('accounts.add')}</Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </Card>
 
@@ -43,6 +47,7 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
       </Card>
 
       <AddAccountDialog open={adding} onOpenChange={setAdding} />
+      <ImportWizard open={importing} onOpenChange={setImporting} />
     </>
   );
 }

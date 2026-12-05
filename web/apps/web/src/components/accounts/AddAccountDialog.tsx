@@ -29,11 +29,14 @@ import { useSaveRecords, useSettings } from '@/data/queries';
 
 type Errors = { name?: string; balance?: string };
 
-/** Adds an account: name, type, currency (the main one by default) and today's balance. */
+/**
+ * Adds an account: name, type, currency (`currency`, else the main one) and today's balance.
+ */
 export function AddAccountDialog(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdded?: (account: Account) => void;
+  currency?: Currency | undefined;
 }) {
   const { t } = useTranslation();
   return (
@@ -46,6 +49,7 @@ export function AddAccountDialog(props: {
         {/* Mounted only while open, so every opening starts with an empty form. */}
         {props.open && (
           <AccountForm
+            currency={props.currency}
             onCancel={() => props.onOpenChange(false)}
             onAdded={(account) => {
               props.onOpenChange(false);
@@ -58,7 +62,11 @@ export function AddAccountDialog(props: {
   );
 }
 
-function AccountForm(props: { onCancel: () => void; onAdded: (account: Account) => void }) {
+function AccountForm(props: {
+  currency: Currency | undefined;
+  onCancel: () => void;
+  onAdded: (account: Account) => void;
+}) {
   const { t } = useTranslation();
   const formatCurrencyName = useFormatCurrencyName();
   const settings = useSettings();
@@ -67,7 +75,7 @@ function AccountForm(props: { onCancel: () => void; onAdded: (account: Account) 
 
   const [name, setName] = useState('');
   const [type, setType] = useState<Account['type']>('checking');
-  const [currency, setCurrency] = useState<Currency>(settings.mainCurrency);
+  const [currency, setCurrency] = useState<Currency>(props.currency ?? settings.mainCurrency);
   const [balance, setBalance] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 

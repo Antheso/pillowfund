@@ -1,5 +1,5 @@
 import { accountBalance } from '@pillowfund/core';
-import { Plus } from 'lucide-react';
+import { FileUp, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatMoney } from '@/app/format';
@@ -7,11 +7,12 @@ import { AddAccountDialog } from '@/components/accounts/AddAccountDialog';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/ui/button';
 import { useCollection, useSettings } from '@/data/queries';
+import { ImportWizard } from './import/ImportWizard';
 import { PageTitle } from './PageTitle';
 
 /**
- * Accounts, for now: the list with balances, and adding one. Editing, archiving and
- * transfers come in build step 7.
+ * Accounts, for now: the list with balances, adding one, and importing a bank's CSV. Editing
+ * and archiving come in build step 7.
  */
 export function AccountsScreen() {
   const { t } = useTranslation();
@@ -20,6 +21,7 @@ export function AccountsScreen() {
   const accounts = useCollection('accounts').filter((account) => !account.archived);
   const transactions = useCollection('transactions');
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const title = t('nav.accounts');
 
   return (
@@ -27,10 +29,18 @@ export function AccountsScreen() {
       <PageTitle page={title} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-page font-bold">{title}</h1>
-        <Button onClick={() => setAdding(true)}>
-          <Plus aria-hidden="true" />
-          {t('accounts.add')}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          {accounts.length > 0 && (
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              <FileUp aria-hidden="true" />
+              {t('import.open')}
+            </Button>
+          )}
+          <Button onClick={() => setAdding(true)}>
+            <Plus aria-hidden="true" />
+            {t('accounts.add')}
+          </Button>
+        </div>
       </div>
 
       {accounts.length === 0 ? (
@@ -69,6 +79,7 @@ export function AccountsScreen() {
       )}
 
       <AddAccountDialog open={adding} onOpenChange={setAdding} />
+      <ImportWizard open={importing} onOpenChange={setImporting} />
     </>
   );
 }

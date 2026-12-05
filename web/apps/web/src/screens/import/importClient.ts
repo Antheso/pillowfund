@@ -1,0 +1,81 @@
+import {
+  draftImport,
+  importFormats,
+  presetFormat,
+  readFile,
+  readRows,
+  type DraftInput,
+  type ImportDraft,
+  type ImportPreset,
+  type ImportRow,
+} from '@pillowfund/core';
+
+export interface ReadRows {
+  formatId: string;
+  rows: ImportRow[];
+  skipped: number;
+  invalidRows: number[];
+}
+
+export type ReadResult =
+  | { kind: 'problem'; problem: 'tooLarge' | 'empty' | 'unreadable' }
+  | { kind: 'unrecognized'; header: string[]; cells: string[][] }
+  | ({ kind: 'read'; header: string[]; cells: string[][] } & ReadRows);
+
+export type WorkerRequest =
+  | { kind: 'read'; bytes: Uint8Array; presets: ImportPreset[] }
+  | { kind: 'reread'; header: string[]; cells: string[][]; preset: ImportPreset }
+  | { kind: 'draft'; input: DraftInput };
+
+/**
+ * Answers one request. Formats hold functions, which can't cross `postMessage`, so the answer
+ * names the format by ID instead.
+ */
+export async function handle(request: WorkerRequest): Promise<unknown> {
+  switch (request.kind) {
+    case 'read': {
+      const result = readFile(request.bytes, importFormats(request.presets));
+      if (result.kind !== 'read') return result;
+      const { format, ...rest } = result;
+      return { ...rest, formatId: format.id };
+    }
+    case 'reread': {
+      const { format, ...rest } = readRows(
+        presetFormat(request.preset),
+        request.header,
+        request.cells,
+      );
+      return { ...rest, formatId: format.id };
+    }
+    case 'draft':
+      return draftImport(request.input);
+  }
+}
+
+/**
+ * A fresh worker per request, ended when it answers: an import makes only a few, so there's no
+ * queue to manage. Where there are no workers (tests), the request runs here.
+ */
+function run<T>(request: WorkerRequest): Promise<T> {
+  if (typeof Worker === 'undefined') return handle(request) as Promise<T>;
+  return new Promise<T>((resolve, reject) => {
+    const worker = new Worker(new URL('./import.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (event: MessageEvent<T>) => {
+      worker.terminate();
+      resolve(event.data);
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      reject(new Error('The import worker failed'));
+    };
+    worker.postMessage(request);
+  });
+}
+
+export const readImport = (bytes: Uint8Array, presets: ImportPreset[]) =>
+  run<ReadResult>({ kind: 'read', bytes, presets });
+
+export const rereadImport = (header: string[], cells: string[][], preset: ImportPreset) =>
+  run<ReadRows>({ kind: 'reread', header, cells, preset });
+
+export const draftImportRows = (input: DraftInput) => run<ImportDraft[]>({ kind: 'draft', input });

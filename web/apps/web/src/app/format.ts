@@ -56,6 +56,17 @@ export function useFormatDay() {
   };
 }
 
+/** "29 Nov", or "29 Nov 2025" outside the current year: compact, for rows in a long list. */
+export function useFormatShortDate() {
+  const locale = useLocale();
+  return (date: IsoDate) =>
+    new Intl.DateTimeFormat(intlLocales[locale], {
+      day: 'numeric',
+      month: 'short',
+      ...(date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }),
+    }).format(dateFromIso(date));
+}
+
 /** The twelve month names, January first, capitalized: "June", "Червень". */
 export function useMonthNames(): string[] {
   const locale = useLocale();
@@ -65,12 +76,19 @@ export function useMonthNames(): string[] {
   );
 }
 
-/** "Euro", "Українська гривня": a currency's name in the current language, capitalized. */
+/**
+ * "Euro", "Українська гривня": a currency's name in the current language, capitalized to start
+ * a label, or `inSentence` as the language writes it mid-sentence ("польський злотий"; English names stay capitalized).
+ * Takes any code, since an import file may be in a currency Pillowfund doesn't support.
+ */
 export function useFormatCurrencyName() {
   const locale = useLocale();
-  return (currency: Currency) => {
-    const name = new Intl.DisplayNames(intlLocales[locale], { type: 'currency' }).of(currency);
-    return capitalizeFirst(name ?? currency, locale);
+  return (currency: string, position: 'label' | 'inSentence' = 'label') => {
+    // `of` throws on anything but a three-letter code, and a file's currency cell can hold anything.
+    if (!/^[A-Z]{3}$/.test(currency)) return currency;
+    const name =
+      new Intl.DisplayNames(intlLocales[locale], { type: 'currency' }).of(currency) ?? currency;
+    return position === 'label' ? capitalizeFirst(name, locale) : name;
   };
 }
 
