@@ -161,16 +161,24 @@ type ReadRow =
 
 ## 6.4 Transfers
 
-- **Same currency:** a draft and a transaction in another account with the opposite amount within
-  three days, not already a transfer, link by default; the row shows "Transfer from Swedbank" and
-  the link can be unticked. Drafts in one file can also pair with each other (Revolut products).
+- **Same currency:** a draft and a transaction in another active account with the opposite
+  amount within three days, not already a transfer, link by default; the closest date wins, and
+  a tie stays unlinked (a wrong link is worse than a missing one). The row shows "Transfer to Savings" and the other
+  side's amount (+€50.00) in place of its payee and category, with a "Not a transfer" button.
+  An unlinked candidate keeps its payee and category and adds "Could be a transfer to Savings
+  +€50.00" with a "Link as transfer" button, so each row has only its include tick.
 - **Different currencies:** suggested, not linked by default, when the bank's hints say transfer
-  (Monobank MCC 4829, Revolut transfer types) and an opposite-sign transaction in an account of the
-  other currency exists on the same day.
+  (Monobank MCC 4829, Revolut transfer types) and exactly one opposite-sign transaction in an
+  account of the other currency exists on the same day. It shows as an unlinked candidate.
 - **Only one side yet:** imports as a plain transaction; importing the other side later runs the
-  match, so the order of imports doesn't matter.
-- Linking uses `transferRecords` with the existing side passed as `existing`, so it keeps its ID
-  and import hash.
+  match, so the order of imports doesn't matter. The wizard imports one part of a file (one
+  Revolut product) into one account at a time, so rows of one import never pair with each other:
+  the second part's import links to the first's.
+- **Linking keeps each side's date:** both sides get a shared new `transferId`, no payee and no
+  category, and each keeps its own date, amount, note, ID and import hashes, since banks often
+  post the two sides a day apart (the Transactions list shows such sides on their own days).
+  `transferRecords` isn't used here: it gives both sides one date. Undo puts the existing side
+  back from a snapshot.
 
 ## Errors and copy
 

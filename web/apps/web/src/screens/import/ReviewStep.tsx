@@ -1,5 +1,6 @@
 import {
   chooseCategory,
+  linkTransfer,
   intlLocales,
   maxPayeeLength,
   renamePayee,
@@ -7,7 +8,8 @@ import {
   type Account,
   type NamedDraft,
 } from '@pillowfund/core';
-import { useState } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatMoney, useFormatShortDate } from '@/app/format';
 import { useLocale } from '@/app/i18n';
@@ -16,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useCollection } from '@/data/queries';
+import { cn } from '@/lib/utils';
 import type { WizardState } from './wizardState';
 
 const pageSize = 100;
@@ -36,7 +39,12 @@ export function ReviewStep(props: {
   const locale = useLocale();
   const shortDate = useFormatShortDate();
   const [shown, setShown] = useState(pageSize);
+  const transferId = useId();
   const categories = useCollection('categories').filter((category) => !category.archived);
+  const accounts = new Map(useCollection('accounts').map((account) => [account.id, account]));
+  const transactions = new Map(
+    useCollection('transactions').map((transaction) => [transaction.id, transaction]),
+  );
   const { drafts, read } = props.state;
 
   const count = (test: (draft: NamedDraft) => boolean) => drafts.filter(test).length;
@@ -54,7 +62,11 @@ export function ReviewStep(props: {
         ),
       ],
       ['invalid', read.invalidRows.length],
-      ['needCategory', count((draft) => draft.include && draft.categoryId === null)],
+      ['transfers', count((draft) => draft.include && draft.transfer?.link === true)],
+      [
+        'needCategory',
+        count((draft) => draft.include && !draft.transfer?.link && draft.categoryId === null),
+      ],
     ] as const
   )
     .filter(([, total]) => total > 0)
@@ -85,6 +97,21 @@ export function ReviewStep(props: {
     }
   };
 
+  /** "Transfer to Savings" or "Could be a transfer to Savings", and the other side's amount. */
+  const transferLabel = (draft: NamedDraft) => {
+    const other = draft.transfer && transactions.get(draft.transfer.transactionId);
+    const otherAccount = other && accounts.get(other.accountId);
+    if (!draft.transfer || !other || !otherAccount) return null;
+    const account = { account: otherAccount.name };
+    const to = draft.row.amount < 0;
+    return {
+      text: draft.transfer.link
+        ? t(to ? 'import.review.transferTo' : 'import.review.transferFrom', account)
+        : t(to ? 'import.review.maybeTransferTo' : 'import.review.maybeTransferFrom', account),
+      amount: money(other.amount, otherAccount.currency, { sign: 'always' }),
+    };
+  };
+
   const toggle = (index: number) =>
     props.onChange(
       drafts.map((draft, at) => (at === index ? { ...draft, include: !draft.include } : draft)),
@@ -113,6 +140,8 @@ export function ReviewStep(props: {
           const amount = amountText(draft);
           const payee = draft.payee.trim() || draft.resolvedPayee;
           const kind = draft.row.amount > 0 ? 'income' : 'expense';
+          const linked = draft.transfer?.link === true;
+          const transferText = transferLabel(draft);
           return (
             <li
               key={draft.importHash}
@@ -126,30 +155,67 @@ export function ReviewStep(props: {
                 onChange={() => toggle(index)}
                 aria-label={t('import.review.include', { payee, date })}
               />
-              <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                <Input
-                  value={draft.payee}
-                  maxLength={maxPayeeLength}
-                  autoComplete="off"
-                  className="sm:flex-1"
-                  aria-label={t('import.review.payeeLabel', { date, amount })}
-                  onChange={(event) =>
-                    props.onChange(renamePayee(drafts, index, event.target.value))
-                  }
-                />
-                <NativeSelect
-                  value={draft.categoryId ?? ''}
-                  className="sm:w-52"
-                  aria-label={t('import.review.categoryLabel', { payee })}
-                  onChange={(event) =>
-                    props.onChange(chooseCategory(drafts, index, event.target.value || null))
-                  }
-                >
-                  <CategoryOptions
-                    categories={categories.filter((category) => category.kind === kind)}
-                    noneLabel={t('import.review.pickCategory')}
-                  />
-                </NativeSelect>
+              <div className="flex min-w-0 flex-col gap-2">
+                {!linked && (
+                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+                    <Input
+                      value={draft.payee}
+                      maxLength={maxPayeeLength}
+                      autoComplete="off"
+                      className="sm:flex-1"
+                      aria-label={t('import.review.payeeLabel', { date, amount })}
+                      onChange={(event) =>
+                        props.onChange(renamePayee(drafts, index, event.target.value))
+                      }
+                    />
+                    <NativeSelect
+                      value={draft.categoryId ?? ''}
+                      className="sm:w-52"
+                      aria-label={t('import.review.categoryLabel', { payee })}
+                      onChange={(event) =>
+                        props.onChange(chooseCategory(drafts, index, event.target.value || null))
+                      }
+                    >
+                      <CategoryOptions
+                        categories={categories.filter((category) => category.kind === kind)}
+                        noneLabel={t('import.review.pickCategory')}
+                      />
+                    </NativeSelect>
+                  </div>
+                )}
+                {/* Stays in the same place when linked or not, so the button keeps focus. */}
+                {transferText && (
+                  <div
+                    className={cn(
+                      'flex gap-x-3 gap-y-1',
+                      linked
+                        ? 'mt-2.5 flex-col items-start text-body'
+                        : 'flex-wrap items-baseline text-small text-muted-foreground',
+                    )}
+                  >
+                    <p id={`${transferId}-${index}`} className="flex items-start gap-2">
+                      {linked && (
+                        <ArrowLeftRight aria-hidden className="mt-1 size-4 shrink-0 text-link" />
+                      )}
+                      <span>
+                        {transferText.text}{' '}
+                        {/* Kept on one line: browsers may break after the minus sign. */}
+                        <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+                          {transferText.amount}
+                        </span>
+                      </span>
+                    </p>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto p-0 text-small text-link"
+                      aria-describedby={`${transferId}-${index}`}
+                      onClick={() => props.onChange(linkTransfer(drafts, index, !linked))}
+                    >
+                      {t(linked ? 'import.review.unlink' : 'import.review.link')}
+                    </Button>
+                  </div>
+                )}
               </div>
               <span className="mt-2.5 text-body whitespace-nowrap tabular-nums">{amount}</span>
               <p className="col-start-2 text-small text-muted-foreground">

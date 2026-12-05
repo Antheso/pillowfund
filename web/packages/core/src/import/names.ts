@@ -4,6 +4,7 @@ import { keywordCategory, payeeKey, usableCategories } from '../transactions/qui
 import type { ImportDraft } from './drafts.ts';
 import { mccCategory } from './merchants.ts';
 import { payeeRuleId, resolvePayee } from './payees.ts';
+import type { DraftTransfer } from './transfers.ts';
 import { joinKey } from './values.ts';
 
 export interface NameInput {
@@ -24,6 +25,8 @@ export interface NamedDraft extends ImportDraft {
   categoryId: string | null;
   /** The user picked it; renames and choices on other rows leave it alone. */
   categoryChosen: boolean;
+  /** The existing transaction this row looks like the other side of (see `matchTransfers`). */
+  transfer?: DraftTransfer;
 }
 
 /**

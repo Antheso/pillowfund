@@ -91,6 +91,13 @@ export function nextDay(date: IsoDate): IsoDate {
   return `${addMonths(monthOf(date), 1)}-01`;
 }
 
+/** Whole days between two dates, in either order: `('2026-11-30', '2026-12-02')` → 2. */
+export function daysBetween(a: IsoDate, b: IsoDate): number {
+  const day = (date: IsoDate) =>
+    Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
+  return Math.abs(day(a) - day(b)) / 86_400_000;
+}
+
 function daysInMonth(year: number, month: number): number {
   if (month === 2) return isLeapYear(year) ? 29 : 28;
   return [4, 6, 9, 11].includes(month) ? 30 : 31;

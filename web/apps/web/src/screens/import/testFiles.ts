@@ -27,6 +27,11 @@ CARD_PAYMENT,Current,2026-11-04 12:00:00,2026-11-04 12:00:00,Green Grocer,-12,0,
 TOPUP,Current,2026-11-05 09:00:00,2026-11-05 09:00:00,Darbdavys,1250,0,EUR,COMPLETED,1305.5
 `;
 
+/** One euro transfer out, for linking with a hryvnia account. */
+export const revolutToHryvniaCsv = `Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance
+TRANSFER,Current,2026-11-02 10:00:00,2026-11-02 10:00:01,To UAH card,-50,0,EUR,COMPLETED,50
+`;
+
 /** A bank no format knows: semicolons, comma decimals, day-first dates. */
 export const unknownCsv = `Data;Gavėjas;Suma;Paskirtis
 29.11.2026;Duonos namai;-4,80;Kortelės operacija

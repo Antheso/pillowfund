@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { maxNoteLength, maxPayeeLength, type NamedDraft } from '@pillowfund/core';
-import { importRecords } from './importRecords';
+import { maxNoteLength, maxPayeeLength, type NamedDraft, type Transaction } from '@pillowfund/core';
+import { importChanges } from './importRecords';
+
+const importRecords = (drafts: NamedDraft[], accountId: string) =>
+  importChanges(drafts, accountId, []).save;
 
 const draft = (text: string, include = true, note?: string): NamedDraft => ({
   row: {
@@ -20,7 +23,7 @@ const draft = (text: string, include = true, note?: string): NamedDraft => ({
   categoryChosen: false,
 });
 
-describe('importRecords', () => {
+describe('importChanges', () => {
   it('saves the ticked drafts under one import ID', () => {
     const records = importRecords(
       [draft('Coffee Corner'), draft('Book Nook', false), draft('Green Grocer')],
@@ -58,5 +61,45 @@ describe('importRecords', () => {
     );
     expect(renamed).toMatchObject({ payee: 'Kavos', categoryId: 'default:eatingOut' });
     expect(cleared).toMatchObject({ payee: 'Rimi', categoryId: null });
+  });
+
+  describe('transfers', () => {
+    const savings: Transaction = {
+      id: 'savings-in',
+      accountId: 'savings',
+      date: '2026-11-03',
+      amount: 320,
+      payee: 'From card',
+      categoryId: 'default:otherIncome',
+    };
+    const linked = (link: boolean): NamedDraft => ({
+      ...draft('To savings'),
+      transfer: { transactionId: 'savings-in', accountId: 'savings', link },
+    });
+
+    it('links a ticked transfer to the existing side, keeping a snapshot for Undo', () => {
+      const changes = importChanges([linked(true)], 'card', [savings]);
+      const [imported, other] = changes.save;
+      expect(changes.added).toEqual([imported?.id]);
+      expect(changes.before).toEqual([savings]);
+      expect(imported).toMatchObject({ accountId: 'card', payee: '', categoryId: null });
+      expect(other).toEqual({
+        ...savings,
+        payee: '',
+        categoryId: null,
+        transferId: imported?.transferId,
+      });
+    });
+
+    it('imports a plain row when the link is unticked or the other side changed', () => {
+      const [plain] = importChanges([linked(false)], 'card', [savings]).save;
+      expect(plain).toMatchObject({ payee: 'To savings' });
+      expect(plain).not.toHaveProperty('transferId');
+      const taken = { ...savings, transferId: 'elsewhere' };
+      const changes = importChanges([linked(true)], 'card', [taken]);
+      expect(changes.save).toHaveLength(1);
+      expect(changes.before).toEqual([]);
+      expect(importChanges([linked(true)], 'card', []).save).toHaveLength(1);
+    });
   });
 });

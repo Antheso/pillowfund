@@ -46,11 +46,44 @@ describe('importClient', () => {
         existing: [],
       },
       { rules: [], categories: defaultCategories('en'), history: [] },
+      { accountId: 'card', accounts: [] },
     );
     expect(drafts.map((draft) => draft.include)).toEqual([true, true]);
     expect(drafts.map((draft) => [draft.payee, draft.categoryId])).toEqual([
       ['Coffee Corner', 'default:eatingOut'],
       ['Green Grocer', 'default:groceries'],
     ]);
+  });
+
+  it('marks rows that look like the other side of a transfer', async () => {
+    const result = await readImport(bytes(revolutCsv), []);
+    if (result.kind !== 'read') throw new Error('not read');
+    const account = (id: string) => ({
+      id,
+      name: id,
+      type: 'checking' as const,
+      currency: 'EUR' as const,
+      openingBalance: 0,
+      openingDate: '2026-01-01',
+      archived: false,
+    });
+    const savingsIn = {
+      id: 'savings-in',
+      accountId: 'savings',
+      date: '2026-11-02',
+      amount: 320,
+      payee: 'From card',
+      categoryId: null,
+    };
+    const [coffee] = await draftImportRows(
+      { formatId: result.formatId, rows: result.rows, accountCurrency: 'EUR', existing: [] },
+      { rules: [], categories: defaultCategories('en'), history: [savingsIn] },
+      { accountId: 'card', accounts: [account('card'), account('savings')] },
+    );
+    expect(coffee?.transfer).toEqual({
+      transactionId: 'savings-in',
+      accountId: 'savings',
+      link: true,
+    });
   });
 });

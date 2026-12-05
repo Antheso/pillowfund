@@ -261,6 +261,16 @@ export const en = {
       invalid_other: "{{count}} couldn't be read",
       needCategory_one: '{{count}} needs a category',
       needCategory_other: '{{count}} need a category',
+      transfers_one: '{{count}} linked as a transfer',
+      transfers_other: '{{count}} linked as transfers',
+      /** On a row linked to the other side of a transfer; the other side's amount follows. */
+      transferTo: 'Transfer to {{account}}',
+      transferFrom: 'Transfer from {{account}}',
+      /** On a row that may be a transfer but isn't linked; the other side's amount follows. */
+      maybeTransferTo: 'Could be a transfer to {{account}}',
+      maybeTransferFrom: 'Could be a transfer from {{account}}',
+      link: 'Link as transfer',
+      unlink: 'Not a transfer',
       include: 'Include {{payee}}, {{date}}',
       /** For screen readers, on each row's payee field: "Payee, 29 Nov, −€3.20". */
       payeeLabel: 'Payee, {{date}}, {{amount}}',

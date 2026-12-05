@@ -7,6 +7,7 @@ import {
   revolutCsv,
   revolutNamesCsv,
   revolutPlnCsv,
+  revolutToHryvniaCsv,
   revolutTwoPartsCsv,
   revolutUahCsv,
   unknownCsv,
@@ -22,14 +23,14 @@ const account = (id: string, name: string, currency: Account['currency']): Accou
   archived: false,
 });
 
-const seed = (transactions: Transaction[] = []) =>
+const seed = (transactions: Transaction[] = [], others: Account[] = []) =>
   async function (storage: Storage) {
-    await storage.collection('accounts').putMany([account('revolut', 'Revolut', 'EUR')]);
+    await storage.collection('accounts').putMany([account('revolut', 'Revolut', 'EUR'), ...others]);
     await storage.collection('transactions').putMany(transactions);
   };
 
-async function openWizard(transactions?: Transaction[]) {
-  const app = await renderApp('/accounts', { seed: seed(transactions) });
+async function openWizard(transactions?: Transaction[], others?: Account[]) {
+  const app = await renderApp('/accounts', { seed: seed(transactions, others) });
   await app.user.click(screen.getByRole('button', { name: 'Import' }));
   const dialog = within(screen.getByRole('dialog', { name: 'Import transactions' }));
   const upload = async (text: string, name?: string) => {
@@ -344,5 +345,99 @@ describe('Import wizard: payees and categories', () => {
     for (const select of again.getAllByLabelText('Category for Kavos')) {
       expect(select).toHaveDisplayValue('Eating out');
     }
+  });
+});
+
+describe('Import wizard: transfers', () => {
+  const savingsIn: Transaction = {
+    id: 'savings-in',
+    accountId: 'savings',
+    date: '2026-11-02',
+    amount: 5000,
+    payee: 'From current',
+    categoryId: 'default:otherIncome',
+  };
+  const others = [account('savings', 'Savings', 'EUR'), account('hryvnia', 'Hryvnia card', 'UAH')];
+
+  async function review(text: string, transactions: Transaction[]) {
+    const app = await openWizard(transactions, others);
+    await app.user.selectOptions(app.dialog.getByLabelText('Import into'), 'Revolut');
+    await app.upload(text);
+    await app.user.click(app.dialog.getByRole('button', { name: 'Continue' }));
+    await app.dialog.findByText('1 new');
+    return app;
+  }
+
+  it('links a row to the other side in an account of the same currency, and Undo restores it', async () => {
+    const { user, dialog, storage } = await review(revolutTwoPartsCsv, [savingsIn]);
+    expect(
+      dialog.getByRole('button', {
+        name: 'Not a transfer',
+        description: 'Transfer to Savings +€50.00',
+      }),
+    ).toBeInTheDocument();
+    expect(dialog.queryByLabelText(/^Payee/)).not.toBeInTheDocument();
+    expect(dialog.getByText('1 linked as a transfer')).toBeInTheDocument();
+
+    await user.click(dialog.getByRole('button', { name: 'Import 1 transaction' }));
+    await screen.findByText('Imported 1 transaction');
+    const saved = await storage.collection('transactions').getAll();
+    const imported = saved.find((transaction) => transaction.accountId === 'revolut');
+    const other = saved.find((transaction) => transaction.id === 'savings-in');
+    expect(imported).toMatchObject({ amount: -5000, payee: '', categoryId: null });
+    expect(other).toEqual({
+      ...savingsIn,
+      payee: '',
+      categoryId: null,
+      transferId: imported?.transferId,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => {
+      expect(await storage.collection('transactions').getAll()).toEqual([savingsIn]);
+    });
+  });
+
+  it('imports a plain transaction when the row is marked as not a transfer', async () => {
+    const { user, dialog, storage } = await review(revolutTwoPartsCsv, [savingsIn]);
+    await user.click(dialog.getByRole('button', { name: 'Not a transfer' }));
+    expect(dialog.getByDisplayValue('To EUR Savings')).toBeInTheDocument();
+    const link = dialog.getByRole('button', {
+      name: 'Link as transfer',
+      description: 'Could be a transfer to Savings +€50.00',
+    });
+    expect(link).toHaveFocus();
+    await user.click(dialog.getByRole('button', { name: 'Import 1 transaction' }));
+    await screen.findByText('Imported 1 transaction');
+    const saved = await storage.collection('transactions').getAll();
+    expect(saved.find((transaction) => transaction.id === 'savings-in')).toEqual(savingsIn);
+    expect(saved.find((transaction) => transaction.accountId === 'revolut')).toMatchObject({
+      payee: 'To EUR Savings',
+    });
+  });
+
+  it('suggests a transfer between currencies without linking it', async () => {
+    const hryvniasIn: Transaction = {
+      id: 'uah-in',
+      accountId: 'hryvnia',
+      date: '2026-11-02',
+      amount: 230000,
+      payee: 'Top up',
+      categoryId: null,
+    };
+    const { user, dialog, storage } = await review(revolutToHryvniaCsv, [hryvniasIn]);
+    await user.click(
+      dialog.getByRole('button', {
+        name: 'Link as transfer',
+        description: 'Could be a transfer to Hryvnia card +₴2,300.00',
+      }),
+    );
+    expect(dialog.getByText('1 linked as a transfer')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Import 1 transaction' }));
+    await screen.findByText('Imported 1 transaction');
+    const saved = await storage.collection('transactions').getAll();
+    const [first, second] = saved;
+    expect(first?.transferId).toBeDefined();
+    expect(second?.transferId).toBe(first?.transferId);
   });
 });

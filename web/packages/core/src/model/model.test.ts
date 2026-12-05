@@ -5,6 +5,7 @@ import {
   isYearMonth,
   monthOf,
   monthProgress,
+  daysBetween,
   nextDay,
   partOfDay,
   previousDay,
@@ -123,5 +124,13 @@ describe('nextDay', () => {
     ['2026-02-28', '2026-03-01'],
   ])('%s → %s', (date, expected) => {
     expect(nextDay(date)).toBe(expected);
+  });
+});
+
+describe('daysBetween', () => {
+  it('counts whole days in either order, across months and years', () => {
+    expect(daysBetween('2026-11-30', '2026-12-02')).toBe(2);
+    expect(daysBetween('2027-01-01', '2026-12-31')).toBe(1);
+    expect(daysBetween('2026-11-02', '2026-11-02')).toBe(0);
   });
 });

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { useCollection, useRecordWriter, useSettings } from '@/data/queries';
 import { draftImportRows } from './importClient';
-import { importRecords } from './importRecords';
+import { importChanges } from './importRecords';
 import { MapStep } from './MapStep';
 import { ReviewStep } from './ReviewStep';
 import { StepIndicator } from './StepIndicator';
@@ -117,27 +117,28 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
         existing: transactions.filter((transaction) => transaction.accountId === target.id),
       },
       { rules: payeeRules, categories, history: transactions },
+      { accountId: target.id, accounts },
     );
     setState({ step: 'review', ...next, drafts });
   };
 
   const save = (drafts: readonly NamedDraft[]) =>
     work(async () => {
-      const records = importRecords(drafts, state.accountId);
-      await writer.save('transactions', records);
+      const changes = importChanges(drafts, state.accountId, transactions);
+      await writer.save('transactions', changes.save);
       // Renames are remembered even if the import is undone: they're preferences, not data.
       const rules = await payeeRulesFrom(drafts, payeeRules);
       if (rules.length > 0) await writer.save('payeeRules', rules);
       onOpenChange(false);
       toast({
-        message: t('toast.imported', { count: records.length }),
+        message: t('toast.imported', { count: changes.added.length }),
         action: {
           label: t('toast.undo'),
-          run: () =>
-            writer.remove(
-              'transactions',
-              records.map((record) => record.id),
-            ),
+          run: async () => {
+            await writer.remove('transactions', changes.added);
+            // The other sides of linked transfers, as they were before the import.
+            if (changes.before.length > 0) await writer.save('transactions', changes.before);
+          },
         },
       });
     });

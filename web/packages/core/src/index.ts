@@ -17,6 +17,7 @@ export { budgetId, newId } from './model/ids.ts';
 export { defaultCategories, defaultCategoryId, type CategoryKey } from './model/defaults.ts';
 export {
   addMonths,
+  daysBetween,
   isIsoDate,
   isYearMonth,
   monthOf,
@@ -121,6 +122,13 @@ export {
   type NameInput,
   type NamedDraft,
 } from './import/names.ts';
+export {
+  linkSides,
+  linkTransfer,
+  matchTransfers,
+  type DraftTransfer,
+  type TransferMatchInput,
+} from './import/transfers.ts';
 export {
   cellValue,
   parseBankAmount,
