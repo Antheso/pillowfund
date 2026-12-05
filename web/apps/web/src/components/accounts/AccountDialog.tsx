@@ -1,7 +1,9 @@
 import {
   accountProblems,
   accountTypes,
+  amountInputText,
   currencies,
+  editAccount,
   maxAccountNameLength,
   newAccount,
   parseMoney,
@@ -13,7 +15,9 @@ import {
 import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatCurrencyName } from '@/app/format';
+import { useLocale } from '@/app/i18n';
 import { Field } from '@/components/Field';
+import { useOpeningKey } from '@/components/useOpeningKey';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -25,59 +29,84 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { useSaveRecords, useSettings } from '@/data/queries';
+import { useCollection, useSaveRecords, useSettings } from '@/data/queries';
 
-type Errors = { name?: string; balance?: string };
+type Errors = { name?: string; balance?: string; date?: string };
 
 /**
- * Adds an account: name, type, currency (`currency`, else the main one) and today's balance.
+ * Adds an account (name, type, currency and today's balance), or edits `account`: the same
+ * fields plus its starting date.
  */
-export function AddAccountDialog(props: {
+export function AccountDialog(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The account to edit; leave out to add one. */
+  account?: Account | undefined;
   onAdded?: (account: Account) => void;
+  /** The new account's currency, else the main one. */
   currency?: Currency | undefined;
 }) {
   const { t } = useTranslation();
+  const opening = useOpeningKey(props.open);
+  const close = () => props.onOpenChange(false);
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent closeLabel={t('nav.close')}>
+      <DialogContent
+        closeLabel={t('nav.close')}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      >
         <DialogHeader>
-          <DialogTitle>{t('accountForm.title')}</DialogTitle>
-          <DialogDescription>{t('accountForm.description')}</DialogDescription>
+          <DialogTitle>
+            {props.account ? t('accountForm.editTitle') : t('accountForm.title')}
+          </DialogTitle>
+          <DialogDescription>
+            {props.account ? t('accountForm.editDescription') : t('accountForm.description')}
+          </DialogDescription>
         </DialogHeader>
-        {/* Mounted only while open, so every opening starts with an empty form. */}
-        {props.open && (
-          <AccountForm
-            currency={props.currency}
-            onCancel={() => props.onOpenChange(false)}
-            onAdded={(account) => {
-              props.onOpenChange(false);
-              props.onAdded?.(account);
-            }}
-          />
-        )}
+        <AccountForm
+          key={opening}
+          account={props.account}
+          currency={props.currency}
+          onCancel={close}
+          onSaved={(account) => {
+            close();
+            if (!props.account) props.onAdded?.(account);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
 function AccountForm(props: {
+  account: Account | undefined;
   currency: Currency | undefined;
   onCancel: () => void;
-  onAdded: (account: Account) => void;
+  onSaved: (account: Account) => void;
 }) {
   const { t } = useTranslation();
   const formatCurrencyName = useFormatCurrencyName();
+  const locale = useLocale();
   const settings = useSettings();
+  const transactions = useCollection('transactions');
   const save = useSaveRecords('accounts');
   const id = useId();
+  const original = props.account;
 
-  const [name, setName] = useState('');
-  const [type, setType] = useState<Account['type']>('checking');
-  const [currency, setCurrency] = useState<Currency>(props.currency ?? settings.mainCurrency);
-  const [balance, setBalance] = useState('');
+  const [name, setName] = useState(original?.name ?? '');
+  const [type, setType] = useState<Account['type']>(original?.type ?? 'checking');
+  const [currency, setCurrency] = useState<Currency>(
+    original?.currency ?? props.currency ?? settings.mainCurrency,
+  );
+  const [balance, setBalance] = useState(
+    original ? amountInputText(original.openingBalance, locale) : '',
+  );
+  const [date, setDate] = useState(original?.openingDate ?? toIsoDate(new Date()));
   const [errors, setErrors] = useState<Errors>({});
+
+  const currencyFixed =
+    original !== undefined &&
+    transactions.some((transaction) => transaction.accountId === original.id);
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -87,23 +116,27 @@ function AccountForm(props: {
       type,
       currency,
       openingBalance: openingBalance ?? 0,
-      openingDate: toIsoDate(new Date()),
+      openingDate: date,
     };
     const problems = accountProblems(input);
     const found: Errors = {
       ...(problems.name && { name: t('accountForm.nameRequired') }),
       ...(openingBalance === null && { balance: t('accountForm.balanceInvalid') }),
+      ...(problems.openingDate && { date: t('accountForm.dateInvalid') }),
     };
     setErrors(found);
-    if (found.name || found.balance) {
+    const first = (['name', 'balance', 'date'] as const).find((field) => found[field]);
+    if (first) {
       // Move focus to the first field to fix, so keyboard and screen reader users land on it.
-      const first = found.name ? `${id}-name` : `${id}-balance`;
-      document.getElementById(first)?.focus();
+      document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
-    const account = newAccount(input);
-    save.mutate([account], { onSuccess: () => props.onAdded(account) });
+    const account = original ? editAccount(original, input) : newAccount(input);
+    save.mutate([account], { onSuccess: () => props.onSaved(account) });
   };
+
+  const describedBy = (field: 'balance' | 'date') =>
+    errors[field] ? `${id}-${field}-error` : `${id}-${field}-hint`;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
@@ -136,10 +169,16 @@ function AccountForm(props: {
         </NativeSelect>
       </Field>
 
-      <Field id={`${id}-currency`} label={t('accountForm.currency')}>
+      <Field
+        id={`${id}-currency`}
+        label={t('accountForm.currency')}
+        hint={currencyFixed ? t('accountForm.currencyFixed') : undefined}
+      >
         <NativeSelect
           id={`${id}-currency`}
           value={currency}
+          disabled={currencyFixed}
+          aria-describedby={currencyFixed ? `${id}-currency-hint` : undefined}
           onChange={(event) => {
             const chosen = currencies.find((value) => value === event.target.value);
             if (chosen) setCurrency(chosen);
@@ -155,8 +194,8 @@ function AccountForm(props: {
 
       <Field
         id={`${id}-balance`}
-        label={t('accountForm.balance')}
-        hint={t('accountForm.balanceHint')}
+        label={original ? t('accountForm.startBalance') : t('accountForm.balance')}
+        hint={original ? t('accountForm.startBalanceHint') : t('accountForm.balanceHint')}
         error={errors.balance}
       >
         <Input
@@ -168,16 +207,35 @@ function AccountForm(props: {
           placeholder="0.00"
           className="tabular-nums"
           aria-invalid={errors.balance ? true : undefined}
-          aria-describedby={`${id}-balance-${errors.balance ? 'error' : 'hint'}`}
+          aria-describedby={describedBy('balance')}
         />
       </Field>
+
+      {original && (
+        <Field
+          id={`${id}-date`}
+          label={t('accountForm.startDate')}
+          hint={t('accountForm.startDateHint')}
+          error={errors.date}
+        >
+          <Input
+            id={`${id}-date`}
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            required
+            aria-invalid={errors.date ? true : undefined}
+            aria-describedby={describedBy('date')}
+          />
+        </Field>
+      )}
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={props.onCancel}>
           {t('accountForm.cancel')}
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          {t('accountForm.save')}
+          {original ? t('accountForm.saveEdit') : t('accountForm.save')}
         </Button>
       </DialogFooter>
     </form>

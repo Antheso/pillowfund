@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { AddAccountDialog } from '@/components/accounts/AddAccountDialog';
+import { AccountDialog } from '@/components/accounts/AccountDialog';
 import { Card } from '@/components/Card';
 import { Mascot } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
@@ -46,7 +46,7 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
         </Button>
       </Card>
 
-      <AddAccountDialog open={adding} onOpenChange={setAdding} />
+      <AccountDialog open={adding} onOpenChange={setAdding} />
       <ImportWizard open={importing} onOpenChange={setImporting} />
     </>
   );

@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import type { Account, Transaction } from '@pillowfund/core';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 
@@ -45,5 +46,139 @@ describe('Accounts', () => {
     const monobank = screen.getByText('Monobank').closest('li') as HTMLElement;
     expect(within(monobank).getByText('UAH')).toBeInTheDocument();
     expect(within(monobank).getByText('₴17,250.00')).toBeInTheDocument(); // 18,500 − 1,250
+  });
+});
+
+describe('Accounts: edit, archive, delete', () => {
+  const account = (id: string, name: string): Account => ({
+    id,
+    name,
+    type: 'checking',
+    currency: 'EUR',
+    openingBalance: 10_000,
+    openingDate: '2026-11-01',
+    archived: false,
+  });
+  const tx = (id: string, accountId: string, changes: Partial<Transaction> = {}): Transaction => ({
+    id,
+    accountId,
+    date: '2026-11-02',
+    amount: -500,
+    payee: 'Shop',
+    categoryId: 'default:groceries',
+    ...changes,
+  });
+  const accounts = [account('card', 'Card'), account('savings', 'Savings')];
+  const transactions = [
+    tx('coffee', 'card'),
+    tx('out', 'card', { payee: '', categoryId: null, transferId: 't1' }),
+    tx('in', 'savings', { amount: 500, payee: '', categoryId: null, transferId: 't1' }),
+  ];
+
+  async function render(seedAccounts = accounts) {
+    return renderApp('/accounts', {
+      seed: async (storage) => {
+        await storage.collection('accounts').putMany(seedAccounts);
+        await storage.collection('transactions').putMany(transactions);
+      },
+    });
+  }
+
+  it('renames an account and changes its starting balance and date', async () => {
+    const { user, storage } = await render();
+    await user.click(screen.getByRole('button', { name: 'Edit Card' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Edit account' }));
+    expect(dialog.getByLabelText('Currency')).toBeDisabled();
+    expect(dialog.getByLabelText('Currency')).toHaveAccessibleDescription(
+      'Fixed once the account has transactions.',
+    );
+    await user.clear(dialog.getByLabelText('Name'));
+    await user.type(dialog.getByLabelText('Name'), 'Everyday card');
+    await user.clear(dialog.getByLabelText('Starting balance'));
+    await user.type(dialog.getByLabelText('Starting balance'), '200');
+    await user.clear(dialog.getByLabelText('Starting date'));
+    await user.type(dialog.getByLabelText('Starting date'), '2026-11-03');
+    await user.click(dialog.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await storage.collection('accounts').get('card')).toEqual({
+      ...accounts[0],
+      name: 'Everyday card',
+      openingBalance: 20_000,
+      openingDate: '2026-11-03',
+    });
+    // Transactions before the starting date are already in the starting balance.
+    const row = screen.getByText('Everyday card').closest('li') as HTMLElement;
+    expect(within(row).getByText('€200.00')).toBeInTheDocument();
+  });
+
+  it('archives an account into its own list at once, and Undo brings it back', async () => {
+    const { user, storage } = await render();
+    expect(screen.queryByRole('button', { name: 'Delete Card' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Archive Card' }));
+    await screen.findByText('Card archived');
+    const archived = screen.getByRole('region', { name: 'Archived' });
+    expect(within(archived).getByText('Card')).toBeInTheDocument();
+    expect((await storage.collection('accounts').get('card'))?.archived).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Archived' })).toBeNull());
+  });
+
+  it('unarchives an account', async () => {
+    const { user, storage } = await render([{ ...account('card', 'Card'), archived: true }]);
+    await user.click(screen.getByRole('button', { name: 'Unarchive Card' }));
+    await screen.findByText('Card is back in your accounts');
+    expect((await storage.collection('accounts').get('card'))?.archived).toBe(false);
+  });
+
+  it('deletes an archived account with its transactions, keeping the other side of a transfer', async () => {
+    const card = { ...account('card', 'Card'), archived: true };
+    const { user, storage } = await render([card, account('savings', 'Savings')]);
+    await user.click(screen.getByRole('button', { name: 'Delete Card' }));
+    const dialog = within(
+      screen.getByRole('dialog', { name: 'Delete Card and its 2 transactions?' }),
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      'Transfers with other accounts stay there as plain transactions.',
+    );
+    expect(dialog.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    await user.click(dialog.getByRole('button', { name: 'Delete' }));
+
+    await screen.findByText('Card deleted');
+    expect(await storage.collection('accounts').getAll()).toEqual([accounts[1]]);
+    expect(await storage.collection('transactions').getAll()).toEqual([
+      {
+        id: 'in',
+        accountId: 'savings',
+        date: '2026-11-02',
+        amount: 500,
+        payee: 'Card',
+        categoryId: null,
+      },
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => {
+      expect(await storage.collection('transactions').getAll()).toHaveLength(3);
+    });
+    expect(await storage.collection('accounts').getAll()).toHaveLength(2);
+    expect(await storage.collection('transactions').get('in')).toEqual(transactions[2]);
+  });
+
+  it('asks a shorter question for an account with no transactions, and Keep it keeps it', async () => {
+    const { user, storage } = await render([{ ...account('cash', 'Cash'), archived: true }]);
+    await user.click(screen.getByRole('button', { name: 'Delete Cash' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Delete Cash?' }));
+    await user.click(dialog.getByRole('button', { name: 'Keep it' }));
+    expect(await storage.collection('accounts').getAll()).toHaveLength(1);
+  });
+
+  it('lets the currency change while an account has no transactions', async () => {
+    const { user } = await render([account('cash', 'Cash')]);
+    await user.click(screen.getByRole('button', { name: 'Edit Cash' }));
+    expect(
+      within(screen.getByRole('dialog', { name: 'Edit account' })).getByLabelText('Currency'),
+    ).toBeEnabled();
   });
 });

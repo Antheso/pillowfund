@@ -70,3 +70,50 @@ export function accountBalance(account: Account, transactions: readonly Transact
   }
   return balance;
 }
+
+/** The account with edited fields from valid input (check `accountProblems` first). */
+export function editAccount(account: Account, input: AccountInput): Account {
+  const problems = accountProblems(input);
+  if (Object.keys(problems).length > 0) {
+    throw new Error(`Invalid account: ${JSON.stringify(problems)}`);
+  }
+  return { ...account, ...input, name: input.name.trim() };
+}
+
+/** What deleting an account changes, and what Undo puts back. */
+export interface AccountDeletion {
+  /** IDs of the account's own transactions. */
+  remove: string[];
+  /** The other sides of its transfers, now plain transactions. */
+  save: Transaction[];
+  /** The account's transactions and the other sides as they were, for Undo. */
+  before: Transaction[];
+}
+
+/**
+ * Deleting an account takes its transactions with it. A transfer's other side stays in its
+ * own account as a plain transaction, named after the deleted account so it's still
+ * recognisable, and with no category.
+ */
+export function accountDeletion(
+  account: Account,
+  transactions: readonly Transaction[],
+): AccountDeletion {
+  const own = transactions.filter((transaction) => transaction.accountId === account.id);
+  const transferIds = new Set(own.flatMap((transaction) => transaction.transferId ?? []));
+  const others = transactions.filter(
+    (transaction) =>
+      transaction.accountId !== account.id &&
+      transaction.transferId !== undefined &&
+      transferIds.has(transaction.transferId),
+  );
+  return {
+    remove: own.map((transaction) => transaction.id),
+    save: others.map((transaction) => {
+      const plain: Transaction = { ...transaction, payee: account.name, categoryId: null };
+      delete plain.transferId;
+      return plain;
+    }),
+    before: [...own, ...others],
+  };
+}

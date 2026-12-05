@@ -428,7 +428,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | Transactions | Group by day, account or category, with subtotals; a summary bar (in, out, net) for whatever is filtered; search; filter by account, category and month | Transaction editor |
 | Budgets | Month switcher, limit per category, spent vs. left | Transactions, filtered to that category |
 | Categories | Add, rename, group and archive categories; this month's spending per category | Transactions, filtered |
-| Accounts | Balances; add or archive accounts | Transactions, filtered; Import CSV |
+| Accounts | Balances; add, edit, archive or delete accounts (deleting takes the account's transactions too, with Undo; a transfer's other side stays as a plain transaction) | Transactions, filtered; Import CSV |
 | Insights | Spending by category, 6-month trend; a friendly empty state until there's about a month of data | Transactions, filtered |
 | Settings | Name, email and password, sync and plan, Recovery Kit, main currency, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
 

@@ -3,7 +3,7 @@ import { FileUp } from 'lucide-react';
 import { useId, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatCurrencyName } from '@/app/format';
-import { AddAccountDialog } from '@/components/accounts/AddAccountDialog';
+import { AccountDialog } from '@/components/accounts/AccountDialog';
 import { Field } from '@/components/Field';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -239,7 +239,7 @@ export function UploadStep(props: {
       </form>
 
       {/* Outside the form: React events bubble through portals, so its submit would be ours. */}
-      <AddAccountDialog
+      <AccountDialog
         open={adding !== null}
         currency={adding?.currency}
         onOpenChange={(open) => {

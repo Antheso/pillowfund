@@ -33,10 +33,13 @@ export {
 export { setUpVault, type SetupOptions } from './vault/setup.ts';
 export {
   accountBalance,
+  accountDeletion,
   accountProblems,
   accountTypes,
+  editAccount,
   maxAccountNameLength,
   newAccount,
+  type AccountDeletion,
   type AccountInput,
   type AccountProblems,
 } from './accounts/accounts.ts';

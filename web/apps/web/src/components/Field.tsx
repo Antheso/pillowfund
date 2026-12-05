@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 export function Field(props: {
   id: string;
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   error?: string | undefined;
   children: ReactNode;
 }) {

@@ -156,6 +156,19 @@ export const en = {
     empty: 'No accounts yet. Add the card or account you use most.',
     /** Shown next to an account in a currency other than the main one. */
     otherCurrency: 'Not in budgets yet',
+    /** Names and tooltips of the icon buttons on each account. */
+    edit: 'Edit {{name}}',
+    archived: 'Archived',
+    archive: 'Archive {{name}}',
+    unarchive: 'Unarchive {{name}}',
+    delete: 'Delete {{name}}',
+    deleteQuestion_one: 'Delete {{name}} and its {{count}} transaction?',
+    deleteQuestion_other: 'Delete {{name}} and its {{count}} transactions?',
+    deleteEmptyQuestion: 'Delete {{name}}?',
+    /** Under the question, when the account has transfers with other accounts. */
+    deleteTransfers: 'Transfers with other accounts stay there as plain transactions.',
+    deleteYes: 'Delete',
+    deleteNo: 'Keep it',
   },
   quickAdd: {
     label: 'Quick add',
@@ -183,6 +196,9 @@ export const en = {
     dismiss: 'Dismiss',
     deleted: 'Transaction deleted',
     deletedTransfer: 'Transfer deleted',
+    accountArchived: '{{name}} archived',
+    accountUnarchived: '{{name}} is back in your accounts',
+    accountDeleted: '{{name}} deleted',
     imported_one: 'Imported {{count}} transaction',
     imported_other: 'Imported {{count}} transactions',
   },
@@ -328,6 +344,15 @@ export const en = {
     balanceInvalid: "That doesn't look like an amount. Try something like 1250.50.",
     save: 'Add account',
     cancel: 'Cancel',
+    editTitle: 'Edit account',
+    editDescription: 'Amounts in this account are in its currency.',
+    currencyFixed: 'Fixed once the account has transactions.',
+    startBalance: 'Starting balance',
+    startBalanceHint: 'What your bank showed at the start of the starting date.',
+    startDate: 'Starting date',
+    startDateHint: 'Transactions before it are already in the starting balance.',
+    dateInvalid: 'Pick a date.',
+    saveEdit: 'Save changes',
   },
   /** The default categories, named in the language the vault was created in. */
   defaults: {

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from '../model/types.ts';
-import { accountBalance, accountProblems, newAccount, type AccountInput } from './accounts.ts';
+import {
+  accountBalance,
+  accountDeletion,
+  accountProblems,
+  editAccount,
+  newAccount,
+  type AccountInput,
+} from './accounts.ts';
 
 const input: AccountInput = {
   name: '  Swedbank card ',
@@ -66,5 +73,73 @@ describe('accountBalance', () => {
 
   it('is the opening balance with no transactions', () => {
     expect(accountBalance(account, [])).toBe(120_000);
+  });
+});
+
+describe('editAccount', () => {
+  it('changes the fields and keeps the ID and archived flag', () => {
+    const account = { ...newAccount(input), archived: true };
+    const edited = editAccount(account, { ...input, name: ' Card ', openingBalance: 500 });
+    expect(edited).toEqual({ ...account, name: 'Card', openingBalance: 500 });
+  });
+
+  it('refuses invalid input', () => {
+    expect(() => editAccount(newAccount(input), { ...input, name: '' })).toThrow();
+  });
+});
+
+describe('accountDeletion', () => {
+  const account = { ...newAccount(input), id: 'card' };
+  const tx = (id: string, accountId: string, changes: Partial<Transaction> = {}): Transaction => ({
+    id,
+    accountId,
+    date: '2026-12-02',
+    amount: -500,
+    payee: 'Shop',
+    categoryId: 'default:groceries',
+    ...changes,
+  });
+  const transactions = [
+    tx('coffee', 'card'),
+    tx('out', 'card', { payee: '', categoryId: null, transferId: 't1' }),
+    tx('in', 'savings', {
+      amount: 500,
+      payee: '',
+      categoryId: null,
+      transferId: 't1',
+      note: 'Kept',
+    }),
+    tx('other-transfer', 'savings', { payee: '', categoryId: null, transferId: 't2' }),
+    tx('lunch', 'savings'),
+  ];
+
+  it("removes the account's transactions and turns the other sides of its transfers plain", () => {
+    const deletion = accountDeletion(account, transactions);
+    expect(deletion.remove).toEqual(['coffee', 'out']);
+    expect(deletion.save).toEqual([
+      {
+        id: 'in',
+        accountId: 'savings',
+        date: '2026-12-02',
+        amount: 500,
+        payee: 'Swedbank card',
+        categoryId: null,
+        note: 'Kept',
+      },
+    ]);
+  });
+
+  it('keeps everything it changes as it was, for Undo', () => {
+    const deletion = accountDeletion(account, transactions);
+    expect(deletion.before.map((transaction) => transaction.id)).toEqual(['coffee', 'out', 'in']);
+    expect(deletion.before[2]).toBe(transactions[2]);
+  });
+
+  it('changes nothing for an account with no transactions', () => {
+    expect(accountDeletion({ ...account, id: 'empty' }, transactions)).toEqual({
+      remove: [],
+      save: [],
+      before: [],
+    });
   });
 });
