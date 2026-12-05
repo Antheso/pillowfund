@@ -259,7 +259,14 @@ export const en = {
       otherCurrency_other: '{{count}} in other currencies, skipped',
       invalid_one: "{{count}} couldn't be read",
       invalid_other: "{{count}} couldn't be read",
+      needCategory_one: '{{count}} needs a category',
+      needCategory_other: '{{count}} need a category',
       include: 'Include {{payee}}, {{date}}',
+      /** For screen readers, on each row's payee field: "Payee, 29 Nov, −€3.20". */
+      payeeLabel: 'Payee, {{date}}, {{amount}}',
+      categoryLabel: 'Category for {{payee}}',
+      pickCategory: 'Pick a category',
+      hint: "Categories are guessed from what you've filed before. Renamed payees are remembered for next time.",
       reasons: {
         duplicate: 'Already in Pillowfund',
         addedByHand: 'Looks like one you added',

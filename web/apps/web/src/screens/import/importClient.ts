@@ -1,13 +1,15 @@
 import {
   draftImport,
   importFormats,
+  nameDrafts,
   presetFormat,
   readFile,
   readRows,
   type DraftInput,
-  type ImportDraft,
   type ImportPreset,
   type ImportRow,
+  type NameInput,
+  type NamedDraft,
 } from '@pillowfund/core';
 
 export interface ReadRows {
@@ -25,7 +27,7 @@ export type ReadResult =
 export type WorkerRequest =
   | { kind: 'read'; bytes: Uint8Array; presets: ImportPreset[] }
   | { kind: 'reread'; header: string[]; cells: string[][]; preset: ImportPreset }
-  | { kind: 'draft'; input: DraftInput };
+  | { kind: 'draft'; input: DraftInput; names: NameInput };
 
 /**
  * Answers one request. Formats hold functions, which can't cross `postMessage`, so the answer
@@ -48,7 +50,7 @@ export async function handle(request: WorkerRequest): Promise<unknown> {
       return { ...rest, formatId: format.id };
     }
     case 'draft':
-      return draftImport(request.input);
+      return nameDrafts(await draftImport(request.input), request.names);
   }
 }
 
@@ -78,4 +80,5 @@ export const readImport = (bytes: Uint8Array, presets: ImportPreset[]) =>
 export const rereadImport = (header: string[], cells: string[][], preset: ImportPreset) =>
   run<ReadRows>({ kind: 'reread', header, cells, preset });
 
-export const draftImportRows = (input: DraftInput) => run<ImportDraft[]>({ kind: 'draft', input });
+export const draftImportRows = (input: DraftInput, names: NameInput) =>
+  run<NamedDraft[]>({ kind: 'draft', input, names });

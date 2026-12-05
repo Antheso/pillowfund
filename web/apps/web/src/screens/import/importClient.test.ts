@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ImportPreset } from '@pillowfund/core';
+import { defaultCategories, type ImportPreset } from '@pillowfund/core';
 import { draftImportRows, readImport, rereadImport } from './importClient';
 import { bytes, revolutCsv, unknownCsv } from './testFiles';
 
@@ -38,12 +38,19 @@ describe('importClient', () => {
   it('drafts rows', async () => {
     const result = await readImport(bytes(revolutCsv), []);
     if (result.kind !== 'read') throw new Error('not read');
-    const drafts = await draftImportRows({
-      formatId: result.formatId,
-      rows: result.rows,
-      accountCurrency: 'EUR',
-      existing: [],
-    });
+    const drafts = await draftImportRows(
+      {
+        formatId: result.formatId,
+        rows: result.rows,
+        accountCurrency: 'EUR',
+        existing: [],
+      },
+      { rules: [], categories: defaultCategories('en'), history: [] },
+    );
     expect(drafts.map((draft) => draft.include)).toEqual([true, true]);
+    expect(drafts.map((draft) => [draft.payee, draft.categoryId])).toEqual([
+      ['Coffee Corner', 'default:eatingOut'],
+      ['Green Grocer', 'default:groceries'],
+    ]);
   });
 });

@@ -18,6 +18,15 @@ export const revolutUahCsv = `Type,Product,Started Date,Completed Date,Descripti
 CARD_PAYMENT,Current,2026-11-02 08:15:02,2026-11-02 08:15:02,Kavarnia,-120,0,UAH,COMPLETED,880
 `;
 
+/** Bank text that needs cleaning up: a legal form in quotes, a chain with its postcode and city. */
+export const revolutNamesCsv = `Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance
+CARD_PAYMENT,Current,2026-11-02 08:15:02,2026-11-02 08:15:02,"UAB ""KAVOS NAMAI""",-3.2,0,EUR,COMPLETED,96.8
+CARD_PAYMENT,Current,2026-11-03 08:20:00,2026-11-03 08:20:00,"UAB ""KAVOS NAMAI""",-4.5,0,EUR,COMPLETED,92.3
+CARD_PAYMENT,Current,2026-11-03 18:00:00,2026-11-03 18:00:00,RIMI HYPER 01234 VILNIUS,-24.8,0,EUR,COMPLETED,67.5
+CARD_PAYMENT,Current,2026-11-04 12:00:00,2026-11-04 12:00:00,Green Grocer,-12,0,EUR,COMPLETED,55.5
+TOPUP,Current,2026-11-05 09:00:00,2026-11-05 09:00:00,Darbdavys,1250,0,EUR,COMPLETED,1305.5
+`;
+
 /** A bank no format knows: semicolons, comma decimals, day-first dates. */
 export const unknownCsv = `Data;Gavėjas;Suma;Paskirtis
 29.11.2026;Duonos namai;-4,80;Kortelės operacija

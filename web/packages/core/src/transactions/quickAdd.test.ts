@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { defaultCategories, defaultCategoryId } from '../model/defaults.ts';
 import type { Account, Category, Transaction } from '../model/types.ts';
-import { guessCategory, parseQuickAdd, pickAccount } from './quickAdd.ts';
+import {
+  guessCategory,
+  keywordCategory,
+  parseQuickAdd,
+  payeeKey,
+  pickAccount,
+  usableCategories,
+} from './quickAdd.ts';
 
 describe('parseQuickAdd', () => {
   it.each([
@@ -171,5 +178,33 @@ describe('pickAccount', () => {
     expect(
       pickAccount({ accounts: [], transactions: [], mainCurrency: 'EUR', preferredId: null }),
     ).toBeUndefined();
+  });
+});
+
+describe('category guessing helpers', () => {
+  const categories = defaultCategories('en');
+
+  it('keeps active categories of the kind the amount needs', () => {
+    const archived = categories.map((category) =>
+      category.id === defaultCategoryId('groceries') ? { ...category, archived: true } : category,
+    );
+    const spending = usableCategories(archived, -500);
+    expect(spending.has(defaultCategoryId('eatingOut'))).toBe(true);
+    expect(spending.has(defaultCategoryId('groceries'))).toBe(false);
+    expect(spending.has(defaultCategoryId('salary'))).toBe(false);
+    expect([...usableCategories(categories, 500).values()].every((c) => c.kind === 'income')).toBe(
+      true,
+    );
+  });
+
+  it('compares payees by trimmed, lowercased, single-spaced text', () => {
+    expect(payeeKey('  Corner   COFFEE ')).toBe('corner coffee');
+  });
+
+  it('finds a default category from everyday words', () => {
+    expect(keywordCategory('corner coffee', usableCategories(categories, -500))).toBe(
+      defaultCategoryId('eatingOut'),
+    );
+    expect(keywordCategory('corner coffee', usableCategories(categories, 500))).toBeNull();
   });
 });

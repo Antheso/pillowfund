@@ -3,7 +3,7 @@ import type { Locale } from '../i18n/locale.ts';
 import type { Category } from './types.ts';
 
 type GroupKey = keyof (typeof messages)['en']['defaults']['groups'];
-type CategoryKey = keyof (typeof messages)['en']['defaults']['categories'];
+export type CategoryKey = keyof (typeof messages)['en']['defaults']['categories'];
 
 /**
  * The starting categories. IDs are fixed (`default:<key>`), so two devices that each set up

@@ -5,7 +5,7 @@ import {
   parseBankDate,
   type BankDateFormat,
   type Currency,
-  type ImportDraft,
+  type NamedDraft,
   type ImportPreset,
   type ImportRow,
 } from '@pillowfund/core';
@@ -53,7 +53,7 @@ export type WizardState =
       group: string | null;
       /** How the file was mapped, or `null` when its format was recognized. */
       mapping: Mapping | null;
-      drafts: ImportDraft[];
+      drafts: NamedDraft[];
     };
 
 /** Whether closing should ask first: once a file is loaded. */

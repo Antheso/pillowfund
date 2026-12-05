@@ -81,13 +81,8 @@ export interface GuessCategoryInput {
  * never lands in a spending category.
  */
 export function guessCategory(input: GuessCategoryInput): string | null {
-  const kind: Category['kind'] = input.amount > 0 ? 'income' : 'expense';
-  const usable = new Map(
-    input.categories
-      .filter((category) => !category.archived && category.kind === kind)
-      .map((category) => [category.id, category]),
-  );
-  const payee = normalize(input.payee);
+  const usable = usableCategories(input.categories, input.amount);
+  const payee = payeeKey(input.payee);
   if (payee === '' || usable.size === 0) return null;
 
   let latest: Transaction | undefined;
@@ -95,7 +90,7 @@ export function guessCategory(input: GuessCategoryInput): string | null {
     if (
       transaction.categoryId !== null &&
       usable.has(transaction.categoryId) &&
-      normalize(transaction.payee) === payee &&
+      payeeKey(transaction.payee) === payee &&
       (!latest || transaction.date >= latest.date)
     ) {
       latest = transaction;
@@ -105,10 +100,34 @@ export function guessCategory(input: GuessCategoryInput): string | null {
 
   const padded = ` ${payee} `;
   for (const category of usable.values()) {
-    if (padded.includes(` ${normalize(category.name)} `)) return category.id;
+    if (padded.includes(` ${payeeKey(category.name)} `)) return category.id;
   }
 
-  const words = payee.split(' ');
+  return keywordCategory(payee, usable);
+}
+
+/**
+ * Active categories of the kind an amount needs, by ID: income for money in, expense
+ * otherwise. A guess is never archived, and income never lands in a spending category.
+ */
+export function usableCategories(
+  categories: readonly Category[],
+  amount: Cents,
+): Map<string, Category> {
+  const kind: Category['kind'] = amount > 0 ? 'income' : 'expense';
+  return new Map(
+    categories
+      .filter((category) => !category.archived && category.kind === kind)
+      .map((category) => [category.id, category]),
+  );
+}
+
+/** A default category whose everyday words start a word of `payee` (see `categoryKeywords`). */
+export function keywordCategory(
+  payee: string,
+  usable: ReadonlyMap<string, Category>,
+): string | null {
+  const words = payeeKey(payee).split(' ');
   for (const [key, stems] of Object.entries(categoryKeywords)) {
     const id = defaultCategoryId(key as keyof typeof categoryKeywords);
     if (usable.has(id) && words.some((word) => stems.some((stem) => word.startsWith(stem)))) {
@@ -155,6 +174,6 @@ export function pickAccount(input: PickAccountInput): Account | undefined {
 }
 
 /** Lower case, single spaces: "  Rimi   Vilnius " and "rimi vilnius" are the same payee. */
-function normalize(text: string): string {
+export function payeeKey(text: string): string {
   return text.trim().toLowerCase().replace(/\s+/g, ' ');
 }

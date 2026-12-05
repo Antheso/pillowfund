@@ -147,13 +147,17 @@ type ReadRow =
   dictionary of public chains (small to start: Rimi, Maxima, Lidl, IKI, Bolt, Wolt, Telia,
   Silpo, ATB, Nova Poshta…), cleanup heuristics (strip legal forms such as UAB, AB, SIA, VSI, TOV,
   ФОП; fix all-caps to title case), then the raw text.
-- **Category guess,** in order: the rule's category, the category most recently used for the same
-  clean payee in the account history, the dictionary's default, a default for the MCC (a short
-  public list, mapped to the fixed default category IDs), else none ("Pick a category"). Money in
-  only gets income categories.
+- **Category guess,** in order: the rule's or the dictionary's category, the category most
+  recently used for the same clean payee anywhere in the history (across accounts: Rimi is
+  Groceries whichever card paid), a default for the MCC (a short public list, mapped to the fixed
+  default category IDs), quick add's everyday words, else none ("Pick a category"). Only active
+  categories count, and money in only gets income categories.
 - **Rules:** renaming a payee in Review creates or updates a `PayeeRule` (id = hash of the
   normalized text) when the import runs; choosing a category on a renamed row stores it on the
-  rule too.
+  rule too. Renaming one row renames every row with the same normalized text, as the rule will
+  next time; choosing a category fills it in on those rows unless one was picked by hand.
+- **Normalized text is fixed once released:** rule IDs are hashes of it, so changing
+  normalization would orphan saved rules. Tests pin its output.
 
 ## 6.4 Transfers
 

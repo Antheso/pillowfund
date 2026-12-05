@@ -5,6 +5,7 @@ import { renderApp } from '@/test/renderApp';
 import {
   csvFile,
   revolutCsv,
+  revolutNamesCsv,
   revolutPlnCsv,
   revolutTwoPartsCsv,
   revolutUahCsv,
@@ -112,8 +113,8 @@ describe('Import wizard: Upload', () => {
     expect(part).toHaveValue('Current');
     await user.selectOptions(part, 'Savings');
     await user.click(dialog.getByRole('button', { name: 'Continue' }));
-    expect(await dialog.findByText('From EUR Current')).toBeInTheDocument();
-    expect(dialog.queryByText('To EUR Savings')).not.toBeInTheDocument();
+    expect(await dialog.findByDisplayValue('From EUR Current')).toBeInTheDocument();
+    expect(dialog.queryByDisplayValue('To EUR Savings')).not.toBeInTheDocument();
   });
 
   it('explains a file that is not a CSV', async () => {
@@ -270,5 +271,78 @@ describe('Import wizard: leaving', () => {
     void router.navigate('/transactions');
     await user.click(await dialog.findByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/transactions'));
+  });
+});
+
+describe('Import wizard: payees and categories', () => {
+  async function review() {
+    const app = await openWizard();
+    await app.upload(revolutNamesCsv);
+    await app.user.click(app.dialog.getByRole('button', { name: 'Continue' }));
+    await app.dialog.findByText('5 new');
+    return app;
+  }
+
+  it('shows clean names and guessed categories', async () => {
+    const { dialog } = await review();
+    expect(dialog.getAllByDisplayValue('Kavos Namai')).toHaveLength(2);
+    for (const select of dialog.getAllByLabelText('Category for Kavos Namai')) {
+      expect(select).toHaveDisplayValue('Pick a category');
+    }
+    expect(dialog.getByLabelText('Category for Rimi')).toHaveDisplayValue('Groceries');
+    expect(dialog.getByLabelText('Category for Green Grocer')).toHaveDisplayValue('Groceries');
+    expect(dialog.getByText('3 need a category')).toBeInTheDocument();
+  });
+
+  it('offers only income categories for money in', async () => {
+    const { dialog } = await review();
+    const options = within(dialog.getByLabelText('Category for Darbdavys'))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(options).toEqual(['Pick a category', 'Salary', 'Other income']);
+  });
+
+  it('carries a rename and a category to rows with the same bank text, and remembers them', async () => {
+    const { user, dialog, storage } = await review();
+    const [first] = dialog.getAllByDisplayValue('Kavos Namai');
+    await user.clear(first as HTMLElement);
+    await user.type(first as HTMLElement, 'Kavos');
+    expect(dialog.getAllByDisplayValue('Kavos')).toHaveLength(2);
+    const [category] = dialog.getAllByLabelText('Category for Kavos');
+    await user.selectOptions(category as HTMLElement, 'Eating out');
+    for (const select of dialog.getAllByLabelText('Category for Kavos')) {
+      expect(select).toHaveDisplayValue('Eating out');
+    }
+
+    await user.click(dialog.getByRole('button', { name: 'Import 5 transactions' }));
+    await screen.findByText('Imported 5 transactions');
+    const kavos = (await storage.collection('transactions').getAll()).filter(
+      (transaction) => transaction.payee === 'Kavos',
+    );
+    expect(kavos.map((transaction) => transaction.categoryId)).toEqual([
+      'default:eatingOut',
+      'default:eatingOut',
+    ]);
+    expect(await storage.collection('payeeRules').getAll()).toEqual([
+      expect.objectContaining({
+        match: 'uab kavos namai',
+        payee: 'Kavos',
+        categoryId: 'default:eatingOut',
+      }),
+    ]);
+
+    // Undo takes the transactions back; the rule stays for next time.
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => {
+      expect(await storage.collection('transactions').getAll()).toEqual([]);
+    });
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    const again = within(screen.getByRole('dialog', { name: 'Import transactions' }));
+    await user.upload(again.getByLabelText('Choose file'), csvFile(revolutNamesCsv));
+    await user.click(again.getByRole('button', { name: 'Continue' }));
+    expect(await again.findAllByDisplayValue('Kavos')).toHaveLength(2);
+    for (const select of again.getAllByLabelText('Category for Kavos')) {
+      expect(select).toHaveDisplayValue('Eating out');
+    }
   });
 });

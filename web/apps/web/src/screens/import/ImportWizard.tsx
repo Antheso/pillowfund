@@ -1,4 +1,4 @@
-import { pickAccount, type ImportDraft } from '@pillowfund/core';
+import { payeeRulesFrom, pickAccount, type NamedDraft } from '@pillowfund/core';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker } from 'react-router';
@@ -51,6 +51,8 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
   const settings = useSettings();
   const accounts = useCollection('accounts').filter((account) => !account.archived);
   const transactions = useCollection('transactions');
+  const categories = useCollection('categories');
+  const payeeRules = useCollection('payeeRules');
   const writer = useRecordWriter();
   const toast = useToast();
   const formId = useId();
@@ -107,19 +109,25 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
       setState({ step: 'upload', ...next });
       return;
     }
-    const drafts = await draftImportRows({
-      formatId: next.read.formatId,
-      rows,
-      accountCurrency: target.currency,
-      existing: transactions.filter((transaction) => transaction.accountId === target.id),
-    });
+    const drafts = await draftImportRows(
+      {
+        formatId: next.read.formatId,
+        rows,
+        accountCurrency: target.currency,
+        existing: transactions.filter((transaction) => transaction.accountId === target.id),
+      },
+      { rules: payeeRules, categories, history: transactions },
+    );
     setState({ step: 'review', ...next, drafts });
   };
 
-  const save = (drafts: readonly ImportDraft[]) =>
+  const save = (drafts: readonly NamedDraft[]) =>
     work(async () => {
       const records = importRecords(drafts, state.accountId);
       await writer.save('transactions', records);
+      // Renames are remembered even if the import is undone: they're preferences, not data.
+      const rules = await payeeRulesFrom(drafts, payeeRules);
+      if (rules.length > 0) await writer.save('payeeRules', rules);
       onOpenChange(false);
       toast({
         message: t('toast.imported', { count: records.length }),

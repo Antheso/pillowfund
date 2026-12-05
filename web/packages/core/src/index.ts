@@ -14,7 +14,7 @@ export type {
 } from './model/types.ts';
 export { collectionNames, defaultSettings, SETTINGS_ID } from './model/types.ts';
 export { budgetId, newId } from './model/ids.ts';
-export { defaultCategories, defaultCategoryId } from './model/defaults.ts';
+export { defaultCategories, defaultCategoryId, type CategoryKey } from './model/defaults.ts';
 export {
   addMonths,
   isIsoDate,
@@ -52,8 +52,11 @@ export {
 } from './transactions/transactions.ts';
 export {
   guessCategory,
+  keywordCategory,
   parseQuickAdd,
+  payeeKey,
   pickAccount,
+  usableCategories,
   type GuessCategoryInput,
   type PickAccountInput,
   type QuickAddText,
@@ -102,6 +105,22 @@ export {
   type ImportDraft,
 } from './import/drafts.ts';
 export type { BankFormat, ImportRow, ReadRow } from './import/types.ts';
+export { findMerchant, mccCategory, merchants, type Merchant } from './import/merchants.ts';
+export {
+  cleanUpPayee,
+  normalizeBankText,
+  payeeRuleId,
+  resolvePayee,
+  type ResolvedPayee,
+} from './import/payees.ts';
+export {
+  chooseCategory,
+  nameDrafts,
+  payeeRulesFrom,
+  renamePayee,
+  type NameInput,
+  type NamedDraft,
+} from './import/names.ts';
 export {
   cellValue,
   parseBankAmount,

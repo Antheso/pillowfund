@@ -1,19 +1,34 @@
-import { intlLocales, supportedCurrency, type Account, type ImportDraft } from '@pillowfund/core';
+import {
+  chooseCategory,
+  intlLocales,
+  maxPayeeLength,
+  renamePayee,
+  supportedCurrency,
+  type Account,
+  type NamedDraft,
+} from '@pillowfund/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatMoney, useFormatShortDate } from '@/app/format';
 import { useLocale } from '@/app/i18n';
+import { CategoryOptions } from '@/components/CategoryOptions';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { useCollection } from '@/data/queries';
 import type { WizardState } from './wizardState';
 
 const pageSize = 100;
 
-/** Step 3: what's new, what's skipped and why, with a tick per row. */
+/**
+ * Step 3: what's new, what's skipped and why, with a tick, a payee and a category per row.
+ * Renaming a payee or choosing a category carries over to rows with the same bank text.
+ */
 export function ReviewStep(props: {
   formId: string;
   state: Extract<WizardState, { step: 'review' }>;
   account: Account;
-  onChange: (drafts: ImportDraft[]) => void;
+  onChange: (drafts: NamedDraft[]) => void;
   onImport: () => void;
 }) {
   const { t } = useTranslation();
@@ -21,9 +36,10 @@ export function ReviewStep(props: {
   const locale = useLocale();
   const shortDate = useFormatShortDate();
   const [shown, setShown] = useState(pageSize);
+  const categories = useCollection('categories').filter((category) => !category.archived);
   const { drafts, read } = props.state;
 
-  const count = (test: (draft: ImportDraft) => boolean) => drafts.filter(test).length;
+  const count = (test: (draft: NamedDraft) => boolean) => drafts.filter(test).length;
   const summary = (
     [
       ['new', count((draft) => draft.reason === undefined)],
@@ -38,12 +54,13 @@ export function ReviewStep(props: {
         ),
       ],
       ['invalid', read.invalidRows.length],
+      ['needCategory', count((draft) => draft.include && draft.categoryId === null)],
     ] as const
   )
     .filter(([, total]) => total > 0)
     .map(([key, total]) => t(`import.review.${key}`, { count: total }));
 
-  const amountText = (draft: ImportDraft) => {
+  const amountText = (draft: NamedDraft) => {
     const code = draft.row.currency === '' ? props.account.currency : draft.row.currency;
     const currency = supportedCurrency(code);
     if (currency) return money(draft.row.amount, currency, { sign: 'always' });
@@ -55,7 +72,7 @@ export function ReviewStep(props: {
     }).format(draft.row.amount / 100);
   };
 
-  const reasonText = (draft: ImportDraft) => {
+  const reasonText = (draft: NamedDraft) => {
     const currency = draft.row.currency;
     switch (draft.reason) {
       case undefined:
@@ -93,23 +110,51 @@ export function ReviewStep(props: {
         {drafts.slice(0, shown).map((draft, index) => {
           const reason = reasonText(draft);
           const date = shortDate(draft.row.date);
+          const amount = amountText(draft);
+          const payee = draft.payee.trim() || draft.resolvedPayee;
+          const kind = draft.row.amount > 0 ? 'income' : 'expense';
           return (
-            <li key={draft.importHash} className="flex items-center gap-3 px-3 py-2.5">
+            <li
+              key={draft.importHash}
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 px-3 py-3"
+            >
               <input
                 type="checkbox"
-                className="size-5 shrink-0 accent-primary"
+                className="mt-3 size-5 accent-primary"
                 checked={draft.include}
                 disabled={draft.reason === 'unsupportedCurrency'}
                 onChange={() => toggle(index)}
-                aria-label={t('import.review.include', { payee: draft.row.text, date })}
+                aria-label={t('import.review.include', { payee, date })}
               />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body font-semibold">{draft.row.text}</p>
-                <p className="text-small text-muted-foreground">
-                  {reason ? `${date} · ${reason}` : date}
-                </p>
+              <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+                <Input
+                  value={draft.payee}
+                  maxLength={maxPayeeLength}
+                  autoComplete="off"
+                  className="sm:flex-1"
+                  aria-label={t('import.review.payeeLabel', { date, amount })}
+                  onChange={(event) =>
+                    props.onChange(renamePayee(drafts, index, event.target.value))
+                  }
+                />
+                <NativeSelect
+                  value={draft.categoryId ?? ''}
+                  className="sm:w-52"
+                  aria-label={t('import.review.categoryLabel', { payee })}
+                  onChange={(event) =>
+                    props.onChange(chooseCategory(drafts, index, event.target.value || null))
+                  }
+                >
+                  <CategoryOptions
+                    categories={categories.filter((category) => category.kind === kind)}
+                    noneLabel={t('import.review.pickCategory')}
+                  />
+                </NativeSelect>
               </div>
-              <span className="text-body whitespace-nowrap tabular-nums">{amountText(draft)}</span>
+              <span className="mt-2.5 text-body whitespace-nowrap tabular-nums">{amount}</span>
+              <p className="col-start-2 text-small text-muted-foreground">
+                {reason ? `${date} · ${reason}` : date}
+              </p>
             </li>
           );
         })}
@@ -125,6 +170,8 @@ export function ReviewStep(props: {
           {t('import.review.more', { count: drafts.length - shown })}
         </Button>
       )}
+
+      <p className="text-small text-muted-foreground">{t('import.review.hint')}</p>
     </form>
   );
 }
