@@ -81,6 +81,16 @@ export function previousDay(date: IsoDate): IsoDate {
   return `${previousMonth}-${String(daysInMonth(year, month)).padStart(2, '0')}`;
 }
 
+/** `'2026-12-31'` → `'2027-01-01'`; crosses months and years. */
+export function nextDay(date: IsoDate): IsoDate {
+  const { year, month } = parseYearMonth(monthOf(date));
+  const day = Number(date.slice(8, 10));
+  if (day < daysInMonth(year, month)) {
+    return `${date.slice(0, 8)}${String(day + 1).padStart(2, '0')}`;
+  }
+  return `${addMonths(monthOf(date), 1)}-01`;
+}
+
 function daysInMonth(year: number, month: number): number {
   if (month === 2) return isLeapYear(year) ? 29 : 28;
   return [4, 6, 9, 11].includes(month) ? 30 : 31;

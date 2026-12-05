@@ -85,6 +85,7 @@ Work in small, reviewable steps; get each one running and tested before the next
 5. **Local data**: Dexie storage implementation, accounts, categories (fixed-ID defaults), transactions, quick add, Transactions screen with grouping and summary bar.
 6. **CSV import**: upload, map columns, review; bundled bank presets; payee cleanup and `PayeeRule`.
 7. **Budgets, Categories, Accounts, Insights, Settings.**
+   Then **review the codebase** before step 8, while changes are still cheap (no encryption, nothing synced): data model and deterministic IDs, performance with ~20,000 transactions, oversized components and repeated patterns, accessibility, i18n completeness, bundle size, and Playwright for the critical flows so far.
 8. **Local encryption**: key derivation, vault key, encrypted IndexedDB, unlock screen, "keep this device unlocked".
 9. **API and infra**: signup, prelogin, login, sessions, email verification (SES), deploy to dev.
 10. **Sync**: push and pull with optimistic locking, per-field merge, tombstones; Recovery Kit flow.

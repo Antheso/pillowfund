@@ -103,7 +103,7 @@ describe('transferRecords', () => {
 
   it('edits a transfer in place, keeping IDs, the link and import hashes', () => {
     const [from, to] = transferRecords(input(), accounts).save as [Transaction, Transaction];
-    const imported = { ...to, importHash: 'h1' };
+    const imported = { ...to, importHash: 'h1', importId: 'i1' };
     const { save, remove } = transferRecords(
       input({ toAccountId: 'mono', amount: 7000, received: 320000 }),
       accounts,
@@ -158,7 +158,7 @@ describe('transferSides and leaveTransfer', () => {
   });
 
   it('turns a transfer back into a plain transaction and removes the other side', () => {
-    const { save, remove } = leaveTransfer(to, [from, to], {
+    const { save, remove } = leaveTransfer({ ...to, importId: 'i1' }, [from, to], {
       accountId: 'rev',
       date: '2026-12-03',
       amount: 5000,
@@ -174,6 +174,7 @@ describe('transferSides and leaveTransfer', () => {
         amount: 5000,
         payee: 'Refund',
         categoryId: null,
+        importId: 'i1',
       },
     ]);
   });

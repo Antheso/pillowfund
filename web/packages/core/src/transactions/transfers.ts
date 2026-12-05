@@ -77,6 +77,7 @@ export function transferRecords(
     transferId,
     ...(note !== '' && { note }),
     ...(old?.importHash !== undefined && { importHash: old.importHash }),
+    ...(old?.importId !== undefined && { importId: old.importId }),
   });
 
   const save = [
@@ -116,6 +117,7 @@ export function leaveTransfer(
     payee: side.payee,
     categoryId: side.categoryId,
     ...(side.importHash !== undefined && { importHash: side.importHash }),
+    ...(side.importId !== undefined && { importId: side.importId }),
   };
   return {
     save: [editTransaction(unlinked, input)],

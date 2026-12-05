@@ -5,6 +5,7 @@ import {
   isYearMonth,
   monthOf,
   monthProgress,
+  nextDay,
   partOfDay,
   previousDay,
   toIsoDate,
@@ -110,5 +111,17 @@ describe('previousDay', () => {
     ['2024-03-01', '2024-02-29'],
   ])('%s → %s', (date, expected) => {
     expect(previousDay(date)).toBe(expected);
+  });
+});
+
+describe('nextDay', () => {
+  it.each([
+    ['2026-12-03', '2026-12-04'],
+    ['2026-11-30', '2026-12-01'],
+    ['2026-12-31', '2027-01-01'],
+    ['2028-02-28', '2028-02-29'],
+    ['2026-02-28', '2026-03-01'],
+  ])('%s → %s', (date, expected) => {
+    expect(nextDay(date)).toBe(expected);
   });
 });

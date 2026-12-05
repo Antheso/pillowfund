@@ -84,6 +84,7 @@ export function describeStorageContract(name: string, create: () => Storage | Pr
       const preset: ImportPreset = {
         id: 'p1',
         name: 'Swedbank CSV',
+        header: ['Data', 'Gavėjas', 'Suma'],
         columns: { date: 0, amount: 3, payee: 1 },
         dateFormat: 'DD.MM.YYYY',
         decimalSeparator: ',',
@@ -106,6 +107,7 @@ export function describeStorageContract(name: string, create: () => Storage | Pr
       await presets.put({
         id: 'p1',
         name: 'Swedbank CSV',
+        header: ['Data', 'Gavėjas', 'Suma'],
         columns: { date: 0, amount: 3, payee: 1 },
         dateFormat: 'DD.MM.YYYY',
         decimalSeparator: ',',

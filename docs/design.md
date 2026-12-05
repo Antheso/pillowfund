@@ -165,6 +165,7 @@ interface Transaction {
   note?: string;
   transferId?: string;           // links the two sides of a transfer
   importHash?: string;           // CSV duplicate detection
+  importId?: string;             // shared by one import's transactions, for Undo
 }
 
 interface Budget {
@@ -175,8 +176,9 @@ interface Budget {
 }
 
 interface ImportPreset {
-  id: string;
+  id: string;                    // deterministic: hash of the normalized header
   name: string;                  // "Swedbank CSV"
+  header: string[];              // the file's header row, to recognize it next time
   columns: { date: number; amount: number; payee: number; note?: number };
   dateFormat: string;            // 'YYYY-MM-DD' | 'DD.MM.YYYY'
   decimalSeparator: '.' | ',';
@@ -210,7 +212,7 @@ interface Settings {
 
 **Bank formats and payee names**
 
-- **Bank formats are global and curated:** presets for the main Baltic and Ukrainian banks (Swedbank, SEB, Luminor, Revolut, Monobank, PrivatBank) ship with the app and are recognized by the CSV's header row. A user's own preset overrides the bundled one. The UI never lists the banks by name ("Most bank exports are recognized automatically"). Later, an opt-in "Share this format" sends only header names and settings for review; never automatic, since some bank exports carry personal details in their top lines.
+- **Bank formats are global and curated:** formats for the main Baltic and Ukrainian banks (Swedbank, SEB, Luminor, Revolut, Monobank, PrivatBank) ship with the app as code (a header signature and a row reader each, since banks differ in fee columns, sign columns, row types and dates) and are recognized by the CSV's header row. A user's own preset, a stored `ImportPreset`, is recognized by its saved header and overrides the bundled format. The UI never lists the banks by name ("Most bank exports are recognized automatically"). Later, an opt-in "Share this format" sends only header names and settings for review; never automatic, since some bank exports carry personal details in their top lines.
 - **Payee names resolve on the device, in order:** the user's own `PayeeRule`, then a bundled merchant dictionary of public chains (Rimi, Maxima, Bolt, Telia…) with clean names and default categories, then cleanup heuristics (strip UAB, AB, SIA; fix capitals), then the raw bank text.
 - **Nothing is learned from users' data on the server.** It only holds ciphertext, and where people shop is exactly what Pillowfund promises to keep private.
 
@@ -430,7 +432,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | Insights | Spending by category, 6-month trend; a friendly empty state until there's about a month of data | Transactions, filtered |
 | Settings | Name, email and password, sync and plan, Recovery Kit, main currency, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
 
-**Overlays:** Quick add (`⌘K` on Mac, `Ctrl+K` on Windows and Linux, anywhere: it focuses the field on Home and opens a dialog elsewhere; `12.50 coffee` fills amount, payee and a guessed category), the transaction editor (a side drawer with every field, transfers, delete), and the Import CSV wizard (upload, map columns, preview with duplicates flagged, confirm).
+**Overlays:** Quick add (`⌘K` on Mac, `Ctrl+K` on Windows and Linux, anywhere: it focuses the field on Home and opens a dialog elsewhere; `12.50 coffee` fills amount, payee and a guessed category), the transaction editor (a side drawer with every field, transfers, delete), and the Import CSV wizard (upload, map columns, preview with duplicates flagged, confirm). Quick add, deletes and imports confirm with a toast that offers Undo.
 
 **Enable sync:** verify email, save the Recovery Kit (with the confirm step), Paddle checkout, then the first sync runs.
 

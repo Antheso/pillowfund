@@ -49,6 +49,8 @@ export interface Transaction {
   transferId?: string;
   /** CSV duplicate detection. */
   importHash?: string;
+  /** Shared by every transaction from one import, so the import can be undone. */
+  importId?: string;
 }
 
 export interface Budget {
@@ -61,14 +63,17 @@ export interface Budget {
 }
 
 export interface ImportPreset {
+  /** Deterministic: a hash of the normalized header row (`presetId`), so devices merge it. */
   id: string;
   /** "Swedbank CSV" */
   name: string;
+  /** The file's header row as written; recognizes the format next time. */
+  header: string[];
   /** Zero-based column indexes in the bank's CSV. */
   columns: { date: number; amount: number; payee: number; note?: number };
   dateFormat: 'YYYY-MM-DD' | 'DD.MM.YYYY';
   decimalSeparator: '.' | ',';
-  /** The file's currency, when known (bundled bank presets always know it). */
+  /** The file's currency, when known. */
   currency?: Currency;
 }
 

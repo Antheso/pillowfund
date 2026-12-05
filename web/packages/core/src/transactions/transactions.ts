@@ -50,18 +50,19 @@ export function newTransaction(input: TransactionInput): Transaction {
 
 /**
  * The transaction with the edited fields applied (check `transactionProblems` first). Keeps
- * its ID, and what the editor doesn't show: the import hash and a transfer link.
+ * its ID, and what the editor doesn't show: the import hash and import, and a transfer link.
  */
 export function editTransaction(original: Transaction, input: TransactionInput): Transaction {
   const problems = transactionProblems(input);
   if (Object.keys(problems).length > 0) {
     throw new Error(`Invalid transaction: ${JSON.stringify(problems)}`);
   }
-  const { id, importHash, transferId } = original;
+  const { id, importHash, importId, transferId } = original;
   return {
     id,
     ...fieldsFrom(input),
     ...(importHash !== undefined && { importHash }),
+    ...(importId !== undefined && { importId }),
     ...(transferId !== undefined && { transferId }),
   };
 }

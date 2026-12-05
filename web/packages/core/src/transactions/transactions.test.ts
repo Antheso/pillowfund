@@ -69,10 +69,11 @@ describe('notes', () => {
 });
 
 describe('editTransaction', () => {
-  it('applies the edits, keeping the ID, import hash and transfer link', () => {
+  it('applies the edits, keeping the ID, import hash, import and transfer link', () => {
     const original = {
       ...newTransaction({ ...valid, note: 'old' }),
       importHash: 'h1',
+      importId: 'i1',
       transferId: 'x1',
     };
     const edited = editTransaction(original, {
@@ -89,6 +90,7 @@ describe('editTransaction', () => {
       payee: 'Refund',
       categoryId: null,
       importHash: 'h1',
+      importId: 'i1',
       transferId: 'x1',
     });
   });
