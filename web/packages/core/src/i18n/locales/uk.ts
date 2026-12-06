@@ -35,6 +35,7 @@ export const uk = {
     previousMonth: 'Попередній місяць',
     nextMonth: 'Наступний місяць',
     leftToSpend: 'Можна витратити цього місяця',
+    spentThisMonth: 'Витрачено цього місяця',
     spentOfBudgeted: 'Витрачено {{spent}} із {{budgeted}}',
     monthProgress: '{{elapsed}} позаду, ще {{remaining}}',
     days_one: '{{count}} день',

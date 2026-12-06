@@ -16,12 +16,17 @@ export function LeftToSpendCard(props: {
   const { summary, currency, today } = props;
   const whole = { wholeUnits: true } as const;
 
-  const details: string[] = [
-    t('home.spentOfBudgeted', {
-      spent: money(summary.spent, currency, whole),
-      budgeted: money(summary.budgeted, currency, whole),
-    }),
-  ];
+  // Without budgets there's nothing to be left or over: the card shows what was spent.
+  const budgeted = summary.budgeted > 0;
+  const over = summary.leftToSpend < 0;
+  const details: string[] = budgeted
+    ? [
+        t('home.spentOfBudgeted', {
+          spent: money(summary.spent, currency, whole),
+          budgeted: money(summary.budgeted, currency, whole),
+        }),
+      ]
+    : [];
   if (today) {
     const progress = monthProgress(today);
     details.push(
@@ -34,12 +39,28 @@ export function LeftToSpendCard(props: {
 
   return (
     <Card className={props.className}>
-      <h2 className="text-label font-normal text-muted-foreground">{t('home.leftToSpend')}</h2>
-      <p className="mt-1.5 mb-3.5 text-hero font-bold tabular-nums">
-        {money(summary.leftToSpend, currency, whole)}
-      </p>
-      <ProgressBar spent={summary.spent} limit={summary.budgeted} className="h-2.5" />
-      <p className="mt-2.5 text-label text-muted-foreground tabular-nums">{details.join(' · ')}</p>
+      <h2 className="text-label font-normal text-muted-foreground">
+        {budgeted ? t('home.leftToSpend') : t('home.spentThisMonth')}
+      </h2>
+      {!budgeted ? (
+        <p className="mt-1.5 mb-3.5 text-hero font-bold tabular-nums">
+          {money(summary.spent, currency, whole)}
+        </p>
+      ) : over ? (
+        <p className="mt-1.5 mb-3.5 text-stat font-bold text-over-foreground tabular-nums">
+          {t('budget.over', { amount: money(-summary.leftToSpend, currency, whole) })}
+        </p>
+      ) : (
+        <p className="mt-1.5 mb-3.5 text-hero font-bold tabular-nums">
+          {money(summary.leftToSpend, currency, whole)}
+        </p>
+      )}
+      {budgeted && <ProgressBar spent={summary.spent} limit={summary.budgeted} className="h-2.5" />}
+      {details.length > 0 && (
+        <p className="mt-2.5 text-label text-muted-foreground tabular-nums">
+          {details.join(' · ')}
+        </p>
+      )}
     </Card>
   );
 }
