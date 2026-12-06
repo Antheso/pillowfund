@@ -322,6 +322,31 @@ describe('editorChanges', () => {
       { id: 'out', date: '2026-12-02' },
       { id: 'in', date: '2026-12-02' },
     ]);
+    expect(sidesAfter(into, transferInput({ date: '2026-11-30' }))).toMatchObject([
+      { id: 'out', date: '2026-11-30' },
+      { id: 'in', date: '2026-11-30' },
+    ]);
+  });
+
+  it('removes nothing when a transfer is edited', () => {
+    const changes = editorChanges(into, context, { kind: 'transfer', input: transferInput() });
+    expect(changes.remove?.transactions).toEqual([]);
+  });
+
+  it('gives a side moved to another account the date in the form', () => {
+    const swapped = transferInput({ fromAccountId: 'sav', toAccountId: 'cur' });
+    expect(sidesAfter(into, swapped)).toMatchObject([
+      { id: 'out', accountId: 'sav', date: '2026-12-01' },
+      { id: 'in', accountId: 'cur', date: '2026-12-01' },
+    ]);
+  });
+
+  it("keeps the other side's note when the opened side has none and the note is left blank", () => {
+    const noted = [out, { ...into, note: 'from current' }];
+    const notes = sidesAfter(out, transferInput({ date: '2026-11-30' }), noted)?.map(
+      (side) => side.note,
+    );
+    expect(notes).toEqual([undefined, 'from current']);
   });
 
   it('gives both sides a note the editor changed, and keeps their own notes otherwise', () => {

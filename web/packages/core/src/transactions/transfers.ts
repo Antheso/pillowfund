@@ -140,10 +140,19 @@ export function unlinkedSide(side: Transaction, payee: string): Transaction {
 }
 
 function needsReceived(input: TransferInput, accounts: readonly Account[]): boolean {
+  return differentCurrencies(input.fromAccountId, input.toAccountId, accounts);
+}
+
+/** Whether both accounts are known and hold different currencies. */
+export function differentCurrencies(
+  accountId: string,
+  otherId: string,
+  accounts: readonly Account[],
+): boolean {
   const currencyOf = (id: string) => accounts.find((account) => account.id === id)?.currency;
-  const from = currencyOf(input.fromAccountId);
-  const to = currencyOf(input.toAccountId);
-  return from !== undefined && to !== undefined && from !== to;
+  const currency = currencyOf(accountId);
+  const other = currencyOf(otherId);
+  return currency !== undefined && other !== undefined && currency !== other;
 }
 
 function positiveCentsProblem(value: Cents | null): 'required' | 'invalid' | undefined {
