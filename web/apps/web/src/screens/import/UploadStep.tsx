@@ -1,4 +1,4 @@
-import { groupsOf, type Account, type Currency } from '@pillowfund/core';
+import { groupsOf, maxFileBytes, type Account, type Currency } from '@pillowfund/core';
 import { FileUp } from 'lucide-react';
 import { useId, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,12 +46,18 @@ export function UploadStep(props: {
       ? currencyProblem(rowsOf(state.read, state.group), account.currency)
       : null;
 
-  const read = (file: File) =>
-    props.work(async () => {
+  const read = (file: File) => {
+    const base = { step: 'upload', accountId: state.accountId } as const;
+    // Checked before reading: dropped files skip the file type filter, and a huge one could
+    // crash the tab while it's read into memory.
+    if (file.size > maxFileBytes) {
+      onChange({ ...base, file: null, problem: 'tooLarge' });
+      return;
+    }
+    return props.work(async () => {
       setReading(file.name);
       try {
         const result = await readImport(new Uint8Array(await file.arrayBuffer()), presets);
-        const base = { step: 'upload', accountId: state.accountId } as const;
         if (result.kind === 'problem') {
           onChange({ ...base, file: null, problem: result.problem });
           return;
@@ -73,6 +79,7 @@ export function UploadStep(props: {
         setReading(null);
       }
     });
+  };
 
   const submit = () => {
     if (state.file === null || account === undefined) return;
@@ -129,6 +136,13 @@ export function UploadStep(props: {
               else onChange({ ...state, accountId: event.target.value });
             }}
           >
+            {/* Without a chosen account, "New account…" would look selected and choosing it
+                would fire no change. */}
+            {account === undefined && (
+              <NativeSelectOption value="" disabled>
+                {t('import.chooseAccount')}
+              </NativeSelectOption>
+            )}
             {props.accounts.map((option) => (
               <NativeSelectOption key={option.id} value={option.id}>
                 {option.name}

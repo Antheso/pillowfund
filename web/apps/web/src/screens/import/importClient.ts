@@ -64,6 +64,22 @@ export async function handle(request: WorkerRequest): Promise<unknown> {
   }
 }
 
+/** What the worker posts back: the answer, or that the request failed. */
+export type WorkerReply = { ok: true; answer: unknown } | { ok: false };
+
+/**
+ * Answers a request inside the worker. A failure becomes a reply too: a rejection inside a
+ * worker never reaches the page, which would wait for an answer forever. The error itself
+ * isn't sent, since it could carry file contents.
+ */
+export async function respond(request: WorkerRequest): Promise<WorkerReply> {
+  try {
+    return { ok: true, answer: await handle(request) };
+  } catch {
+    return { ok: false };
+  }
+}
+
 /**
  * A fresh worker per request, ended when it answers: an import makes only a few, so there's no
  * queue to manage. Where there are no workers (tests), the request runs here.
@@ -72,14 +88,17 @@ function run<T>(request: WorkerRequest): Promise<T> {
   if (typeof Worker === 'undefined') return handle(request) as Promise<T>;
   return new Promise<T>((resolve, reject) => {
     const worker = new Worker(new URL('./import.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (event: MessageEvent<T>) => {
-      worker.terminate();
-      resolve(event.data);
-    };
-    worker.onerror = () => {
+    const fail = () => {
       worker.terminate();
       reject(new Error('The import worker failed'));
     };
+    worker.onmessage = (event: MessageEvent<WorkerReply>) => {
+      if (!event.data.ok) return fail();
+      worker.terminate();
+      resolve(event.data.answer as T);
+    };
+    worker.onerror = fail;
+    worker.onmessageerror = fail;
     worker.postMessage(request);
   });
 }

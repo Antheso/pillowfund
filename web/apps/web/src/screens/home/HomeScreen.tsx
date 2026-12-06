@@ -75,7 +75,8 @@ export function HomeScreen() {
 
   // Quick add needs an account to put things in; until there is one, FirstSteps invites
   // adding it.
-  const quickAdd = accounts.some((account) => !account.archived) && <InlineQuickAdd />;
+  const hasAccount = accounts.some((account) => !account.archived);
+  const quickAdd = hasAccount && <InlineQuickAdd />;
 
   if (firstTime) {
     return (
@@ -84,7 +85,7 @@ export function HomeScreen() {
         <div className="flex flex-col gap-6">
           {header}
           {quickAdd}
-          <FirstSteps hasAccount={accounts.length > 0} />
+          <FirstSteps hasAccount={hasAccount} />
         </div>
       </>
     );

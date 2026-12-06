@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultCategories, type ImportPreset } from '@pillowfund/core';
-import { draftImportRows, readImport, rereadImport } from './importClient';
+import { draftImportRows, readImport, rereadImport, respond } from './importClient';
 import { bytes, revolutCsv, unknownCsv } from './testFiles';
 
 const preset: ImportPreset = {
@@ -85,5 +85,43 @@ describe('importClient', () => {
       accountId: 'savings',
       link: true,
     });
+  });
+});
+
+/** A stand-in for the browser's Worker that answers through the worker's own handler. */
+class FakeWorker {
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onmessageerror: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  postMessage(request: Parameters<typeof respond>[0]) {
+    void respond(request).then((reply) => this.onmessage?.({ data: reply }));
+  }
+  terminate() {}
+}
+
+describe('importClient in a worker', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('answers through the worker', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    expect(await readImport(new Uint8Array(), [])).toEqual({ kind: 'problem', problem: 'empty' });
+  });
+
+  it('fails the request when the worker hits an error, instead of waiting forever', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const broken = { ...preset, header: undefined } as unknown as ImportPreset;
+    await expect(readImport(bytes(unknownCsv), [broken])).rejects.toThrow();
+  });
+
+  it('fails the request when the answer cannot be read', async () => {
+    vi.stubGlobal(
+      'Worker',
+      class extends FakeWorker {
+        override postMessage() {
+          queueMicrotask(() => this.onmessageerror?.());
+        }
+      },
+    );
+    await expect(readImport(new Uint8Array(), [])).rejects.toThrow();
   });
 });

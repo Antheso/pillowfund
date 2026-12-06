@@ -1,4 +1,4 @@
-import type { Account, Storage, Transaction } from '@pillowfund/core';
+import { maxFileBytes, type Account, type Storage, type Transaction } from '@pillowfund/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
@@ -51,6 +51,19 @@ describe('Import wizard: Upload', () => {
     const steps = within(dialog.getByRole('list', { name: 'Import steps' }));
     expect(steps.getByText(/Review/)).toHaveAttribute('aria-current', 'step');
     expect(steps.getByText(/Map columns/)).toHaveTextContent('not needed');
+  });
+
+  it('refuses a file over the size limit without reading it', async () => {
+    const { user, dialog } = await openWizard();
+    const huge = csvFile(revolutCsv, 'year.csv');
+    Object.defineProperty(huge, 'size', { value: maxFileBytes + 1 });
+    huge.arrayBuffer = () => Promise.reject(new Error('read a file over the limit'));
+    await user.upload(dialog.getByLabelText('Choose file'), huge);
+    expect(
+      await dialog.findByText(
+        'This file is too big to import at once. Try exporting a shorter period.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('closes at once with no file, and asks first once there is one', async () => {

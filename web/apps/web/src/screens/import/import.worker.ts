@@ -1,4 +1,4 @@
-import { handle, type WorkerRequest } from './importClient';
+import { respond, type WorkerRequest } from './importClient';
 
 const scope = self as unknown as {
   onmessage: (event: MessageEvent<WorkerRequest>) => void;
@@ -6,5 +6,5 @@ const scope = self as unknown as {
 };
 
 scope.onmessage = (event) => {
-  void handle(event.data).then((answer) => scope.postMessage(answer));
+  void respond(event.data).then((reply) => scope.postMessage(reply));
 };
