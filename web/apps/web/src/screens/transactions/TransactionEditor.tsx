@@ -36,8 +36,8 @@ import {
   useCollection,
   useDeleteRecords,
   useRecordWriter,
-  useSaveRecords,
   useSettings,
+  useWriteChanges,
 } from '@/data/queries';
 import { cn } from '@/lib/utils';
 
@@ -85,7 +85,7 @@ function EditorForm({
   const allAccounts = useCollection('accounts');
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
-  const save = useSaveRecords('transactions');
+  const saveChanges = useWriteChanges();
   const remove = useDeleteRecords('transactions');
   const id = useId();
   const formId = `${id}-form`;
@@ -159,12 +159,10 @@ function EditorForm({
   const payees = pastPayees(transactions);
 
   const apply = (changes: TransferChanges) => {
-    save.mutate(changes.save, {
-      onSuccess: () => {
-        if (changes.remove.length > 0) remove.mutate(changes.remove, { onSuccess: onDone });
-        else onDone();
-      },
-    });
+    saveChanges.mutate(
+      { save: { transactions: changes.save }, remove: { transactions: changes.remove } },
+      { onSuccess: onDone },
+    );
   };
 
   const showErrors = (found: Errors, order: readonly (keyof Errors)[]) => {
@@ -328,7 +326,7 @@ function EditorForm({
       </div>
     ) : (
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" form={formId} disabled={save.isPending || remove.isPending}>
+        <Button type="submit" form={formId} disabled={saveChanges.isPending || remove.isPending}>
           {original ? t('editor.save') : t('editor.add')}
         </Button>
         <Button type="button" variant="outline" onClick={onDone}>

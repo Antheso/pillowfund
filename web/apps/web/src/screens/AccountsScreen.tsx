@@ -56,17 +56,15 @@ export function AccountsScreen() {
     const { account, deletion } = deleting;
     if (!account || !deletion) return;
     setDeleting((current) => ({ ...current, open: false }));
-    await writer.remove('transactions', deletion.remove);
-    if (deletion.save.length > 0) await writer.save('transactions', deletion.save);
-    await writer.remove('accounts', [account.id]);
+    await writer.write({
+      save: { transactions: deletion.save },
+      remove: { transactions: deletion.remove, accounts: [account.id] },
+    });
     toast({
       message: t('toast.accountDeleted', { name: account.name }),
       action: {
         label: t('toast.undo'),
-        run: async () => {
-          await writer.save('accounts', [account]);
-          if (deletion.before.length > 0) await writer.save('transactions', deletion.before);
-        },
+        run: () => writer.write({ save: { accounts: [account], transactions: deletion.before } }),
       },
     });
   };

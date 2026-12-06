@@ -125,20 +125,20 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
   const save = (drafts: readonly NamedDraft[]) =>
     work(async () => {
       const changes = importChanges(drafts, state.accountId, transactions);
-      await writer.save('transactions', changes.save);
-      // Renames are remembered even if the import is undone: they're preferences, not data.
       const rules = await payeeRulesFrom(drafts, payeeRules);
-      if (rules.length > 0) await writer.save('payeeRules', rules);
+      await writer.write({ save: { transactions: changes.save, payeeRules: rules } });
       onOpenChange(false);
       toast({
         message: t('toast.imported', { count: changes.added.length }),
         action: {
           label: t('toast.undo'),
-          run: async () => {
-            await writer.remove('transactions', changes.added);
-            // The other sides of linked transfers, as they were before the import.
-            if (changes.before.length > 0) await writer.save('transactions', changes.before);
-          },
+          // Renames stay remembered: they're preferences, not data. The other sides of linked
+          // transfers go back to how they were before the import.
+          run: () =>
+            writer.write({
+              save: { transactions: changes.before },
+              remove: { transactions: changes.added },
+            }),
         },
       });
     });
