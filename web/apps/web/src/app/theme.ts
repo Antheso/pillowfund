@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { readPreference, savePreference } from './devicePreferences';
 
 /** "system" follows the device; light and dark pin a theme (see packages/theme/README.md). */
 export const themePreferences = ['system', 'light', 'dark'] as const;
@@ -9,19 +10,15 @@ const storageKey = 'pillowfund.theme';
 const listeners = new Set<() => void>();
 
 export function getThemePreference(): ThemePreference {
-  const saved = localStorage.getItem(storageKey);
+  const saved = readPreference(storageKey);
   return saved === 'light' || saved === 'dark' ? saved : 'system';
 }
 
 export function setThemePreference(preference: ThemePreference): void {
   const root = document.documentElement;
-  if (preference === 'system') {
-    localStorage.removeItem(storageKey);
-    delete root.dataset.theme;
-  } else {
-    localStorage.setItem(storageKey, preference);
-    root.dataset.theme = preference;
-  }
+  savePreference(storageKey, preference === 'system' ? null : preference);
+  if (preference === 'system') delete root.dataset.theme;
+  else root.dataset.theme = preference;
   for (const listener of listeners) listener();
 }
 

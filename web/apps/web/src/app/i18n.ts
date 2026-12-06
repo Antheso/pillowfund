@@ -1,5 +1,6 @@
 import { createI18n, detectLocale, locales, type Locale } from '@pillowfund/core';
 import { useTranslation } from 'react-i18next';
+import { readPreference, savePreference } from './devicePreferences';
 
 // The chosen language is a device preference, not budget data: it's needed before unlock
 // (the unlock screen must speak the user's language), so it lives in plain localStorage.
@@ -10,7 +11,7 @@ function isLocale(value: string | null): value is Locale {
 }
 
 function initialLocale(): Locale {
-  const saved = localStorage.getItem(storageKey);
+  const saved = readPreference(storageKey);
   return isLocale(saved) ? saved : detectLocale(navigator.languages);
 }
 
@@ -19,7 +20,7 @@ export const i18n = createI18n(initialLocale());
 document.documentElement.lang = i18n.language;
 
 export function setLocale(locale: Locale): void {
-  localStorage.setItem(storageKey, locale);
+  savePreference(storageKey, locale);
   document.documentElement.lang = locale;
   void i18n.changeLanguage(locale);
 }
