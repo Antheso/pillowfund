@@ -61,14 +61,22 @@ describe('accountBalance', () => {
     categoryId: null,
   });
 
-  it('adds transactions from the opening date on, for this account only', () => {
+  it('adds transactions after the opening date, for this account only', () => {
     const transactions = [
       tx('acc', '2026-11-30', -9_999), // before opening: already in the opening balance
-      tx('acc', '2026-12-01', -2_480),
+      tx('acc', '2026-12-01', -2_480), // on the opening date: already in it too
+      tx('acc', '2026-12-02', -1_500),
       tx('acc', '2026-12-03', 240_000),
       tx('other', '2026-12-03', -320),
     ];
-    expect(accountBalance(account, transactions)).toBe(120_000 - 2_480 + 240_000);
+    expect(accountBalance(account, transactions)).toBe(120_000 - 1_500 + 240_000);
+  });
+
+  it("matches the bank after adding an account and importing today's rows", () => {
+    // The bank shows €100 at 18:00, after a €3.20 coffee that morning.
+    const card = { ...newAccount({ ...input, openingBalance: 10_000, openingDate: '2026-12-06' }) };
+    const imported = [tx(card.id, '2026-12-05', -4_000), tx(card.id, '2026-12-06', -320)];
+    expect(accountBalance(card, imported)).toBe(10_000);
   });
 
   it('is the opening balance with no transactions', () => {

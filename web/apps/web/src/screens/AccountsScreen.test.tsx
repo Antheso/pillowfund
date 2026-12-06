@@ -11,8 +11,11 @@ describe('Accounts', () => {
     await user.click(screen.getByRole('button', { name: 'Add account' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Add account' }));
     expect(dialog.getByLabelText('Currency')).toHaveValue('EUR');
+    expect(dialog.getByLabelText('Balance right now')).toHaveAccessibleDescription(
+      "What your bank shows now, after today's spending. Only transactions from tomorrow on change it. You can change this later.",
+    );
     await user.type(dialog.getByLabelText('Name'), 'Swedbank card');
-    await user.type(dialog.getByLabelText('Balance today'), '1 250,50');
+    await user.type(dialog.getByLabelText('Balance right now'), '1 250,50');
     await user.click(dialog.getByRole('button', { name: 'Add account' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -30,14 +33,14 @@ describe('Accounts', () => {
     const { user, storage } = await renderApp('/accounts');
     await user.click(screen.getByRole('button', { name: 'Add account' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Add account' }));
-    await user.type(dialog.getByLabelText('Balance today'), '120 zł');
+    await user.type(dialog.getByLabelText('Balance right now'), '120 zł');
     await user.click(dialog.getByRole('button', { name: 'Add account' }));
 
     expect(dialog.getByLabelText('Name')).toHaveAccessibleDescription(
       'Give it a name, like "Swedbank card".',
     );
     expect(dialog.getByLabelText('Name')).toHaveFocus();
-    expect(dialog.getByLabelText('Balance today')).toHaveAttribute('aria-invalid', 'true');
+    expect(dialog.getByLabelText('Balance right now')).toHaveAttribute('aria-invalid', 'true');
     expect(await storage.collection('accounts').getAll()).toEqual([]);
   });
 
@@ -92,6 +95,12 @@ describe('Accounts: edit, archive, delete', () => {
     expect(dialog.getByLabelText('Currency')).toHaveAccessibleDescription(
       'Fixed once the account has transactions.',
     );
+    expect(dialog.getByLabelText('Starting balance')).toHaveAccessibleDescription(
+      'What your bank showed at the end of the starting date.',
+    );
+    expect(dialog.getByLabelText('Starting date')).toHaveAccessibleDescription(
+      'Transactions on or before it are already in the starting balance.',
+    );
     await user.clear(dialog.getByLabelText('Name'));
     await user.type(dialog.getByLabelText('Name'), 'Everyday card');
     await user.clear(dialog.getByLabelText('Starting balance'));
@@ -107,7 +116,7 @@ describe('Accounts: edit, archive, delete', () => {
       openingBalance: 20_000,
       openingDate: '2026-11-03',
     });
-    // Transactions before the starting date are already in the starting balance.
+    // Transactions on or before the starting date are already in the starting balance.
     const row = screen.getByText('Everyday card').closest('li') as HTMLElement;
     expect(within(row).getByText('€200.00')).toBeInTheDocument();
   });

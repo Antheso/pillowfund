@@ -56,15 +56,16 @@ export function newAccount(input: AccountInput): Account {
 }
 
 /**
- * The account's balance: the opening balance plus every transaction from the opening date
- * on. The opening balance is what the bank showed at the start of that day, so older
- * transactions (imported history) are already in it. Computed, never stored, so it can't
- * drift or conflict in sync.
+ * The account's balance: the opening balance plus every transaction after the opening date.
+ * The opening balance is what the bank showed at the end of that day, so that day's
+ * transactions and older ones (imported history) are already in it. A new account starts
+ * today with what the bank shows now, which already counts today's spending. Computed, never
+ * stored, so it can't drift or conflict in sync.
  */
 export function accountBalance(account: Account, transactions: readonly Transaction[]): Cents {
   let balance = account.openingBalance;
   for (const transaction of transactions) {
-    if (transaction.accountId === account.id && transaction.date >= account.openingDate) {
+    if (transaction.accountId === account.id && transaction.date > account.openingDate) {
       balance += transaction.amount;
     }
   }
