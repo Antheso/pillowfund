@@ -11,10 +11,13 @@ export interface EditorContext {
   transactions: readonly Transaction[];
   /** The accounts the editor offers. */
   accounts: readonly Account[];
-  /** The account a new transaction goes to. */
-  defaultAccountId: string;
-  /** The date a new transaction gets. */
-  defaultDate: IsoDate;
+}
+
+/** Where and when a new transaction goes. */
+export interface NewTransactionDefaults {
+  /** Only asked for a new transaction: picking one looks through every transaction. */
+  accountId: () => string;
+  date: IsoDate;
 }
 
 /** What the editor's form starts with. Amounts are positive cents, formatted by the form. */
@@ -46,10 +49,14 @@ export function editedRecords(
   return [from, to].filter((side) => side !== undefined);
 }
 
-export function editorStart(original: Transaction | null, context: EditorContext): EditorStart {
+export function editorStart(
+  original: Transaction | null,
+  context: EditorContext,
+  defaults: NewTransactionDefaults,
+): EditorStart {
   const sides =
     original?.transferId !== undefined ? transferSides(original, context.transactions) : null;
-  const accountId = sides?.from?.accountId ?? original?.accountId ?? context.defaultAccountId;
+  const accountId = sides?.from?.accountId ?? original?.accountId ?? defaults.accountId();
   const amount = sides?.from?.amount ?? original?.amount;
   return {
     direction: sides ? 'transfer' : original && original.amount > 0 ? 'in' : 'out',
@@ -60,7 +67,7 @@ export function editorStart(original: Transaction | null, context: EditorContext
     toAccountId:
       sides?.to?.accountId ?? context.accounts.find((other) => other.id !== accountId)?.id ?? '',
     received: sides?.to ? sides.to.amount : null,
-    date: original?.date ?? context.defaultDate,
+    date: original?.date ?? defaults.date,
     note: original?.note ?? '',
   };
 }
@@ -68,14 +75,13 @@ export function editorStart(original: Transaction | null, context: EditorContext
 /** The saves and deletes that apply the editor's form to `original` (or add a new record). */
 export function editorChanges(
   original: Transaction | null,
-  transactions: readonly Transaction[],
-  accounts: readonly Account[],
+  context: EditorContext,
   save: EditorSave,
 ): StorageChanges {
-  const existing = editedRecords(original, transactions);
+  const existing = editedRecords(original, context.transactions);
   const changes =
     save.kind === 'transfer'
-      ? transferRecords(save.input, accounts, existing)
+      ? transferRecords(save.input, context.accounts, existing)
       : original?.transferId !== undefined
         ? leaveTransfer(original, existing, save.input)
         : {

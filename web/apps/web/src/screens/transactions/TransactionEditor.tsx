@@ -96,20 +96,19 @@ function EditorForm({
   const accounts = allAccounts
     .filter((account) => !account.archived || usedAccounts.has(account.id))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const context = { transactions, accounts };
   const canTransfer = isTransfer || allAccounts.filter((a) => !a.archived).length >= 2;
 
   const [start] = useState(() =>
-    editorStart(original, {
-      transactions,
-      accounts,
-      defaultAccountId:
+    editorStart(original, context, {
+      accountId: () =>
         pickAccount({
           accounts,
           transactions,
           mainCurrency: settings.mainCurrency,
           preferredId: lastQuickAddAccount(),
         })?.id ?? '',
-      defaultDate,
+      date: defaultDate,
     }),
   );
   const inputText = (cents: number | null) =>
@@ -146,7 +145,7 @@ function EditorForm({
   const payees = pastPayees(transactions);
 
   const apply = (save: EditorSave) => {
-    saveChanges.mutate(editorChanges(original, transactions, allAccounts, save), {
+    saveChanges.mutate(editorChanges(original, context, save), {
       onSuccess: onDone,
     });
   };

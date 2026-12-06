@@ -97,6 +97,7 @@ export {
   type EditorContext,
   type EditorSave,
   type EditorStart,
+  type NewTransactionDefaults,
 } from './transactions/editing.ts';
 
 // Import

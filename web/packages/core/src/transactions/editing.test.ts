@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Account, Transaction } from '../model/types.ts';
-import { editedRecords, editorChanges, editorStart, type EditorContext } from './editing.ts';
+import {
+  editedRecords,
+  editorChanges,
+  editorStart,
+  type EditorContext,
+  type NewTransactionDefaults,
+} from './editing.ts';
 
 const account = (id: string, name: string, currency: 'EUR' | 'UAH' = 'EUR'): Account => ({
   id,
@@ -61,13 +67,8 @@ const refund = record({
 });
 const transactions = [out, into, coffee, refund];
 
-const context = (fields: Partial<EditorContext> = {}): EditorContext => ({
-  transactions,
-  accounts,
-  defaultAccountId: 'cur',
-  defaultDate: '2026-12-06',
-  ...fields,
-});
+const context: EditorContext = { transactions, accounts };
+const defaults: NewTransactionDefaults = { accountId: () => 'cur', date: '2026-12-06' };
 
 describe('editedRecords', () => {
   it('is both sides of a transfer, the transaction itself, or nothing for a new one', () => {
@@ -79,7 +80,7 @@ describe('editedRecords', () => {
 
 describe('editorStart', () => {
   it('starts a new transaction as money out, in the default account, on the default date', () => {
-    expect(editorStart(null, context())).toEqual({
+    expect(editorStart(null, context, defaults)).toEqual({
       direction: 'out',
       amount: null,
       payee: '',
@@ -93,7 +94,7 @@ describe('editorStart', () => {
   });
 
   it('opens a transaction with its own fields', () => {
-    expect(editorStart(coffee, context())).toEqual({
+    expect(editorStart(coffee, context, defaults)).toEqual({
       direction: 'out',
       amount: 320,
       payee: 'Coffee',
@@ -104,7 +105,7 @@ describe('editorStart', () => {
       date: '2026-12-03',
       note: 'oat',
     });
-    expect(editorStart(refund, context())).toMatchObject({
+    expect(editorStart(refund, context, defaults)).toMatchObject({
       direction: 'in',
       amount: 2000,
       accountId: 'sav',
@@ -121,8 +122,8 @@ describe('editorStart', () => {
       toAccountId: 'sav',
       received: 5000,
     };
-    expect(editorStart(out, context())).toMatchObject({ ...expected, date: '2026-11-30' });
-    expect(editorStart(into, context())).toMatchObject({ ...expected, date: '2026-12-01' });
+    expect(editorStart(out, context, defaults)).toMatchObject({ ...expected, date: '2026-11-30' });
+    expect(editorStart(into, context, defaults)).toMatchObject({ ...expected, date: '2026-12-01' });
   });
 });
 
@@ -136,7 +137,7 @@ describe('editorChanges', () => {
   };
 
   it('adds a new transaction', () => {
-    const changes = editorChanges(null, transactions, accounts, {
+    const changes = editorChanges(null, context, {
       kind: 'transaction',
       input: plain,
     });
@@ -145,7 +146,7 @@ describe('editorChanges', () => {
   });
 
   it('edits a transaction in place', () => {
-    const changes = editorChanges(coffee, transactions, accounts, {
+    const changes = editorChanges(coffee, context, {
       kind: 'transaction',
       input: plain,
     });
@@ -154,7 +155,7 @@ describe('editorChanges', () => {
   });
 
   it('turns a transaction into a transfer, keeping it as the side its sign matches', () => {
-    const changes = editorChanges(coffee, transactions, accounts, {
+    const changes = editorChanges(coffee, context, {
       kind: 'transfer',
       input: {
         fromAccountId: 'cur',
@@ -170,7 +171,7 @@ describe('editorChanges', () => {
   });
 
   it('moves both sides of an edited transfer to the date and note in the form', () => {
-    const changes = editorChanges(out, transactions, accounts, {
+    const changes = editorChanges(out, context, {
       kind: 'transfer',
       input: {
         fromAccountId: 'cur',
@@ -189,7 +190,7 @@ describe('editorChanges', () => {
   });
 
   it('turns a transfer back into a plain transaction and removes the other side', () => {
-    const changes = editorChanges(into, transactions, accounts, {
+    const changes = editorChanges(into, context, {
       kind: 'transaction',
       input: { ...plain, accountId: 'cur', amount: 5000, payee: 'Gift' },
     });
@@ -198,5 +199,67 @@ describe('editorChanges', () => {
     ]);
     expect(changes.save?.transactions?.[0]).not.toHaveProperty('transferId');
     expect(changes.remove?.transactions).toEqual(['out']);
+  });
+
+  it('turns money in into a transfer from the account in To, moving it there', () => {
+    const changes = editorChanges(refund, context, {
+      kind: 'transfer',
+      input: {
+        fromAccountId: 'sav',
+        toAccountId: 'cur',
+        amount: 2000,
+        received: null,
+        date: '2026-12-03',
+      },
+    });
+    const [from, to] = changes.save?.transactions ?? [];
+    expect(from).toMatchObject({ accountId: 'sav', amount: -2000 });
+    expect(from).not.toHaveProperty('importHash');
+    expect(to).toMatchObject({ id: 'refund', accountId: 'cur', amount: 2000, importHash: 'h-r' });
+  });
+
+  it('turns a transfer back into a plain transaction from the sending side too', () => {
+    const changes = editorChanges(out, context, { kind: 'transaction', input: plain });
+    expect(changes.save?.transactions).toMatchObject([{ id: 'out', accountId: 'cur' }]);
+    expect(changes.remove?.transactions).toEqual(['in']);
+  });
+
+  it('removes the other side of a hand-made transfer when it becomes a plain transaction', () => {
+    const sent = record({ id: 'sent', amount: -1000, payee: '', transferId: 'y' });
+    const got = record({ id: 'got', accountId: 'sav', amount: 1000, payee: '', transferId: 'y' });
+    const changes = editorChanges(
+      sent,
+      { transactions: [sent, got], accounts },
+      { kind: 'transaction', input: plain },
+    );
+    expect(changes.remove?.transactions).toEqual(['got']);
+  });
+
+  it("gives both sides of a transfer the form's note", () => {
+    const noted = [
+      { ...out, note: 'to savings' },
+      { ...into, note: 'from current' },
+    ];
+    const [sending] = noted;
+    if (!sending) throw new Error('no side');
+    const changes = editorChanges(
+      sending,
+      { transactions: noted, accounts },
+      {
+        kind: 'transfer',
+        input: {
+          fromAccountId: 'cur',
+          toAccountId: 'sav',
+          amount: 5000,
+          received: null,
+          date: '2026-11-30',
+          note: 'to savings',
+        },
+      },
+    );
+    expect(changes.save?.transactions?.map((side) => side.note)).toEqual([
+      'to savings',
+      'to savings',
+    ]);
   });
 });
