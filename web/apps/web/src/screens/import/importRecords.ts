@@ -33,11 +33,11 @@ export function importChanges(
 ): ImportChanges {
   const importId = newId();
   const count = drafts.filter((draft) => draft.include).length;
-  const newestFirst = (drafts[0]?.row.date ?? '') > (drafts.at(-1)?.row.date ?? '');
+  const fileNewestFirst = (drafts[0]?.row.date ?? '') > (drafts.at(-1)?.row.date ?? '');
   const start = Date.now();
   let position = 0;
   const nextStamp = () => {
-    const step = newestFirst ? count - 1 - position : position;
+    const step = fileNewestFirst ? count - 1 - position : position;
     position += 1;
     return new Date(start + step).toISOString();
   };

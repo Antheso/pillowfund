@@ -64,7 +64,6 @@ export function transferRecords(
   const oldFrom = existing.find((side) => side.amount < 0);
   const oldTo = existing.find((side) => side.amount > 0);
   const transferId = (oldFrom ?? oldTo)?.transferId ?? newId();
-  // A new side shares the existing one's stamp: a transfer is added once, as a whole.
   const createdAt = (oldFrom ?? oldTo)?.createdAt ?? now();
   const note = input.note?.trim() ?? '';
   const received = needsReceived(input, accounts) ? (input.received ?? 0) : input.amount;
