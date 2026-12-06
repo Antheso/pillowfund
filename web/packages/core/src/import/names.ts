@@ -23,6 +23,8 @@ export interface NamedDraft extends ImportDraft {
   /** The name resolution gave, to tell a rename from the start. */
   resolvedPayee: string;
   categoryId: string | null;
+  /** The category the user's rule or a known chain gives, when it fits this row's direction. */
+  suggestedCategoryId?: string;
   /** The user picked it; renames and choices on other rows leave it alone. */
   categoryChosen: boolean;
   /** The existing transaction this row looks like the other side of (see `matchTransfers`). */
@@ -45,7 +47,7 @@ export function nameDrafts(drafts: readonly ImportDraft[], input: NameInput): Na
 
   return drafts.map((draft) => {
     const resolved = resolvePayee(draft.row.text, rules);
-    const kind: Category['kind'] = draft.row.amount > 0 ? 'income' : 'expense';
+    const kind = kindOf(draft);
     const usable = usableByKind[kind];
     const key = payeeKey(resolved.payee);
     const mcc = draft.row.hints?.mcc === undefined ? undefined : mccCategory(draft.row.hints.mcc);
@@ -56,15 +58,21 @@ export function nameDrafts(drafts: readonly ImportDraft[], input: NameInput): Na
     ];
     const categoryId =
       candidates.find((id) => id !== undefined && usable.has(id)) ?? keywordCategory(key, usable);
+    const suggested = resolved.categoryId;
     return {
       ...draft,
       match: resolved.match,
       payee: resolved.payee,
       resolvedPayee: resolved.payee,
       categoryId,
+      ...(suggested !== undefined && usable.has(suggested) && { suggestedCategoryId: suggested }),
       categoryChosen: false,
     };
   });
+}
+
+function kindOf(draft: ImportDraft): Category['kind'] {
+  return draft.row.amount > 0 ? 'income' : 'expense';
 }
 
 /**
@@ -110,7 +118,7 @@ export function chooseCategory(
 ): NamedDraft[] {
   const chosen = drafts[index];
   if (!chosen) return [...drafts];
-  const sameWay = (draft: NamedDraft) => draft.row.amount > 0 === chosen.row.amount > 0;
+  const sameWay = (draft: NamedDraft) => kindOf(draft) === kindOf(chosen);
   return drafts.map((draft, at) => {
     if (at === index) return { ...draft, categoryId, categoryChosen: true };
     if (draft.match === chosen.match && !draft.categoryChosen && sameWay(draft)) {
@@ -131,11 +139,21 @@ export async function payeeRulesFrom(
   existing: readonly PayeeRule[],
 ): Promise<PayeeRule[]> {
   const rules = new Map(existing.map((rule) => [rule.match, rule]));
-  const chosen = new Map<string, string>();
+  const suggested = new Map<string, string>();
   for (const draft of drafts) {
-    if (draft.categoryChosen && draft.categoryId !== null && !chosen.has(draft.match)) {
-      chosen.set(draft.match, draft.categoryId);
+    if (draft.suggestedCategoryId !== undefined && !suggested.has(draft.match)) {
+      suggested.set(draft.match, draft.suggestedCategoryId);
     }
+  }
+  // Where a rule or chain suggested a category, only the rows it fits can change it (money in
+  // from a shop says nothing about the shop), and choosing no category drops it.
+  const chosen = new Map<string, string | null>();
+  for (const draft of drafts) {
+    if (!draft.categoryChosen || chosen.has(draft.match)) continue;
+    const counts = suggested.has(draft.match)
+      ? draft.suggestedCategoryId !== undefined
+      : draft.categoryId !== null;
+    if (counts) chosen.set(draft.match, draft.categoryId);
   }
   const changed = new Map<string, { payee: string; categoryId?: string }>();
   for (const draft of drafts) {
@@ -143,11 +161,11 @@ export async function payeeRulesFrom(
     const payee = draft.payee.trim();
     const renamed = payee !== '' && payee !== draft.resolvedPayee;
     const chosenId = chosen.get(draft.match);
-    const suggestedId =
-      chosenId === undefined ? undefined : resolvePayee(draft.row.text, rules).categoryId;
-    const recategorized = suggestedId !== undefined && chosenId !== suggestedId;
+    const suggestedId = suggested.get(draft.match);
+    const recategorized =
+      suggestedId !== undefined && chosenId !== undefined && chosenId !== suggestedId;
     if (!renamed && !recategorized) continue;
-    const categoryId = chosenId ?? rules.get(draft.match)?.categoryId;
+    const categoryId = chosenId === undefined ? rules.get(draft.match)?.categoryId : chosenId;
     changed.set(draft.match, {
       payee: renamed ? payee : draft.resolvedPayee,
       ...(categoryId && { categoryId }),

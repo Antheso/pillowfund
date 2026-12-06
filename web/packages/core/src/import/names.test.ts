@@ -213,6 +213,30 @@ describe('payeeRulesFrom', () => {
     ]);
   });
 
+  it("leaves a chain's category alone when money in from it gets an income category", async () => {
+    const refunds = defaultCategoryId('otherIncome');
+    let rows = nameDrafts([draft('RIMI HYPER', -3200), draft('RIMI HYPER', 450)], input());
+    rows = chooseCategory(rows, 1, refunds);
+    expect(await payeeRulesFrom(rows, [])).toEqual([]);
+  });
+
+  it("drops a rule's category when its rows are set to no category", async () => {
+    const existing: PayeeRule = {
+      id: await payeeRuleId('rimi hyper'),
+      match: 'rimi hyper',
+      payee: 'Rimi',
+      categoryId: groceries,
+    };
+    const rows = chooseCategory(
+      nameDrafts([draft('RIMI HYPER')], input({ rules: [existing] })),
+      0,
+      null,
+    );
+    expect(await payeeRulesFrom(rows, [existing])).toEqual([
+      { id: existing.id, match: 'rimi hyper', payee: 'Rimi' },
+    ]);
+  });
+
   it('makes no rule for a category chosen where nothing suggested one', async () => {
     const rows = chooseCategory(nameDrafts([draft('Book Nook')], input()), 0, shopping);
     expect(await payeeRulesFrom(rows, [])).toEqual([]);
