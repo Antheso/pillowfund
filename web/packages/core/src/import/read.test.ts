@@ -20,6 +20,18 @@ describe('readFile', () => {
     expect(result.rows.map((row) => row.text)).toEqual(['Coffee Corner']);
     expect(result.skipped).toBe(1);
     expect(result.invalidRows).toEqual([3]);
+    expect(result.balances).toEqual([]);
+  });
+
+  it('collects the balances a file states, counting their rows as skipped', () => {
+    const swedbank = `"Account No","","Date","Beneficiary","Details","Amount","Currency","D/K","Record ID",
+"LT001234","10","2026-11-01","","Opening balance","500.00","EUR","K","",
+"LT001234","20","2026-11-02","Shop","","24.80","EUR","D","1",
+`;
+    const result = readFile(bytes(swedbank), formats);
+    if (result.kind !== 'read') throw new Error(result.kind);
+    expect(result.balances).toEqual([{ date: '2026-10-31', balance: 50000 }]);
+    expect(result.skipped).toBe(1);
   });
 
   it('hands back an unknown file for mapping', () => {

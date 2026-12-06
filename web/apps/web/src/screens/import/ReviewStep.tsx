@@ -34,6 +34,7 @@ export function ReviewStep(props: {
   state: Extract<WizardState, { step: 'review' }>;
   account: Account;
   onChange: (drafts: NamedDraft[]) => void;
+  onUseStartingPoint: (use: boolean) => void;
   onImport: () => void;
 }) {
   const { t } = useTranslation();
@@ -42,6 +43,7 @@ export function ReviewStep(props: {
   const shortDate = useFormatShortDate();
   const [shown, setShown] = useState(pageSize);
   const transferId = useId();
+  const balanceId = useId();
   const [view, setView] = useState<{ filter: ReviewFilter; rows: number[] }>({
     filter: 'all',
     rows: [],
@@ -51,7 +53,7 @@ export function ReviewStep(props: {
   const transactions = new Map(
     useCollection('transactions').map((transaction) => [transaction.id, transaction]),
   );
-  const { drafts, read } = props.state;
+  const { drafts, read, startingPoint } = props.state;
 
   const count = (test: (draft: NamedDraft) => boolean) => drafts.filter(test).length;
   const summary = (
@@ -159,6 +161,30 @@ export function ReviewStep(props: {
           );
         })}
       </ul>
+
+      {startingPoint && (
+        <div className="flex flex-col gap-2 rounded-md border border-border p-4">
+          <p id={`${balanceId}-balance`} className="text-body">
+            {t('import.review.fileBalance', {
+              date: shortDate(startingPoint.date),
+              amount: money(startingPoint.balance, props.account.currency),
+            })}
+          </p>
+          <label className="flex items-start gap-3 text-body">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 accent-primary"
+              checked={props.state.useStartingPoint}
+              onChange={(event) => props.onUseStartingPoint(event.target.checked)}
+              aria-describedby={`${balanceId}-balance ${balanceId}-balance-hint`}
+            />
+            {t('import.review.useFileBalance', { account: props.account.name })}
+          </label>
+          <p id={`${balanceId}-balance-hint`} className="text-small text-muted-foreground">
+            {t('import.review.fileBalanceHint')}
+          </p>
+        </div>
+      )}
 
       <ReviewFilterBar
         filter={view.filter}

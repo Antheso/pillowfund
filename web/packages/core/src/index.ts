@@ -101,6 +101,7 @@ export {
   type ReadFileResult,
   type ReadRowsResult,
 } from './import/read.ts';
+export { fileBalance, startingPointOffer, type BalancePoint } from './import/balance.ts';
 export { checkCurrency, groupsOf, type CurrencyCheck } from './import/currency.ts';
 export {
   draftImport,

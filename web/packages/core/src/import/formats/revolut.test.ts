@@ -30,8 +30,15 @@ describe('revolut', () => {
       currency: 'EUR',
       text: 'Coffee Corner',
       group: 'Current',
+      balance: 9680,
       key: ['2026-11-02 08:15:02', 'Coffee Corner', '-3.2', '0', '96.8', 'Current'].join('\u001f'),
     });
+  });
+
+  it('keeps the balance after each row, and none when the cell is empty', () => {
+    expect(read.rows.map((row) => row.balance)).toEqual([9680, 4680, 15000, 2630]);
+    const blank = readWith(revolut, csv.replace(',COMPLETED,96.8', ',COMPLETED,'));
+    expect(blank.rows[0]).not.toHaveProperty('balance');
   });
 
   it('takes the fee off the amount', () => {

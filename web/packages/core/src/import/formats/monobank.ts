@@ -22,6 +22,7 @@ export const monobank: BankFormat = {
     const amount = parseBankAmount(at(3), '.');
     if (date === null || amount === null) return { kind: 'invalid' };
     const mcc = at(2);
+    const balance = parseBankAmount(at(9), '.');
     return {
       kind: 'row',
       row: {
@@ -31,6 +32,7 @@ export const monobank: BankFormat = {
         text: at(1),
         key: joinKey(at(0), at(1), at(3), at(9)),
         ...(mcc !== '' && { hints: { mcc, ...(mcc === '4829' && { transfer: true }) } }),
+        ...(balance !== null && { balance }),
       },
     };
   },

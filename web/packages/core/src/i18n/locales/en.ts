@@ -282,6 +282,10 @@ export const en = {
       /** On a row linked to the other side of a transfer; the other side's amount follows. */
       transferTo: 'Transfer to {{account}}',
       transferFrom: 'Transfer from {{account}}',
+      /** The balance a bank file gives, offered as the account's starting point. */
+      fileBalance: 'Your file says the balance at the end of {{date}} was {{amount}}.',
+      useFileBalance: "Use it as {{account}}'s starting balance",
+      fileBalanceHint: 'Transactions on or before that day are then already in it.',
       /** On a row that may be a transfer but isn't linked; the other side's amount follows. */
       maybeTransferTo: 'Could be a transfer to {{account}}',
       maybeTransferFrom: 'Could be a transfer from {{account}}',

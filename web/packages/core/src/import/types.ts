@@ -15,9 +15,16 @@ export interface ImportRow {
   /** Splits one file between accounts: Revolut's Current and Savings. */
   group?: string;
   hints?: { transfer?: boolean; mcc?: string };
+  /** The account's balance right after this row, when the file shows it. */
+  balance?: Cents;
 }
 
-export type ReadRow = { kind: 'row'; row: ImportRow } | { kind: 'skip' } | { kind: 'invalid' };
+export type ReadRow =
+  | { kind: 'row'; row: ImportRow }
+  /** A row stating the account's balance at the end of `date`, such as an opening balance. */
+  | { kind: 'balance'; date: IsoDate; balance: Cents }
+  | { kind: 'skip' }
+  | { kind: 'invalid' };
 
 /** How to read one bank's CSV: bundled formats are code, a user's preset becomes one too. */
 export interface BankFormat {

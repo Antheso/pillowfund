@@ -3,6 +3,7 @@ import {
   checkCurrency,
   parseBankAmount,
   parseBankDate,
+  type BalancePoint,
   type BankDateFormat,
   type Currency,
   type NamedDraft,
@@ -54,6 +55,9 @@ export type WizardState =
       /** How the file was mapped, or `null` when its format was recognized. */
       mapping: Mapping | null;
       drafts: NamedDraft[];
+      /** The file's balance, offered as the account's new starting point. */
+      startingPoint: BalancePoint | null;
+      useStartingPoint: boolean;
     };
 
 /** Whether closing should ask first: once a file is loaded. */

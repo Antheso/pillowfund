@@ -31,6 +31,7 @@ export const revolut: BankFormat = {
     const amount = parseBankAmount(cell('Amount'), '.');
     const fee = cell('Fee') === '' ? 0 : parseBankAmount(cell('Fee'), '.');
     if (date === null || amount === null || fee === null) return { kind: 'invalid' };
+    const balance = parseBankAmount(cell('Balance'), '.');
     const product = cell('Product');
     return {
       kind: 'row',
@@ -49,6 +50,7 @@ export const revolut: BankFormat = {
         ),
         ...(product !== '' && { group: product }),
         ...(transferTypes.has(cell('Type')) && { hints: { transfer: true } }),
+        ...(balance !== null && { balance }),
       },
     };
   },
