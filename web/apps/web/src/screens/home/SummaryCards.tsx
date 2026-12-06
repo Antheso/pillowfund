@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useFormatMoney } from '@/app/format';
 import { ProgressBar } from './ProgressBar';
 import { Card } from '@/components/Card';
+import { cn } from '@/lib/utils';
 
 export function LeftToSpendCard(props: {
   summary: MonthSummary;
@@ -16,17 +17,23 @@ export function LeftToSpendCard(props: {
   const { summary, currency, today } = props;
   const whole = { wholeUnits: true } as const;
 
-  // Without budgets there's nothing to be left or over: the card shows what was spent.
-  const budgeted = summary.budgeted > 0;
-  const over = summary.leftToSpend < 0;
-  const details: string[] = budgeted
-    ? [
-        t('home.spentOfBudgeted', {
-          spent: money(summary.spent, currency, whole),
-          budgeted: money(summary.budgeted, currency, whole),
-        }),
-      ]
-    : [];
+  const hasBudgets = summary.budgeted > 0;
+  const over = hasBudgets && summary.leftToSpend < 0;
+  const main = !hasBudgets
+    ? money(summary.spent, currency, whole)
+    : over
+      ? t('budget.over', { amount: money(-summary.leftToSpend, currency, whole) })
+      : money(summary.leftToSpend, currency, whole);
+
+  const details: string[] = [];
+  if (hasBudgets) {
+    details.push(
+      t('home.spentOfBudgeted', {
+        spent: money(summary.spent, currency, whole),
+        budgeted: money(summary.budgeted, currency, whole),
+      }),
+    );
+  }
   if (today) {
     const progress = monthProgress(today);
     details.push(
@@ -40,22 +47,19 @@ export function LeftToSpendCard(props: {
   return (
     <Card className={props.className}>
       <h2 className="text-label font-normal text-muted-foreground">
-        {budgeted ? t('home.leftToSpend') : t('home.spentThisMonth')}
+        {hasBudgets ? t('home.leftToSpend') : t('home.spentThisMonth')}
       </h2>
-      {!budgeted ? (
-        <p className="mt-1.5 mb-3.5 text-hero font-bold tabular-nums">
-          {money(summary.spent, currency, whole)}
-        </p>
-      ) : over ? (
-        <p className="mt-1.5 mb-3.5 text-stat font-bold text-over-foreground tabular-nums">
-          {t('budget.over', { amount: money(-summary.leftToSpend, currency, whole) })}
-        </p>
-      ) : (
-        <p className="mt-1.5 mb-3.5 text-hero font-bold tabular-nums">
-          {money(summary.leftToSpend, currency, whole)}
-        </p>
+      <p
+        className={cn(
+          'mt-1.5 mb-3.5 font-bold tabular-nums',
+          over ? 'text-stat text-over-foreground' : 'text-hero',
+        )}
+      >
+        {main}
+      </p>
+      {hasBudgets && (
+        <ProgressBar spent={summary.spent} limit={summary.budgeted} className="h-2.5" />
       )}
-      {budgeted && <ProgressBar spent={summary.spent} limit={summary.budgeted} className="h-2.5" />}
       {details.length > 0 && (
         <p className="mt-2.5 text-label text-muted-foreground tabular-nums">
           {details.join(' · ')}

@@ -80,7 +80,7 @@ describe('Home', () => {
       categoryId,
       amount,
     });
-    // Groceries €250 of €300, eating out €200 of €100: €50 over in all.
+    // Spends €250 on groceries and €200 on eating out.
     const seed = (budgets: Budget[]) => async (storage: Storage) => {
       await storage.collection('accounts').put({
         id: 'card',
@@ -105,6 +105,7 @@ describe('Home', () => {
     });
 
     it('says kindly how far over budget the month is', async () => {
+      // €450 spent of €400: eating out is €100 over, the month €50.
       await renderApp('/', { seed: seed([budget(groceries, 30000), budget(eatingOut, 10000)]) });
       expect(screen.getByRole('heading', { name: 'Left to spend this month' })).toBeInTheDocument();
       const over = screen.getByText("€50 over, that's okay");
