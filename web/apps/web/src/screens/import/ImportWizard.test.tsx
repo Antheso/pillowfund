@@ -248,6 +248,7 @@ describe('Import wizard: Review', () => {
       amount: -320,
       payee: 'Coffee',
       categoryId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
     };
     const { user, dialog, upload } = await openWizard([byHand]);
     await upload(revolutCsv);
@@ -381,6 +382,7 @@ describe('Import wizard: transfers', () => {
     amount: 5000,
     payee: 'From current',
     categoryId: 'default:otherIncome',
+    createdAt: '2026-01-01T00:00:00.000Z',
   };
   const others = [account('savings', 'Savings', 'EUR'), account('hryvnia', 'Hryvnia card', 'UAH')];
 
@@ -449,6 +451,7 @@ describe('Import wizard: transfers', () => {
       amount: 230000,
       payee: 'Top up',
       categoryId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
     };
     const { user, dialog, storage } = await review(revolutToHryvniaCsv, [hryvniasIn]);
     await user.click(

@@ -21,6 +21,10 @@ export interface ImportChanges {
  * ticked transfer link turns the row and the existing transaction into the two sides of a
  * transfer; if that transaction has changed since Review (deleted, or linked elsewhere), the
  * row imports as a plain transaction instead.
+ *
+ * Rows are stamped 1 ms apart in time order, so within a day the latest row lists first.
+ * Banks write files either way round (Revolut oldest first, Monobank newest first); the first
+ * and last dates tell which.
  */
 export function importChanges(
   drafts: readonly NamedDraft[],
@@ -28,6 +32,15 @@ export function importChanges(
   transactions: readonly Transaction[],
 ): ImportChanges {
   const importId = newId();
+  const count = drafts.filter((draft) => draft.include).length;
+  const newestFirst = (drafts[0]?.row.date ?? '') > (drafts.at(-1)?.row.date ?? '');
+  const start = Date.now();
+  let position = 0;
+  const nextStamp = () => {
+    const step = newestFirst ? count - 1 - position : position;
+    position += 1;
+    return new Date(start + step).toISOString();
+  };
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
   const changes: ImportChanges = { save: [], added: [], before: [] };
   for (const draft of drafts) {
@@ -36,6 +49,7 @@ export function importChanges(
     const note = row.note?.trim().slice(0, maxNoteLength) ?? '';
     const record: Transaction = {
       id: newId(),
+      createdAt: nextStamp(),
       accountId,
       date: row.date,
       amount: row.amount,

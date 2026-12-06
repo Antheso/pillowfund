@@ -34,6 +34,7 @@ export function describeStorageContract(name: string, create: () => Storage | Pr
       amount,
       payee: 'Rimi',
       categoryId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
     });
 
     it('returns undefined for a missing record', async () => {

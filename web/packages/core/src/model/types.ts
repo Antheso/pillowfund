@@ -8,6 +8,12 @@ import type { Cents } from '../money/money.ts';
 /** A local calendar date, `'YYYY-MM-DD'`. Never a timestamp: no time zone surprises. */
 export type IsoDate = string;
 
+/**
+ * A moment, as an ISO timestamp in UTC (`'2026-12-06T09:14:03.120Z'`), so comparing two as
+ * text compares them in time.
+ */
+export type Timestamp = string;
+
 /** A calendar month, `'YYYY-MM'`. */
 export type YearMonth = string;
 
@@ -51,6 +57,11 @@ export interface Transaction {
   importHash?: string;
   /** Shared by every transaction from one import, so the import can be undone. */
   importId?: string;
+  /**
+   * When it was added to Pillowfund, which orders transactions within a day. Set once and
+   * never changed; both sides of a transfer share one.
+   */
+  createdAt: Timestamp;
 }
 
 export interface Budget {

@@ -59,6 +59,7 @@ describe('accountBalance', () => {
     amount,
     payee: 'Rimi',
     categoryId: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
   });
 
   it('adds transactions from the opening date on, for this account only', () => {
@@ -97,6 +98,7 @@ describe('accountDeletion', () => {
     amount: -500,
     payee: 'Shop',
     categoryId: 'default:groceries',
+    createdAt: '2026-01-01T00:00:00.000Z',
     ...changes,
   });
   const transactions = [
@@ -119,6 +121,7 @@ describe('accountDeletion', () => {
     expect(deletion.save).toEqual([
       {
         id: 'in',
+        createdAt: '2026-01-01T00:00:00.000Z',
         accountId: 'savings',
         date: '2026-12-02',
         amount: 500,

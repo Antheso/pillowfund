@@ -35,6 +35,8 @@ export function sampleRecords(today: IsoDate): SampleRecords {
   ];
 
   let nextId = 0;
+  // Within a day, the later rows in the list below were added later.
+  const start = Date.now();
   const tx = (
     daysBack: number,
     accountId: string,
@@ -43,6 +45,7 @@ export function sampleRecords(today: IsoDate): SampleRecords {
     amount: number,
   ): Transaction => ({
     id: `sample-${++nextId}`,
+    createdAt: new Date(start + nextId).toISOString(),
     accountId: `sample-${accountId}`,
     date: daysAgo(daysBack),
     amount,

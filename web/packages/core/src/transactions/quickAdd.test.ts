@@ -61,6 +61,7 @@ describe('guessCategory', () => {
     amount: -100,
     payee,
     categoryId,
+    createdAt: '2026-01-01T00:00:00.000Z',
   });
 
   const guess = (payee: string, amount = -100, transactions: Transaction[] = []) =>
@@ -157,6 +158,7 @@ describe('pickAccount', () => {
     amount: -100,
     payee: 'Shop',
     categoryId: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
   });
   const pick = (preferredId: string | null, transactions: Transaction[] = []) =>
     pickAccount({ accounts, transactions, mainCurrency: 'EUR', preferredId })?.id;

@@ -1,4 +1,4 @@
-import { isIsoDate } from '../model/dates.ts';
+import { isIsoDate, now } from '../model/dates.ts';
 import { newId } from '../model/ids.ts';
 import type { Account, IsoDate, Transaction } from '../model/types.ts';
 import { isCents, type Cents } from '../money/money.ts';
@@ -64,11 +64,14 @@ export function transferRecords(
   const oldFrom = existing.find((side) => side.amount < 0);
   const oldTo = existing.find((side) => side.amount > 0);
   const transferId = (oldFrom ?? oldTo)?.transferId ?? newId();
+  // A new side shares the existing one's stamp: a transfer is added once, as a whole.
+  const createdAt = (oldFrom ?? oldTo)?.createdAt ?? now();
   const note = input.note?.trim() ?? '';
   const received = needsReceived(input, accounts) ? (input.received ?? 0) : input.amount;
 
   const side = (old: Transaction | undefined, accountId: string, amount: Cents): Transaction => ({
     id: old?.id ?? newId(),
+    createdAt: old?.createdAt ?? createdAt,
     accountId,
     date: input.date,
     amount,
@@ -111,6 +114,7 @@ export function leaveTransfer(
 ): TransferChanges {
   const unlinked: Transaction = {
     id: side.id,
+    createdAt: side.createdAt,
     accountId: side.accountId,
     date: side.date,
     amount: side.amount,

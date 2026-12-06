@@ -74,6 +74,7 @@ describe('importClient', () => {
       amount: 320,
       payee: 'From card',
       categoryId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
     };
     const [coffee] = await draftImportRows(
       { formatId: result.formatId, rows: result.rows, accountCurrency: 'EUR', existing: [] },

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Account, Transaction } from '../model/types.ts';
 import {
   leaveTransfer,
@@ -69,6 +69,49 @@ describe('transferProblems', () => {
   });
 });
 
+describe('when transfer sides were added', () => {
+  afterEach(() => vi.useRealTimers());
+  const plain: Transaction = {
+    id: 'p1',
+    accountId: 'swed',
+    date: '2026-12-03',
+    amount: -5000,
+    payee: 'Revolut',
+    categoryId: null,
+    createdAt: '2026-11-01T10:00:00.000Z',
+  };
+
+  it('stamps both sides of a new transfer alike', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-06T09:00:00.000Z') });
+    const { save } = transferRecords(input(), accounts);
+    expect(save.map((side) => side.createdAt)).toEqual([
+      '2026-12-06T09:00:00.000Z',
+      '2026-12-06T09:00:00.000Z',
+    ]);
+  });
+
+  it('keeps the stamp of a transaction turned into a transfer, for both sides', () => {
+    const { save } = transferRecords(input(), accounts, [plain]);
+    expect(save.map((side) => side.createdAt)).toEqual([plain.createdAt, plain.createdAt]);
+  });
+
+  it("keeps each side's stamp when a transfer is edited or left", () => {
+    const { save } = transferRecords(input(), accounts, [plain]);
+    const edited = transferRecords(input({ amount: 6000 }), accounts, save);
+    expect(edited.save.map((side) => side.createdAt)).toEqual([plain.createdAt, plain.createdAt]);
+    const [from] = save;
+    if (!from) throw new Error('no side');
+    const left = leaveTransfer(from, save, {
+      accountId: 'swed',
+      date: '2026-12-03',
+      amount: -5000,
+      payee: 'Cash',
+      categoryId: null,
+    });
+    expect(left.save[0]?.createdAt).toBe(plain.createdAt);
+  });
+});
+
 describe('transferRecords', () => {
   it('creates two linked sides, money out of one account and into the other', () => {
     const { save, remove } = transferRecords(input({ note: ' rent share ' }), accounts);
@@ -128,6 +171,7 @@ describe('transferRecords', () => {
       amount: -5000,
       payee: 'To savings',
       categoryId: 'food',
+      createdAt: '2026-01-01T00:00:00.000Z',
     };
     const { save, remove } = transferRecords(input(), accounts, [expense]);
     expect(remove).toEqual([]);
@@ -150,6 +194,7 @@ describe('transferSides and leaveTransfer', () => {
     amount: -100,
     payee: 'Rimi',
     categoryId: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
   };
 
   it('finds both sides from either one', () => {
@@ -169,6 +214,7 @@ describe('transferSides and leaveTransfer', () => {
     expect(save).toEqual([
       {
         id: to.id,
+        createdAt: to.createdAt,
         accountId: 'rev',
         date: '2026-12-03',
         amount: 5000,
