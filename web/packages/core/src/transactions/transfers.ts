@@ -102,8 +102,8 @@ export function transferSides(
 
 /**
  * Turns one side of a transfer back into a plain transaction with the edited fields. An
- * imported other side stays in its account as a plain transaction named after this side's
- * account, as the bank still shows it; a hand-made one is removed.
+ * imported other side stays in its account as a plain transaction named after the account
+ * this side is saved to, as the bank still shows it; a hand-made one is removed.
  */
 export function leaveTransfer(
   side: Transaction,
@@ -122,7 +122,7 @@ export function leaveTransfer(
     ...(side.importId !== undefined && { importId: side.importId }),
   };
   const others = sides.filter((other) => other.id !== side.id);
-  const name = accounts.find((account) => account.id === side.accountId)?.name ?? '';
+  const name = accounts.find((account) => account.id === input.accountId)?.name ?? '';
   const imported = others
     .filter((other) => other.importHash !== undefined)
     .map((other) => unlinkedSide(other, name));

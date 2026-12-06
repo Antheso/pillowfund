@@ -7,6 +7,7 @@ import {
   editorChanges,
   editorStart,
   switchDirection,
+  type EditDirection,
   type EditorContext,
   type NewTransactionDefaults,
 } from './editing.ts';
@@ -140,7 +141,7 @@ describe('editorStart', () => {
 
 describe('switchDirection', () => {
   const fieldsOf = (original: Transaction | null) => editorStart(original, context, defaults);
-  const switched = (original: Transaction | null, ...steps: ('out' | 'in' | 'transfer')[]) => {
+  const walk = (original: Transaction | null, ...steps: EditDirection[]) => {
     let fields = fieldsOf(original);
     for (const next of steps) {
       fields = {
@@ -149,18 +150,15 @@ describe('switchDirection', () => {
       };
       fields.direction = next;
     }
-    return { accountId: fields.accountId, toAccountId: fields.toAccountId };
+    return fields;
   };
-  const amounts = (original: Transaction, ...steps: ('out' | 'in' | 'transfer')[]) => {
-    let fields = fieldsOf(original);
-    for (const next of steps) {
-      fields = {
-        ...fields,
-        ...switchDirection(original, fields.direction, next, fields, accounts),
-      };
-      fields.direction = next;
-    }
-    return [fields.amount, fields.received];
+  const switched = (original: Transaction | null, ...steps: EditDirection[]) => {
+    const { accountId, toAccountId } = walk(original, ...steps);
+    return { accountId, toAccountId };
+  };
+  const amounts = (original: Transaction, ...steps: EditDirection[]) => {
+    const { amount, received } = walk(original, ...steps);
+    return [amount, received];
   };
 
   it('keeps either side of a transfer in its own account when it becomes plain', () => {
@@ -210,6 +208,25 @@ describe('switchDirection', () => {
       toAccountId: 'mono',
       amount: 5000,
       received: 230000,
+    });
+  });
+
+  it('goes by the saved sign, not the direction picked, so money in stays in To', () => {
+    expect(switched(refund, 'out', 'transfer')).toEqual({ accountId: 'cur', toAccountId: 'sav' });
+  });
+
+  it('offers an account in the same currency for the other side first', () => {
+    const hryvnias = record({ id: 'uah', accountId: 'mono', amount: 230000 });
+    const withTwoUah = [...accounts, account('privat', 'Privat', 'UAH')];
+    const fields = editorStart(
+      hryvnias,
+      { transactions: [hryvnias], accounts: withTwoUah },
+      defaults,
+    );
+    expect(switchDirection(hryvnias, 'in', 'transfer', fields, withTwoUah)).toMatchObject({
+      accountId: 'privat',
+      toAccountId: 'mono',
+      amount: 230000,
     });
   });
 
@@ -361,6 +378,36 @@ describe('editorChanges', () => {
     expect(changes.remove?.transactions).toEqual([]);
   });
 
+  it('names an imported other side after the account the record is saved to', () => {
+    const changes = editorChanges(into, context, {
+      kind: 'transaction',
+      input: { ...plain, accountId: 'mono', amount: 5000 },
+    });
+    expect(changes.save?.transactions?.[1]).toMatchObject({ id: 'out', payee: 'Mono' });
+  });
+
+  it('removes only the hand-made side of a transfer with one imported side', () => {
+    const sent = record({ id: 'sent', amount: -1000, payee: '', transferId: 'y' });
+    const got = record({
+      id: 'got',
+      accountId: 'sav',
+      amount: 1000,
+      payee: '',
+      transferId: 'y',
+      importHash: 'h-got',
+    });
+    const mixed = { transactions: [sent, got], accounts };
+    const fromSent = editorChanges(sent, mixed, { kind: 'transaction', input: plain });
+    expect(fromSent.remove?.transactions).toEqual([]);
+    expect(fromSent.save?.transactions?.map((side) => side.id)).toEqual(['sent', 'got']);
+    const fromGot = editorChanges(got, mixed, {
+      kind: 'transaction',
+      input: { ...plain, accountId: 'sav', amount: 1000 },
+    });
+    expect(fromGot.remove?.transactions).toEqual(['sent']);
+    expect(fromGot.save?.transactions?.map((side) => side.id)).toEqual(['got']);
+  });
+
   it('removes the other side of a hand-made transfer when it becomes a plain transaction', () => {
     const sent = record({ id: 'sent', amount: -1000, payee: '', transferId: 'y' });
     const got = record({ id: 'got', accountId: 'sav', amount: 1000, payee: '', transferId: 'y' });
@@ -370,6 +417,12 @@ describe('editorChanges', () => {
       { kind: 'transaction', input: plain },
     );
     expect(changes.remove?.transactions).toEqual(['got']);
+    const fromGot = editorChanges(
+      got,
+      { transactions: [sent, got], accounts },
+      { kind: 'transaction', input: { ...plain, accountId: 'sav', amount: 1000 } },
+    );
+    expect(fromGot.remove?.transactions).toEqual(['sent']);
   });
 
   it("gives both sides of a transfer the form's note", () => {

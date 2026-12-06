@@ -64,8 +64,7 @@ export function editorStart(
     payee: sides ? '' : (original?.payee ?? ''),
     categoryId: original ? original.categoryId : undefined,
     accountId,
-    toAccountId:
-      sides?.to?.accountId ?? context.accounts.find((other) => other.id !== accountId)?.id ?? '',
+    toAccountId: sides?.to?.accountId ?? anotherAccount(accountId, context.accounts),
     received: sides?.to ? sides.to.amount : null,
     date: original?.date ?? defaults.date,
     note: original?.note ?? '',
@@ -103,17 +102,18 @@ export function switchDirection<Amount>(
   if (!receiving) {
     return wasTransfer ? fields : { ...fields, toAccountId: otherAccount(fields, accounts) };
   }
-  // The record's own account and amount swap places with the other side's.
-  const other = wasTransfer ? fields.accountId : otherAccount(fields, accounts);
-  const own = wasTransfer ? fields.toAccountId : fields.accountId;
+  const [own, other] = wasTransfer
+    ? [fields.toAccountId, fields.accountId]
+    : [fields.accountId, otherAccount(fields, accounts)];
   const currencyOf = (id: string) => accounts.find((account) => account.id === id)?.currency;
-  const swapAmounts = currencyOf(own) !== currencyOf(other);
-  return {
-    accountId: wasTransfer ? own : other,
-    toAccountId: wasTransfer ? other : own,
-    amount: swapAmounts ? fields.received : fields.amount,
-    received: swapAmounts ? fields.amount : fields.received,
-  };
+  const amounts =
+    currencyOf(own) === currencyOf(other)
+      ? { amount: fields.amount, received: fields.received }
+      : { amount: fields.received, received: fields.amount };
+  const sides = wasTransfer
+    ? { accountId: own, toAccountId: other }
+    : { accountId: other, toAccountId: own };
+  return { ...sides, ...amounts };
 }
 
 function otherAccount(
@@ -122,7 +122,14 @@ function otherAccount(
 ): string {
   return fields.toAccountId !== fields.accountId
     ? fields.toAccountId
-    : (accounts.find((account) => account.id !== fields.accountId)?.id ?? '');
+    : anotherAccount(fields.accountId, accounts);
+}
+
+/** An account other than `accountId` to transfer with, in its currency if there is one. */
+function anotherAccount(accountId: string, accounts: readonly Account[]): string {
+  const currency = accounts.find((account) => account.id === accountId)?.currency;
+  const others = accounts.filter((account) => account.id !== accountId);
+  return (others.find((other) => other.currency === currency) ?? others[0])?.id ?? '';
 }
 
 /** The saves and deletes that apply the editor's form to `original` (or add a new record). */
