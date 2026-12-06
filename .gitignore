@@ -35,3 +35,6 @@ cdk.context.json
 
 # DynamoDB Local
 .dynamodb/
+
+# Local tickets and notes
+.scratch/
