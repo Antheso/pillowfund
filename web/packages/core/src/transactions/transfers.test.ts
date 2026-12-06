@@ -158,13 +158,12 @@ describe('transferSides and leaveTransfer', () => {
   });
 
   it('turns a transfer back into a plain transaction and removes the other side', () => {
-    const { save, remove } = leaveTransfer({ ...to, importId: 'i1' }, [from, to], {
-      accountId: 'rev',
-      date: '2026-12-03',
-      amount: 5000,
-      payee: 'Refund',
-      categoryId: null,
-    });
+    const { save, remove } = leaveTransfer(
+      { ...to, importId: 'i1' },
+      [from, to],
+      { accountId: 'rev', date: '2026-12-03', amount: 5000, payee: 'Refund', categoryId: null },
+      accounts,
+    );
     expect(remove).toEqual([from.id]);
     expect(save).toEqual([
       {

@@ -72,6 +72,59 @@ export function editorStart(
   };
 }
 
+/**
+ * The editor's fields that change meaning with its direction: the account (From as a
+ * transfer), To, the amount (sent, as a transfer) and Received. Amounts are whatever the form
+ * holds; they are only moved around.
+ */
+export interface EditorFields<Amount> {
+  accountId: string;
+  toAccountId: string;
+  amount: Amount;
+  received: Amount;
+}
+
+/**
+ * The fields after switching the editor from `from` to `next`, so a saved record stays in
+ * its own account with its own amount: money in sits in To as a transfer, and a transfer side
+ * that becomes plain keeps its side's account, and its amount when the currencies differ. A
+ * new record's account stays in From.
+ */
+export function switchDirection<Amount>(
+  original: Transaction | null,
+  from: EditDirection,
+  next: EditDirection,
+  fields: EditorFields<Amount>,
+  accounts: readonly Account[],
+): EditorFields<Amount> {
+  const wasTransfer = from === 'transfer';
+  if (wasTransfer === (next === 'transfer')) return fields;
+  const receiving = original !== null && original.amount > 0;
+  if (!receiving) {
+    return wasTransfer ? fields : { ...fields, toAccountId: otherAccount(fields, accounts) };
+  }
+  // The record's own account and amount swap places with the other side's.
+  const other = wasTransfer ? fields.accountId : otherAccount(fields, accounts);
+  const own = wasTransfer ? fields.toAccountId : fields.accountId;
+  const currencyOf = (id: string) => accounts.find((account) => account.id === id)?.currency;
+  const swapAmounts = currencyOf(own) !== currencyOf(other);
+  return {
+    accountId: wasTransfer ? own : other,
+    toAccountId: wasTransfer ? other : own,
+    amount: swapAmounts ? fields.received : fields.amount,
+    received: swapAmounts ? fields.amount : fields.received,
+  };
+}
+
+function otherAccount(
+  fields: Pick<EditorFields<unknown>, 'accountId' | 'toAccountId'>,
+  accounts: readonly Account[],
+): string {
+  return fields.toAccountId !== fields.accountId
+    ? fields.toAccountId
+    : (accounts.find((account) => account.id !== fields.accountId)?.id ?? '');
+}
+
 /** The saves and deletes that apply the editor's form to `original` (or add a new record). */
 export function editorChanges(
   original: Transaction | null,
@@ -83,7 +136,7 @@ export function editorChanges(
     save.kind === 'transfer'
       ? transferRecords(save.input, context.accounts, existing)
       : original?.transferId !== undefined
-        ? leaveTransfer(original, existing, save.input)
+        ? leaveTransfer(original, existing, save.input, context.accounts)
         : {
             save: [original ? editTransaction(original, save.input) : newTransaction(save.input)],
             remove: [],

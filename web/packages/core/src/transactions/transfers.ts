@@ -101,13 +101,15 @@ export function transferSides(
 }
 
 /**
- * Turns one side of a transfer back into a plain transaction with the edited fields, and
- * removes the other sides.
+ * Turns one side of a transfer back into a plain transaction with the edited fields. An
+ * imported other side stays in its account as a plain transaction named after this side's
+ * account, as the bank still shows it; a hand-made one is removed.
  */
 export function leaveTransfer(
   side: Transaction,
   sides: readonly Transaction[],
   input: TransactionInput,
+  accounts: readonly Account[],
 ): TransferChanges {
   const unlinked: Transaction = {
     id: side.id,
@@ -119,10 +121,22 @@ export function leaveTransfer(
     ...(side.importHash !== undefined && { importHash: side.importHash }),
     ...(side.importId !== undefined && { importId: side.importId }),
   };
+  const others = sides.filter((other) => other.id !== side.id);
+  const name = accounts.find((account) => account.id === side.accountId)?.name ?? '';
+  const imported = others
+    .filter((other) => other.importHash !== undefined)
+    .map((other) => unlinkedSide(other, name));
   return {
-    save: [editTransaction(unlinked, input)],
-    remove: sides.filter((other) => other.id !== side.id).map((other) => other.id),
+    save: [editTransaction(unlinked, input), ...imported],
+    remove: others.filter((other) => other.importHash === undefined).map((other) => other.id),
   };
+}
+
+/** A transfer side as a plain transaction in its own account, with no category. */
+export function unlinkedSide(side: Transaction, payee: string): Transaction {
+  const plain: Transaction = { ...side, payee, categoryId: null };
+  delete plain.transferId;
+  return plain;
 }
 
 function needsReceived(input: TransferInput, accounts: readonly Account[]): boolean {

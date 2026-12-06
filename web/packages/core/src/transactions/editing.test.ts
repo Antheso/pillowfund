@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { accountBalance } from '../accounts/accounts.ts';
 import type { Account, Transaction } from '../model/types.ts';
+import type { StorageChanges } from '../storage/storage.ts';
 import {
   editedRecords,
   editorChanges,
   editorStart,
+  switchDirection,
   type EditorContext,
   type NewTransactionDefaults,
 } from './editing.ts';
@@ -68,6 +71,14 @@ const refund = record({
 const transactions = [out, into, coffee, refund];
 
 const context: EditorContext = { transactions, accounts };
+
+const balancesAfter = (changes: StorageChanges) => {
+  const saved = changes.save?.transactions ?? [];
+  const gone = new Set([...(changes.remove?.transactions ?? []), ...saved.map((t) => t.id)]);
+  const after = [...transactions.filter((t) => !gone.has(t.id)), ...saved];
+  return accounts.map((account) => accountBalance(account, after));
+};
+const balancesBefore = accounts.map((account) => accountBalance(account, transactions));
 const defaults: NewTransactionDefaults = { accountId: () => 'cur', date: '2026-12-06' };
 
 describe('editedRecords', () => {
@@ -124,6 +135,98 @@ describe('editorStart', () => {
     };
     expect(editorStart(out, context, defaults)).toMatchObject({ ...expected, date: '2026-11-30' });
     expect(editorStart(into, context, defaults)).toMatchObject({ ...expected, date: '2026-12-01' });
+  });
+});
+
+describe('switchDirection', () => {
+  const fieldsOf = (original: Transaction | null) => editorStart(original, context, defaults);
+  const switched = (original: Transaction | null, ...steps: ('out' | 'in' | 'transfer')[]) => {
+    let fields = fieldsOf(original);
+    for (const next of steps) {
+      fields = {
+        ...fields,
+        ...switchDirection(original, fields.direction, next, fields, accounts),
+      };
+      fields.direction = next;
+    }
+    return { accountId: fields.accountId, toAccountId: fields.toAccountId };
+  };
+  const amounts = (original: Transaction, ...steps: ('out' | 'in' | 'transfer')[]) => {
+    let fields = fieldsOf(original);
+    for (const next of steps) {
+      fields = {
+        ...fields,
+        ...switchDirection(original, fields.direction, next, fields, accounts),
+      };
+      fields.direction = next;
+    }
+    return [fields.amount, fields.received];
+  };
+
+  it('keeps either side of a transfer in its own account when it becomes plain', () => {
+    expect(switched(into, 'in')).toEqual({ accountId: 'sav', toAccountId: 'cur' });
+    expect(switched(into, 'out')).toEqual({ accountId: 'sav', toAccountId: 'cur' });
+    expect(switched(out, 'in')).toEqual({ accountId: 'cur', toAccountId: 'sav' });
+    expect(switched(out, 'out')).toEqual({ accountId: 'cur', toAccountId: 'sav' });
+  });
+
+  it('puts saved money in into To and money out into From when it becomes a transfer', () => {
+    expect(switched(refund, 'transfer')).toEqual({ accountId: 'cur', toAccountId: 'sav' });
+    expect(switched(coffee, 'transfer')).toEqual({ accountId: 'cur', toAccountId: 'sav' });
+  });
+
+  it("keeps a new transaction's account in From, as nothing has been saved to move", () => {
+    expect(switched(null, 'in', 'transfer')).toEqual({ accountId: 'cur', toAccountId: 'sav' });
+    expect(switched(null, 'transfer', 'in')).toEqual({ accountId: 'cur', toAccountId: 'sav' });
+  });
+
+  it('comes back to where it started', () => {
+    expect(switched(into, 'in', 'transfer')).toEqual({ accountId: 'cur', toAccountId: 'sav' });
+    expect(switched(refund, 'transfer', 'in')).toEqual({ accountId: 'sav', toAccountId: 'cur' });
+  });
+
+  it('leaves the accounts alone between money in and money out', () => {
+    expect(switched(refund, 'out')).toEqual({ accountId: 'sav', toAccountId: 'cur' });
+  });
+
+  it('picks another account for To when both would be the same', () => {
+    const fields = { accountId: 'sav', toAccountId: 'sav', amount: '', received: '' };
+    expect(switchDirection(null, 'out', 'transfer', fields, accounts)).toMatchObject({
+      accountId: 'sav',
+      toAccountId: 'cur',
+    });
+  });
+
+  it('gives the receiving side its own amount when the currencies differ', () => {
+    const hryvnias = record({ id: 'uah', accountId: 'mono', amount: 230000, transferId: 'z' });
+    const euros = record({ id: 'eur', amount: -5000, transferId: 'z' });
+    const withUah: EditorContext = { transactions: [euros, hryvnias], accounts };
+    const start = editorStart(hryvnias, withUah, defaults);
+    expect([start.amount, start.received]).toEqual([5000, 230000]);
+    const plain = switchDirection(hryvnias, 'transfer', 'in', start, accounts);
+    expect(plain).toMatchObject({ accountId: 'mono', amount: 230000 });
+    expect(switchDirection(hryvnias, 'in', 'transfer', plain, accounts)).toMatchObject({
+      accountId: 'cur',
+      toAccountId: 'mono',
+      amount: 5000,
+      received: 230000,
+    });
+  });
+
+  it('keeps the amount between accounts in the same currency', () => {
+    expect(amounts(into, 'in')).toEqual([5000, 5000]);
+    expect(amounts(refund, 'transfer')).toEqual([2000, null]);
+  });
+
+  it('moves money in to Received when it becomes a transfer from another currency', () => {
+    const hryvnias = record({ id: 'uah', accountId: 'mono', amount: 230000 });
+    const fields = editorStart(hryvnias, { transactions: [hryvnias], accounts }, defaults);
+    expect(switchDirection(hryvnias, 'in', 'transfer', fields, accounts)).toMatchObject({
+      accountId: 'cur',
+      toAccountId: 'mono',
+      amount: null,
+      received: 230000,
+    });
   });
 });
 
@@ -189,39 +292,73 @@ describe('editorChanges', () => {
     expect(changes.remove?.transactions).toEqual([]);
   });
 
-  it('turns a transfer back into a plain transaction and removes the other side', () => {
+  it('turns a transfer back into a plain transaction, keeping an imported other side as plain', () => {
     const changes = editorChanges(into, context, {
       kind: 'transaction',
-      input: { ...plain, accountId: 'cur', amount: 5000, payee: 'Gift' },
+      input: { ...plain, accountId: 'sav', amount: 5000, payee: 'Gift' },
     });
-    expect(changes.save?.transactions).toMatchObject([
-      { id: 'in', accountId: 'cur', amount: 5000 },
-    ]);
-    expect(changes.save?.transactions?.[0]).not.toHaveProperty('transferId');
-    expect(changes.remove?.transactions).toEqual(['out']);
+    const [kept, other] = changes.save?.transactions ?? [];
+    expect(kept).toMatchObject({ id: 'in', accountId: 'sav', amount: 5000, payee: 'Gift' });
+    expect(kept).not.toHaveProperty('transferId');
+    expect(other).toEqual({
+      id: 'out',
+      accountId: 'cur',
+      date: '2026-11-30',
+      amount: -5000,
+      payee: 'Savings',
+      categoryId: null,
+      importHash: 'h-out',
+    });
+    expect(changes.remove?.transactions).toEqual([]);
   });
 
-  it('turns money in into a transfer from the account in To, moving it there', () => {
+  it('turns money in into a transfer that keeps it in its account, sign and import hash', () => {
+    const start = editorStart(refund, context, defaults);
+    const fields = switchDirection(refund, start.direction, 'transfer', start, accounts);
     const changes = editorChanges(refund, context, {
       kind: 'transfer',
       input: {
-        fromAccountId: 'sav',
-        toAccountId: 'cur',
+        fromAccountId: fields.accountId,
+        toAccountId: fields.toAccountId,
         amount: 2000,
         received: null,
         date: '2026-12-03',
       },
     });
     const [from, to] = changes.save?.transactions ?? [];
-    expect(from).toMatchObject({ accountId: 'sav', amount: -2000 });
+    expect(from).toMatchObject({ accountId: 'cur', amount: -2000 });
     expect(from).not.toHaveProperty('importHash');
-    expect(to).toMatchObject({ id: 'refund', accountId: 'cur', amount: 2000, importHash: 'h-r' });
+    expect(to).toMatchObject({ id: 'refund', accountId: 'sav', amount: 2000, importHash: 'h-r' });
+    const [current, savings, mono] = balancesBefore;
+    expect(balancesAfter(changes)).toEqual([(current ?? 0) - 2000, savings, mono]);
+  });
+
+  it('leaves both balances alone when either side of an imported transfer becomes plain', () => {
+    for (const side of [out, into]) {
+      const start = editorStart(side, context, defaults);
+      const next = side.amount > 0 ? 'in' : 'out';
+      const fields = switchDirection(side, start.direction, next, start, accounts);
+      const changes = editorChanges(side, context, {
+        kind: 'transaction',
+        input: {
+          accountId: fields.accountId,
+          date: side.date,
+          amount: side.amount,
+          payee: 'Moved',
+          categoryId: null,
+        },
+      });
+      expect(balancesAfter(changes)).toEqual(balancesBefore);
+    }
   });
 
   it('turns a transfer back into a plain transaction from the sending side too', () => {
     const changes = editorChanges(out, context, { kind: 'transaction', input: plain });
-    expect(changes.save?.transactions).toMatchObject([{ id: 'out', accountId: 'cur' }]);
-    expect(changes.remove?.transactions).toEqual(['in']);
+    expect(changes.save?.transactions).toMatchObject([
+      { id: 'out', accountId: 'cur' },
+      { id: 'in', accountId: 'sav', amount: 5000, payee: 'Current', importHash: 'h-in' },
+    ]);
+    expect(changes.remove?.transactions).toEqual([]);
   });
 
   it('removes the other side of a hand-made transfer when it becomes a plain transaction', () => {

@@ -3,6 +3,7 @@ import { newId } from '../model/ids.ts';
 import type { Account, IsoDate, Transaction } from '../model/types.ts';
 import { currencies, type Currency } from '../money/currency.ts';
 import { isCents, type Cents } from '../money/money.ts';
+import { unlinkedSide } from '../transactions/transfers.ts';
 
 /** What someone fills in to add an account. */
 export interface AccountInput {
@@ -109,11 +110,7 @@ export function accountDeletion(
   );
   return {
     remove: own.map((transaction) => transaction.id),
-    save: others.map((transaction) => {
-      const plain: Transaction = { ...transaction, payee: account.name, categoryId: null };
-      delete plain.transferId;
-      return plain;
-    }),
+    save: others.map((transaction) => unlinkedSide(transaction, account.name)),
     before: [...own, ...others],
   };
 }
