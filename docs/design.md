@@ -142,8 +142,8 @@ interface Account {
   name: string;                  // "Swedbank card"
   type: 'cash' | 'checking' | 'savings' | 'credit';
   currency: Currency;            // fixed once the account has transactions
-  openingBalance: Cents;
-  openingDate: string;           // 'YYYY-MM-DD'
+  openingBalance: Cents;         // what the bank showed at the end of openingDate
+  openingDate: string;           // 'YYYY-MM-DD'; only later transactions change the balance
   archived: boolean;
 }
 
