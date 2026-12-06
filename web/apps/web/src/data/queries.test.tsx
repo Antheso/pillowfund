@@ -1,6 +1,6 @@
 import { MemoryStorage, type Transaction } from '@pillowfund/core';
 import { act, render, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DataProvider } from './DataProvider';
 import { preloadCollections, useRecordWriter, type RecordWriter } from './queries';
 import { createQueryClient } from './queryClient';
@@ -39,5 +39,20 @@ describe('useRecordWriter', () => {
     await act(() => writer?.remove('transactions', ['t1']));
     expect(await storage.collection('transactions').getAll()).toEqual([]);
     await waitFor(() => expect(cached()).toEqual([]));
+  });
+});
+
+describe('preloadCollections', () => {
+  it('keeps collections no screen shows in the cache for good', async () => {
+    vi.useFakeTimers();
+    try {
+      const storage = new MemoryStorage();
+      const queryClient = createQueryClient();
+      await preloadCollections(queryClient, storage);
+      await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+      expect(queryClient.getQueryData(['collection', 'budgets'])).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
