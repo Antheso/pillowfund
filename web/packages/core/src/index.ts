@@ -171,4 +171,5 @@ export type {
   StorageChanges,
   StoredRecord,
 } from './storage/storage.ts';
+export { changedCollections } from './storage/storage.ts';
 export { MemoryStorage } from './storage/memory.ts';

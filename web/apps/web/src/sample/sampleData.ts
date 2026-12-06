@@ -103,7 +103,11 @@ export function sampleRecords(today: IsoDate): SampleRecords {
 /** Writes the sample records into a vault, next to whatever is already there. */
 export async function loadSampleData(storage: Storage, today: IsoDate): Promise<void> {
   const records = sampleRecords(today);
-  await storage.collection('accounts').putMany(records.accounts);
-  await storage.collection('transactions').putMany(records.transactions);
-  await storage.collection('budgets').putMany(records.budgets);
+  await storage.write({
+    save: {
+      accounts: records.accounts,
+      transactions: records.transactions,
+      budgets: records.budgets,
+    },
+  });
 }

@@ -1,4 +1,5 @@
 import {
+  changedCollections,
   collectionNames,
   SETTINGS_ID,
   type CollectionName,
@@ -74,21 +75,14 @@ export function useRecordWriter(): RecordWriter {
   const queryClient = useQueryClient();
   const refresh = (name: CollectionName) =>
     queryClient.invalidateQueries({ queryKey: collectionKey(name), refetchType: 'all' });
+  const write = async (changes: StorageChanges) => {
+    await storage.write(changes);
+    await Promise.all(changedCollections(changes).map(refresh));
+  };
   return {
-    async save(name, records) {
-      await storage.collection(name).putMany(records);
-      await refresh(name);
-    },
-    async remove(name, ids) {
-      await storage.collection(name).deleteMany(ids);
-      await refresh(name);
-    },
-    async write(changes) {
-      await storage.write(changes);
-      // The keys of `save` and `remove` are collection names; Object.keys can't know that.
-      const names = [...Object.keys(changes.save ?? {}), ...Object.keys(changes.remove ?? {})];
-      await Promise.all([...new Set(names as CollectionName[])].map(refresh));
-    },
+    save: (name, records) => write({ save: { [name]: records } }),
+    remove: (name, ids) => write({ remove: { [name]: ids } }),
+    write,
   };
 }
 

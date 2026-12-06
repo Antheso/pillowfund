@@ -39,6 +39,13 @@ export interface StorageChanges<S extends Schema = Entities> {
   remove?: { [K in CollectionName]?: readonly string[] };
 }
 
+/** Every collection `changes` saves to or deletes from. */
+export function changedCollections(changes: StorageChanges<Schema>): CollectionName[] {
+  // The keys of `save` and `remove` are collection names; Object.keys can't know that.
+  const names = [...Object.keys(changes.save ?? {}), ...Object.keys(changes.remove ?? {})];
+  return [...new Set(names as CollectionName[])];
+}
+
 /**
  * Where records live on this device. `packages/core` only knows this interface; `apps/web`
  * provides IndexedDB (Dexie), tests use `MemoryStorage`, and the mobile app SQLite later.

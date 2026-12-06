@@ -1,4 +1,5 @@
 import {
+  changedCollections,
   collectionNames,
   type Collection,
   type CollectionName,
@@ -46,14 +47,15 @@ export class DexieStorage implements Storage {
 
   /** One IndexedDB transaction across every table involved: a failure rolls all of it back. */
   async write(changes: StorageChanges): Promise<void> {
-    const saves = Object.entries(changes.save ?? {});
-    const removes = Object.entries(changes.remove ?? {});
-    const names = new Set([...saves, ...removes].map(([name]) => name));
-    if (names.size === 0) return;
-    const tables = [...names].map((name) => this.#db.table(name));
+    const tables = changedCollections(changes).map((name) => this.#db.table(name));
+    if (tables.length === 0) return;
     await this.#db.transaction('rw', tables, async () => {
-      for (const [name, records] of saves) await this.#db.table(name).bulkPut([...records]);
-      for (const [name, ids] of removes) await this.#db.table(name).bulkDelete([...ids]);
+      for (const [name, records] of Object.entries(changes.save ?? {})) {
+        await this.#db.table(name).bulkPut([...records]);
+      }
+      for (const [name, ids] of Object.entries(changes.remove ?? {})) {
+        await this.#db.table(name).bulkDelete([...ids]);
+      }
     });
   }
 

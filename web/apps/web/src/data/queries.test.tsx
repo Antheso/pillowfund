@@ -39,32 +39,31 @@ async function setUp() {
     </DataProvider>,
   );
   const cached = <T,>(name: string) => queryClient.getQueryData<T[]>(['collection', name]);
-  return { storage, writer: () => writer, unmount, cached };
+  return { storage, getWriter: () => writer, unmount, cached };
 }
 
 describe('useRecordWriter', () => {
   it('keeps saving and deleting after its component unmounts', async () => {
-    const { storage, writer: grab, unmount, cached: cachedIn } = await setUp();
-    const writer = grab();
+    const { storage, getWriter, unmount, cached } = await setUp();
+    const writer = getWriter();
     unmount();
-    const cached = () => cachedIn<Transaction>('transactions');
 
     await act(() => writer?.save('transactions', [transaction]));
     expect(await storage.collection('transactions').get('t1')).toEqual(transaction);
-    await waitFor(() => expect(cached()).toEqual([transaction]));
+    await waitFor(() => expect(cached('transactions')).toEqual([transaction]));
 
     await act(() => writer?.remove('transactions', ['t1']));
     expect(await storage.collection('transactions').getAll()).toEqual([]);
-    await waitFor(() => expect(cached()).toEqual([]));
+    await waitFor(() => expect(cached('transactions')).toEqual([]));
   });
 
   it('writes changes across collections and refreshes each one', async () => {
-    const { storage, writer, cached } = await setUp();
-    await act(() => writer()?.save('transactions', [transaction]));
+    const { storage, getWriter, cached } = await setUp();
+    await act(() => getWriter()?.save('transactions', [transaction]));
 
     const moved = { ...transaction, id: 't2' };
     await act(() =>
-      writer()?.write({
+      getWriter()?.write({
         save: { accounts: [account], transactions: [moved] },
         remove: { transactions: ['t1'] },
       }),
