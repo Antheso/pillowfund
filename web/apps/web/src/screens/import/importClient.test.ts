@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultCategories, type ImportPreset } from '@pillowfund/core';
-import { draftImportRows, readImport, rereadImport, respond } from './importClient';
+import { draftImportRows, listen, readImport, rereadImport, respond } from './importClient';
 import { bytes, revolutCsv, unknownCsv } from './testFiles';
 
 const preset: ImportPreset = {
@@ -123,5 +123,37 @@ describe('importClient in a worker', () => {
       },
     );
     await expect(readImport(new Uint8Array(), [])).rejects.toThrow();
+  });
+});
+
+describe('the worker side', () => {
+  function fakeScope(postMessage: (message: unknown) => void) {
+    const scope = {
+      onmessage: null as ((event: MessageEvent) => void) | null,
+      onmessageerror: null as (() => void) | null,
+      postMessage,
+    };
+    listen(scope);
+    return scope;
+  }
+
+  it('replies with a failure when the answer cannot be sent', async () => {
+    const posted: unknown[] = [];
+    const scope = fakeScope((message) => {
+      posted.push(message);
+      if (posted.length === 1) throw new DOMException('cannot clone', 'DataCloneError');
+    });
+    scope.onmessage?.({
+      data: { kind: 'read', bytes: new Uint8Array(), presets: [] },
+    } as MessageEvent);
+    await vi.waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[1]).toEqual({ ok: false });
+  });
+
+  it('replies with a failure when the request cannot be read', () => {
+    const posted: unknown[] = [];
+    const scope = fakeScope((message) => posted.push(message));
+    scope.onmessageerror?.();
+    expect(posted).toEqual([{ ok: false }]);
   });
 });

@@ -129,7 +129,7 @@ export function UploadStep(props: {
         <Field id={`${id}-account`} label={t('import.into')}>
           <NativeSelect
             id={`${id}-account`}
-            value={state.accountId}
+            value={account ? state.accountId : ''}
             className="sm:max-w-xs"
             onChange={(event) => {
               if (event.target.value === newAccountOption) setAdding({});

@@ -1,6 +1,6 @@
 import { maxFileBytes, type Account, type Storage, type Transaction } from '@pillowfund/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import {
   csvFile,
@@ -64,6 +64,29 @@ describe('Import wizard: Upload', () => {
         'This file is too big to import at once. Try exporting a shorter period.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('says something went wrong when the worker fails, and lets you choose again', async () => {
+    vi.stubGlobal(
+      'Worker',
+      class {
+        onmessage: ((event: { data: unknown }) => void) | null = null;
+        postMessage() {
+          queueMicrotask(() => this.onmessage?.({ data: { ok: false } }));
+        }
+        terminate() {}
+      },
+    );
+    try {
+      const { dialog, upload } = await openWizard();
+      await upload(revolutCsv);
+      expect(
+        await dialog.findByText('Something went wrong reading this file. Try choosing it again.'),
+      ).toBeInTheDocument();
+      expect(dialog.getByLabelText('Choose file')).toBeEnabled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('closes at once with no file, and asks first once there is one', async () => {
