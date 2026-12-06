@@ -16,9 +16,10 @@ export function getThemePreference(): ThemePreference {
 
 export function setThemePreference(preference: ThemePreference): void {
   const root = document.documentElement;
-  savePreference(storageKey, preference === 'system' ? null : preference);
-  if (preference === 'system') delete root.dataset.theme;
-  else root.dataset.theme = preference;
+  const pinned = preference === 'system' ? null : preference;
+  savePreference(storageKey, pinned);
+  if (pinned) root.dataset.theme = pinned;
+  else delete root.dataset.theme;
   for (const listener of listeners) listener();
 }
 

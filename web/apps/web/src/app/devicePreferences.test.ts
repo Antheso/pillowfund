@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Safari's "Block all cookies" and Chrome's "Sites can't save data" make every localStorage
-// call throw.
+// Chrome's "Sites can't save data" makes reading `window.localStorage` itself throw; Safari's
+// "Block all cookies" makes its methods throw.
 function blockStorage() {
-  const blocked = () => {
-    throw new DOMException('The operation is insecure.', 'SecurityError');
-  };
-  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
-  vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
+  vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+    throw new DOMException('Access is denied for this document.', 'SecurityError');
+  });
 }
 
 describe('device preferences with site storage blocked', () => {
@@ -39,14 +36,16 @@ describe('device preferences with site storage blocked', () => {
     expect(getThemePreference()).toBe('system');
     setThemePreference('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(getThemePreference()).toBe('dark');
     setThemePreference('system');
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
-  it('has no last quick add account, and remembering one does nothing', async () => {
+  it('has no last quick add account, and remembers one for this visit', async () => {
     const { lastQuickAddAccount, rememberQuickAddAccount } =
       await import('@/components/quickAdd/lastAccount');
     expect(lastQuickAddAccount()).toBeNull();
-    expect(() => rememberQuickAddAccount('acc-1')).not.toThrow();
+    rememberQuickAddAccount('acc-1');
+    expect(lastQuickAddAccount()).toBe('acc-1');
   });
 });
