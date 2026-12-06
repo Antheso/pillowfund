@@ -49,7 +49,8 @@ describe('preloadCollections', () => {
       const storage = new MemoryStorage();
       const queryClient = createQueryClient();
       await preloadCollections(queryClient, storage);
-      await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+      const wellPastTheDefaultFiveMinutes = 60 * 60 * 1000;
+      await vi.advanceTimersByTimeAsync(wellPastTheDefaultFiveMinutes);
       expect(queryClient.getQueryData(['collection', 'budgets'])).toEqual([]);
     } finally {
       vi.useRealTimers();
