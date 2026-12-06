@@ -5,6 +5,7 @@ import {
   type Entities,
   type Settings,
   type Storage,
+  type StorageChanges,
 } from '@pillowfund/core';
 import {
   useMutation,
@@ -58,6 +59,8 @@ export function useSettings(): Settings {
 export interface RecordWriter {
   save<K extends CollectionName>(name: K, records: readonly Entities[K][]): Promise<void>;
   remove(name: CollectionName, ids: readonly string[]): Promise<void>;
+  /** Saves and deletes across collections, all or nothing. */
+  write(changes: StorageChanges): Promise<void>;
 }
 
 /**
@@ -77,9 +80,14 @@ export function useRecordWriter(): RecordWriter {
       await refresh(name);
     },
     async remove(name, ids) {
-      const collection = storage.collection(name);
-      await Promise.all(ids.map((id) => collection.delete(id)));
+      await storage.collection(name).deleteMany(ids);
       await refresh(name);
+    },
+    async write(changes) {
+      await storage.write(changes);
+      // The keys of `save` and `remove` are collection names; Object.keys can't know that.
+      const names = [...Object.keys(changes.save ?? {}), ...Object.keys(changes.remove ?? {})];
+      await Promise.all([...new Set(names as CollectionName[])].map(refresh));
     },
   };
 }
@@ -90,6 +98,12 @@ export function useSaveRecords<K extends CollectionName>(name: K) {
   return useMutation({
     mutationFn: (records: readonly Entities[K][]) => writer.save(name, records),
   });
+}
+
+/** Saves and deletes across collections, all or nothing, as a mutation with pending state. */
+export function useWriteChanges() {
+  const writer = useRecordWriter();
+  return useMutation({ mutationFn: (changes: StorageChanges) => writer.write(changes) });
 }
 
 /**

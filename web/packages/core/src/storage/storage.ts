@@ -26,6 +26,17 @@ export interface Collection<T extends StoredRecord> {
   putMany(records: readonly T[]): Promise<void>;
   /** Removes the record; does nothing if it doesn't exist. */
   delete(id: string): Promise<void>;
+  /** `delete` for many records at once, all or nothing. */
+  deleteMany(ids: readonly string[]): Promise<void>;
+}
+
+/**
+ * Saves and deletes across collections, applied together by `Storage.write`. The IDs saved
+ * and deleted in one collection are expected not to overlap.
+ */
+export interface StorageChanges<S extends Schema = Entities> {
+  save?: { [K in CollectionName]?: readonly S[K][] };
+  remove?: { [K in CollectionName]?: readonly string[] };
 }
 
 /**
@@ -34,6 +45,8 @@ export interface Collection<T extends StoredRecord> {
  */
 export interface Storage<S extends Schema = Entities> {
   collection<K extends CollectionName>(name: K): Collection<S[K]>;
+  /** Applies every change, or none if any part fails: one change to the data, one Undo. */
+  write(changes: StorageChanges<S>): Promise<void>;
   /** Removes everything on this device: "also clear data" on logout, reset vault. */
   clear(): Promise<void>;
 }

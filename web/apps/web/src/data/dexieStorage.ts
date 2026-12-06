@@ -4,6 +4,7 @@ import {
   type CollectionName,
   type Entities,
   type Storage,
+  type StorageChanges,
 } from '@pillowfund/core';
 import Dexie from 'dexie';
 
@@ -37,7 +38,23 @@ export class DexieStorage implements Storage {
         await this.#db.transaction('rw', table, () => table.bulkPut([...records]));
       },
       delete: (id) => table.delete(id),
+      deleteMany: async (ids) => {
+        await this.#db.transaction('rw', table, () => table.bulkDelete([...ids]));
+      },
     };
+  }
+
+  /** One IndexedDB transaction across every table involved: a failure rolls all of it back. */
+  async write(changes: StorageChanges): Promise<void> {
+    const saves = Object.entries(changes.save ?? {});
+    const removes = Object.entries(changes.remove ?? {});
+    const names = new Set([...saves, ...removes].map(([name]) => name));
+    if (names.size === 0) return;
+    const tables = [...names].map((name) => this.#db.table(name));
+    await this.#db.transaction('rw', tables, async () => {
+      for (const [name, records] of saves) await this.#db.table(name).bulkPut([...records]);
+      for (const [name, ids] of removes) await this.#db.table(name).bulkDelete([...ids]);
+    });
   }
 
   async clear(): Promise<void> {

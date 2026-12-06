@@ -67,6 +67,40 @@ export function describeStorageContract(name: string, create: () => Storage | Pr
       expect((await transactions.getAll()).map((t) => t.id)).toEqual(['t2']);
     });
 
+    it('deletes many records at once, ignoring missing ones', async () => {
+      const transactions = storage.collection('transactions');
+      await transactions.putMany([
+        transaction('t1', -320),
+        transaction('t2', -2480),
+        transaction('t3', -150),
+      ]);
+      await transactions.deleteMany(['t1', 't3', 'never-existed']);
+      expect((await transactions.getAll()).map((t) => t.id)).toEqual(['t2']);
+    });
+
+    it('writes saves and deletes across collections together', async () => {
+      await storage.collection('transactions').putMany([transaction('t1', -320)]);
+      await storage.write({
+        save: { accounts: [account], transactions: [transaction('t2', -2480)] },
+        remove: { transactions: ['t1'] },
+      });
+      expect(await storage.collection('accounts').getAll()).toEqual([account]);
+      expect((await storage.collection('transactions').getAll()).map((t) => t.id)).toEqual(['t2']);
+    });
+
+    it('changes nothing when part of a write fails', async () => {
+      await storage.collection('transactions').putMany([transaction('t1', -320)]);
+      const broken = { ...transaction('t3', -150), id: undefined } as unknown as Transaction;
+      await expect(
+        storage.write({
+          save: { accounts: [account], transactions: [transaction('t2', -2480), broken] },
+          remove: { transactions: ['t1'] },
+        }),
+      ).rejects.toThrow();
+      expect(await storage.collection('accounts').getAll()).toEqual([]);
+      expect((await storage.collection('transactions').getAll()).map((t) => t.id)).toEqual(['t1']);
+    });
+
     it('keeps collections apart', async () => {
       await storage.collection('accounts').put(account);
       expect(await storage.collection('transactions').getAll()).toEqual([]);

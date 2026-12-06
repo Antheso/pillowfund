@@ -164,5 +164,11 @@ export { createI18n, messages, type I18n } from './i18n/i18n.ts';
 export { detectLocale, intlLocales, locales, type Locale } from './i18n/locale.ts';
 
 // Storage
-export type { Collection, Schema, Storage, StoredRecord } from './storage/storage.ts';
+export type {
+  Collection,
+  Schema,
+  Storage,
+  StorageChanges,
+  StoredRecord,
+} from './storage/storage.ts';
 export { MemoryStorage } from './storage/memory.ts';
