@@ -7,9 +7,8 @@ const columns = ['Date', 'Beneficiary', 'Details', 'Amount', 'Currency', 'D/K', 
 /**
  * Swedbank Lithuania's account statement. The unnamed second column is the row type: only
  * `20` is a transaction; `10` is the balance at the start of the first day, and the last rows
- * are totals. Amounts are
- * positive and D/K gives the direction. Card payments repeat the payee in Details along with
- * masked card digits, so those details aren't kept as a note.
+ * are totals. Amounts are positive and D/K gives the direction. Card payments repeat the payee
+ * in Details along with masked card digits, so those details aren't kept as a note.
  */
 export const swedbankLt: BankFormat = {
   id: 'swedbank-lt',
@@ -47,10 +46,14 @@ export const swedbankLt: BankFormat = {
 function openingBalance(cell: (name: string) => string): ReadRow {
   const date = parseBankDate(cell('Date'), 'YYYY-MM-DD');
   const amount = parseBankAmount(cell('Amount'), '.');
-  if (date === null || amount === null) return { kind: 'skip' };
+  const sign = cell('D/K');
+  if (date === null || amount === null || (sign !== 'D' && sign !== 'K')) return { kind: 'skip' };
   return {
     kind: 'balance',
-    date: previousDay(date),
-    balance: cell('D/K') === 'D' ? -amount : amount,
+    stated: {
+      date: previousDay(date),
+      balance: sign === 'D' ? -amount : amount,
+      currency: currencyCode(cell('Currency')),
+    },
   };
 }

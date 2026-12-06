@@ -67,7 +67,16 @@ export function hasWork(state: WizardState): boolean {
 
 /** The rows going into the account: all of them, or the chosen group's (a Revolut product). */
 export function rowsOf(read: FileRead, group: string | null): ImportRow[] {
-  return group === null ? read.rows : read.rows.filter((row) => row.group === group);
+  return inGroup(read.rows, group);
+}
+
+/** The file's pending payments for the account, as `rowsOf` picks its rows. */
+export function pendingOf(read: FileRead, group: string | null): ImportRow[] {
+  return inGroup(read.pending, group);
+}
+
+function inGroup(rows: ImportRow[], group: string | null): ImportRow[] {
+  return group === null ? rows : rows.filter((row) => row.group === group);
 }
 
 export type CurrencyProblem =

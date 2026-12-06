@@ -23,11 +23,12 @@ describe('swedbankLt', () => {
     const [header = [], opening = []] = parseCsv(csv);
     expect(swedbankLt.read(opening, header)).toEqual({
       kind: 'balance',
-      date: '2026-10-31',
-      balance: 50000,
+      stated: { date: '2026-10-31', balance: 50000, currency: 'EUR' },
     });
     const overdrawn = opening.map((cell) => (cell === 'K' ? 'D' : cell));
-    expect(swedbankLt.read(overdrawn, header)).toMatchObject({ balance: -50000 });
+    expect(swedbankLt.read(overdrawn, header)).toMatchObject({ stated: { balance: -50000 } });
+    const unsigned = opening.map((cell) => (cell === 'K' ? '' : cell));
+    expect(swedbankLt.read(unsigned, header)).toEqual({ kind: 'skip' });
   });
 
   it('takes the sign from D/K and keys rows by Record ID', () => {

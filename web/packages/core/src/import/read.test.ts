@@ -21,6 +21,7 @@ describe('readFile', () => {
     expect(result.skipped).toBe(1);
     expect(result.invalidRows).toEqual([3]);
     expect(result.balances).toEqual([]);
+    expect(result.pending.map((row) => row.text)).toEqual(['Book Nook']);
   });
 
   it('collects the balances a file states, counting their rows as skipped', () => {
@@ -30,7 +31,7 @@ describe('readFile', () => {
 `;
     const result = readFile(bytes(swedbank), formats);
     if (result.kind !== 'read') throw new Error(result.kind);
-    expect(result.balances).toEqual([{ date: '2026-10-31', balance: 50000 }]);
+    expect(result.balances).toEqual([{ date: '2026-10-31', balance: 50000, currency: 'EUR' }]);
     expect(result.skipped).toBe(1);
   });
 

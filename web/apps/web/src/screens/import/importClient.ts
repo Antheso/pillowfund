@@ -6,10 +6,10 @@ import {
   presetFormat,
   readFile,
   readRows,
-  type BalancePoint,
   type DraftInput,
   type ImportPreset,
   type ImportRow,
+  type StatedBalance,
   type NameInput,
   type NamedDraft,
   type TransferMatchInput,
@@ -20,7 +20,8 @@ export interface ReadRows {
   rows: ImportRow[];
   skipped: number;
   invalidRows: number[];
-  balances: BalancePoint[];
+  balances: StatedBalance[];
+  pending: ImportRow[];
 }
 
 export type ReadResult =

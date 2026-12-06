@@ -25,6 +25,7 @@ import { UploadStep } from './UploadStep';
 import {
   currencyProblem,
   hasWork,
+  pendingOf,
   rowsOf,
   type FileRead,
   type LoadedFile,
@@ -128,7 +129,10 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
     );
     const startingPoint = startingPointOffer(
       target,
-      fileBalance(rows, next.read.balances, target.currency),
+      fileBalance(
+        { rows, stated: next.read.balances, pending: pendingOf(next.read, next.group) },
+        target.currency,
+      ),
     );
     setState({ step: 'review', ...next, drafts, startingPoint, useStartingPoint: false });
   };
@@ -137,7 +141,6 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
     work(async () => {
       const changes = importChanges(drafts, state.accountId, transactions);
       const rules = await payeeRulesFrom(drafts, payeeRules);
-      const account = accounts.find((candidate) => candidate.id === state.accountId);
       const restarted = account &&
         startingPoint && {
           before: account,

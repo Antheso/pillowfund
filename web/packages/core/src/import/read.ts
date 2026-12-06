@@ -1,7 +1,6 @@
 import { parseCsv } from './csv.ts';
 import { decodeFile } from './decode.ts';
-import type { BalancePoint } from './balance.ts';
-import type { BankFormat, ImportRow } from './types.ts';
+import type { BankFormat, ImportRow, StatedBalance } from './types.ts';
 
 export const maxFileBytes = 5 * 1024 * 1024;
 export const maxRows = 20_000;
@@ -12,7 +11,9 @@ export interface ReadRowsResult {
   /** Rows the format leaves out on purpose: pending, opening balances, totals. */
   skipped: number;
   /** Balances the file states in rows of their own, such as an opening balance. */
-  balances: BalancePoint[];
+  balances: StatedBalance[];
+  /** Payments not completed yet, which the file's balances leave out. */
+  pending: ImportRow[];
   /** 1-based data row numbers (the header isn't counted) the format couldn't read. */
   invalidRows: number[];
 }
@@ -51,7 +52,8 @@ export function readRows(
 ): ReadRowsResult {
   const rows: ImportRow[] = [];
   const invalidRows: number[] = [];
-  const balances: BalancePoint[] = [];
+  const balances: StatedBalance[] = [];
+  const pending: ImportRow[] = [];
   let skipped = 0;
   cells.forEach((rowCells, index) => {
     const result = format.read(rowCells, header);
@@ -59,8 +61,9 @@ export function readRows(
     else if (result.kind === 'invalid') invalidRows.push(index + 1);
     else {
       skipped += 1;
-      if (result.kind === 'balance') balances.push({ date: result.date, balance: result.balance });
+      if (result.kind === 'balance') balances.push(result.stated);
+      if (result.kind === 'pending') pending.push(result.row);
     }
   });
-  return { format, rows, skipped, invalidRows, balances };
+  return { format, rows, skipped, invalidRows, balances, pending };
 }
