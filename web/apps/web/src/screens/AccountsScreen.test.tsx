@@ -116,7 +116,6 @@ describe('Accounts: edit, archive, delete', () => {
       openingBalance: 20_000,
       openingDate: '2026-11-03',
     });
-    // Transactions on or before the starting date are already in the starting balance.
     const row = screen.getByText('Everyday card').closest('li') as HTMLElement;
     expect(within(row).getByText('€200.00')).toBeInTheDocument();
   });

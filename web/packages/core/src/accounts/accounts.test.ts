@@ -74,7 +74,7 @@ describe('accountBalance', () => {
 
   it("matches the bank after adding an account and importing today's rows", () => {
     // The bank shows €100 at 18:00, after a €3.20 coffee that morning.
-    const card = { ...newAccount({ ...input, openingBalance: 10_000, openingDate: '2026-12-06' }) };
+    const card = newAccount({ ...input, openingBalance: 10_000, openingDate: '2026-12-06' });
     const imported = [tx(card.id, '2026-12-05', -4_000), tx(card.id, '2026-12-06', -320)];
     expect(accountBalance(card, imported)).toBe(10_000);
   });
