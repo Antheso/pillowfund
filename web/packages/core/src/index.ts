@@ -89,6 +89,15 @@ export {
   type TransferInput,
   type TransferProblems,
 } from './transactions/transfers.ts';
+export {
+  editedRecords,
+  editorChanges,
+  editorStart,
+  type EditDirection,
+  type EditorContext,
+  type EditorSave,
+  type EditorStart,
+} from './transactions/editing.ts';
 
 // Import
 export { bundledFormats } from './import/formats/index.ts';

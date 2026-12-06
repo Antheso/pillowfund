@@ -1,22 +1,21 @@
 import {
   amountInputText,
-  editTransaction,
+  editedRecords,
+  editorChanges,
+  editorStart,
   guessCategory,
   isIsoDate,
   maxNoteLength,
   maxPayeeLength,
-  newTransaction,
   parseMoney,
-  leaveTransfer,
   pickAccount,
   transactionProblems,
   transferProblems,
-  transferRecords,
-  transferSides,
+  type EditDirection,
+  type EditorSave,
   type IsoDate,
   type Transaction,
   type TransactionInput,
-  type TransferChanges,
   type TransferInput,
 } from '@pillowfund/core';
 import { useId, useState, type SubmitEvent } from 'react';
@@ -41,7 +40,6 @@ import {
 } from '@/data/queries';
 import { cn } from '@/lib/utils';
 
-type Direction = 'out' | 'in' | 'transfer';
 type Errors = Partial<
   Record<'amount' | 'payee' | 'toAccount' | 'received' | 'date' | 'note', string>
 >;
@@ -90,52 +88,41 @@ function EditorForm({
   const id = useId();
   const formId = `${id}-form`;
 
-  const sides = original?.transferId !== undefined ? transferSides(original, transactions) : null;
-  const existing = sides
-    ? [sides.from, sides.to].filter((side) => side !== undefined)
-    : original
-      ? [original]
-      : [];
+  const isTransfer = original?.transferId !== undefined;
+  const existing = editedRecords(original, transactions);
   const usedAccounts = new Set(existing.map((side) => side.accountId));
 
   // Archived accounts and categories aren't offered, except the ones this transaction uses.
   const accounts = allAccounts
     .filter((account) => !account.archived || usedAccounts.has(account.id))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const canTransfer = sides !== null || allAccounts.filter((a) => !a.archived).length >= 2;
+  const canTransfer = isTransfer || allAccounts.filter((a) => !a.archived).length >= 2;
 
-  const [direction, setDirection] = useState<Direction>(
-    sides ? 'transfer' : original && original.amount > 0 ? 'in' : 'out',
+  const [start] = useState(() =>
+    editorStart(original, {
+      transactions,
+      accounts,
+      defaultAccountId:
+        pickAccount({
+          accounts,
+          transactions,
+          mainCurrency: settings.mainCurrency,
+          preferredId: lastQuickAddAccount(),
+        })?.id ?? '',
+      defaultDate,
+    }),
   );
-  const [amountText, setAmountText] = useState(() => {
-    const amount = sides?.from?.amount ?? original?.amount;
-    return amount === undefined ? '' : amountInputText(Math.abs(amount), locale);
-  });
-  const [payee, setPayee] = useState(sides ? '' : (original?.payee ?? ''));
-  // `undefined`: not chosen yet, so a new transaction gets a guess from its payee.
-  const [chosenCategory, setChosenCategory] = useState<string | null | undefined>(
-    original ? original.categoryId : undefined,
-  );
-  const [accountId, setAccountId] = useState(
-    () =>
-      sides?.from?.accountId ??
-      original?.accountId ??
-      pickAccount({
-        accounts,
-        transactions,
-        mainCurrency: settings.mainCurrency,
-        preferredId: lastQuickAddAccount(),
-      })?.id ??
-      '',
-  );
-  const [toAccountId, setToAccountId] = useState(
-    () => sides?.to?.accountId ?? accounts.find((other) => other.id !== accountId)?.id ?? '',
-  );
-  const [receivedText, setReceivedText] = useState(
-    sides?.to ? amountInputText(sides.to.amount, locale) : '',
-  );
-  const [date, setDate] = useState<string>(original?.date ?? defaultDate);
-  const [note, setNote] = useState(original?.note ?? '');
+  const inputText = (cents: number | null) =>
+    cents === null ? '' : amountInputText(cents, locale);
+  const [direction, setDirection] = useState<EditDirection>(start.direction);
+  const [amountText, setAmountText] = useState(inputText(start.amount));
+  const [payee, setPayee] = useState(start.payee);
+  const [chosenCategory, setChosenCategory] = useState(start.categoryId);
+  const [accountId, setAccountId] = useState(start.accountId);
+  const [toAccountId, setToAccountId] = useState(start.toAccountId);
+  const [receivedText, setReceivedText] = useState(inputText(start.received));
+  const [date, setDate] = useState<string>(start.date);
+  const [note, setNote] = useState(start.note);
   const [errors, setErrors] = useState<Errors>({});
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -158,11 +145,10 @@ function EditorForm({
 
   const payees = pastPayees(transactions);
 
-  const apply = (changes: TransferChanges) => {
-    saveChanges.mutate(
-      { save: { transactions: changes.save }, remove: { transactions: changes.remove } },
-      { onSuccess: onDone },
-    );
+  const apply = (save: EditorSave) => {
+    saveChanges.mutate(editorChanges(original, transactions, allAccounts, save), {
+      onSuccess: onDone,
+    });
   };
 
   const showErrors = (found: Errors, order: readonly (keyof Errors)[]) => {
@@ -199,7 +185,7 @@ function EditorForm({
     };
     if (showErrors(found, ['toAccount', 'amount', 'received', 'date', 'note'])) return;
     if (problems.fromAccountId) return;
-    apply(transferRecords(input, allAccounts, existing));
+    apply({ kind: 'transfer', input });
   };
 
   const submitTransaction = () => {
@@ -222,11 +208,7 @@ function EditorForm({
     };
     if (showErrors(found, ['amount', 'payee', 'date', 'note'])) return;
     if (problems.accountId) return; // No account to pick: the select shows that already.
-    if (sides && original) apply(leaveTransfer(original, existing, input));
-    else {
-      const record = original ? editTransaction(original, input) : newTransaction(input);
-      apply({ save: [record], remove: [] });
-    }
+    apply({ kind: 'transaction', input });
   };
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -286,7 +268,7 @@ function EditorForm({
         onSuccess: () => {
           onDone();
           toast({
-            message: sides ? t('toast.deletedTransfer') : t('toast.deleted'),
+            message: isTransfer ? t('toast.deletedTransfer') : t('toast.deleted'),
             action: { label: t('toast.undo'), run: () => writer.save('transactions', removed) },
           });
         },
@@ -302,7 +284,7 @@ function EditorForm({
         className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-4"
       >
         <p id={`${id}-delete-question`} className="text-body">
-          {sides ? t('editor.deleteTransferConfirm') : t('editor.deleteConfirm')}
+          {isTransfer ? t('editor.deleteTransferConfirm') : t('editor.deleteConfirm')}
         </p>
         <div className="flex flex-wrap gap-3">
           <Button
