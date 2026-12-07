@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   editTransaction,
   newTransaction,
@@ -42,10 +42,18 @@ describe('transactionProblems', () => {
 });
 
 describe('newTransaction', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('is stamped with when it was added', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-06T09:14:03.120Z') });
+    expect(newTransaction(valid).createdAt).toBe('2026-12-06T09:14:03.120Z');
+  });
+
   it('builds a record with a new ID and a trimmed payee', () => {
     const transaction = newTransaction(valid);
     expect(transaction).toEqual({
       id: expect.any(String),
+      createdAt: expect.any(String),
       accountId: 'account-1',
       date: '2026-12-03',
       amount: -1250,
@@ -69,6 +77,13 @@ describe('notes', () => {
 });
 
 describe('editTransaction', () => {
+  it('keeps when it was added', () => {
+    const original = { ...newTransaction(valid), createdAt: '2026-11-01T10:00:00.000Z' };
+    expect(editTransaction(original, { ...valid, payee: 'Tea' }).createdAt).toBe(
+      '2026-11-01T10:00:00.000Z',
+    );
+  });
+
   it('applies the edits, keeping the ID, import hash, import and transfer link', () => {
     const original = {
       ...newTransaction({ ...valid, note: 'old' }),
@@ -84,6 +99,7 @@ describe('editTransaction', () => {
     });
     expect(edited).toEqual({
       id: original.id,
+      createdAt: original.createdAt,
       accountId: 'account-1',
       date: '2026-12-03',
       amount: 300,

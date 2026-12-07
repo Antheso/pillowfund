@@ -37,6 +37,7 @@ const spent = (payee: string, categoryId: string, date = '2026-10-01'): Transact
   amount: -500,
   payee,
   categoryId,
+  createdAt: '2026-01-01T00:00:00.000Z',
 });
 
 const input = (fields: Partial<NameInput> = {}): NameInput => ({

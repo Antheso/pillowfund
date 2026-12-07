@@ -1,6 +1,7 @@
 import {
   listItems,
   monthOf,
+  newestFirst,
   previousDay,
   type Account,
   type Category,
@@ -37,7 +38,7 @@ export function RecentCard(props: {
 
   const month = props.transactions
     .filter((transaction) => monthOf(transaction.date) === props.month)
-    .toSorted((a, b) => b.date.localeCompare(a.date));
+    .toSorted(newestFirst);
   const recent = listItems(month, props.transactions).slice(0, maxItems);
 
   const days = groupByDay(recent);

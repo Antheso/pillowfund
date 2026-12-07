@@ -39,6 +39,7 @@ const tx = (fields: Partial<Transaction> & Pick<Transaction, 'date' | 'amount'>)
   accountId: 'swed',
   payee: 'Shop',
   categoryId: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
   ...fields,
 });
 
@@ -58,6 +59,34 @@ const december = [
 const all = [tx({ date: '2026-11-30', amount: -100, payee: 'Rimi' }), ...december];
 
 describe('queryTransactions', () => {
+  it('lists the latest added first within a day', () => {
+    const day = [
+      tx({
+        date: '2026-12-03',
+        amount: -100,
+        payee: 'First',
+        createdAt: '2026-12-03T08:00:00.000Z',
+      }),
+      tx({
+        date: '2026-12-03',
+        amount: -200,
+        payee: 'Third',
+        createdAt: '2026-12-03T18:00:00.000Z',
+      }),
+      tx({
+        date: '2026-12-03',
+        amount: -300,
+        payee: 'Second',
+        createdAt: '2026-12-03T12:00:00.000Z',
+      }),
+    ];
+    expect(queryTransactions(day, { month: '2026-12' }).map((t) => t.payee)).toEqual([
+      'Third',
+      'Second',
+      'First',
+    ]);
+  });
+
   it("returns the month's transactions, newest first", () => {
     expect(queryTransactions(all, { month: '2026-12' }).map((t) => t.date)).toEqual([
       '2026-12-03',

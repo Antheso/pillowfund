@@ -68,6 +68,15 @@ describe('Home', () => {
     expect(card.getByText('−₴1,250.00')).toBeInTheDocument();
   });
 
+  it('lists a quick add first in Recent, ahead of earlier ones that day', async () => {
+    const { user } = await renderApp('/', { sample: true });
+    vi.setSystemTime(new Date(2026, 11, 20, 10, 5));
+    await user.type(screen.getByLabelText('Quick add'), '4 bakery{Enter}');
+    const recent = screen.getByRole('heading', { name: 'Recent' }).closest('section');
+    const [first] = within(recent as HTMLElement).getAllByRole('listitem');
+    expect(first).toHaveTextContent('Bakery');
+  });
+
   it('moves between months', async () => {
     const { user } = await renderApp('/', { sample: true });
     await user.click(screen.getByRole('button', { name: 'Previous month' }));
