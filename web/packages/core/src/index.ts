@@ -193,5 +193,5 @@ export type {
   StorageChanges,
   StoredRecord,
 } from './storage/storage.ts';
-export { applyChanges, changedCollections } from './storage/storage.ts';
+export { applyChanges, changedCollections, inverseOf } from './storage/storage.ts';
 export { MemoryStorage } from './storage/memory.ts';

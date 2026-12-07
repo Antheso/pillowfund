@@ -140,17 +140,10 @@ describe('accountDeletion', () => {
     ]);
   });
 
-  it('keeps everything it changes as it was, for Undo', () => {
-    const deletion = accountDeletion(account, transactions);
-    expect(deletion.before.map((transaction) => transaction.id)).toEqual(['coffee', 'out', 'in']);
-    expect(deletion.before[2]).toBe(transactions[2]);
-  });
-
   it('changes nothing for an account with no transactions', () => {
     expect(accountDeletion({ ...account, id: 'empty' }, transactions)).toEqual({
       remove: [],
       save: [],
-      before: [],
     });
   });
 });

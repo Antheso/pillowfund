@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { useCollection, useSaveRecords, useSettings } from '@/data/queries';
+import { useCollection, useSettings, useWrite } from '@/data/queries';
 
 type Errors = { name?: string; balance?: string; date?: string };
 
@@ -89,7 +89,7 @@ function AccountForm(props: {
   const locale = useLocale();
   const settings = useSettings();
   const transactions = useCollection('transactions');
-  const save = useSaveRecords('accounts');
+  const save = useWrite();
   const id = useId();
   const original = props.account;
 
@@ -132,7 +132,7 @@ function AccountForm(props: {
       return;
     }
     const account = original ? editAccount(original, input) : newAccount(input);
-    save.mutate([account], { onSuccess: () => props.onSaved(account) });
+    save.mutate({ save: { accounts: [account] } }, { onSuccess: () => props.onSaved(account) });
   };
 
   const describedBy = (field: 'balance' | 'date') =>

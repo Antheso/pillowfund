@@ -82,14 +82,12 @@ export function editAccount(account: Account, input: AccountInput): Account {
   return { ...account, ...input, name: input.name.trim() };
 }
 
-/** What deleting an account changes, and what Undo puts back. */
+/** What deleting an account changes. */
 export interface AccountDeletion {
   /** IDs of the account's own transactions. */
   remove: string[];
   /** The other sides of its transfers, now plain transactions. */
   save: Transaction[];
-  /** The account's transactions and the other sides as they were, for Undo. */
-  before: Transaction[];
 }
 
 /**
@@ -112,6 +110,5 @@ export function accountDeletion(
   return {
     remove: own.map((transaction) => transaction.id),
     save: others.map((transaction) => unlinkedSide(transaction, account.name)),
-    before: [...own, ...others],
   };
 }

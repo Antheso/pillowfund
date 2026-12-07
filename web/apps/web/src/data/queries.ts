@@ -1,6 +1,7 @@
 import {
   applyChanges,
   changedCollections,
+  inverseOf,
   collectionNames,
   SETTINGS_ID,
   type CollectionName,
@@ -60,10 +61,11 @@ export function useSettings(): Settings {
 }
 
 export interface RecordWriter {
-  save<K extends CollectionName>(name: K, records: readonly Entities[K][]): Promise<void>;
-  remove(name: CollectionName, ids: readonly string[]): Promise<void>;
-  /** Saves and deletes across collections, all or nothing. */
-  write(changes: StorageChanges): Promise<void>;
+  /**
+   * Saves and deletes across collections, all or nothing. Resolves to the write that undoes
+   * it, worked out from the records as they were just before.
+   */
+  write(changes: StorageChanges): Promise<StorageChanges>;
 }
 
 /**
@@ -75,44 +77,28 @@ export interface RecordWriter {
 export function useRecordWriter(): RecordWriter {
   const storage = useStorage();
   const queryClient = useQueryClient();
-  const write = async (changes: StorageChanges) => {
-    await storage.write(changes);
-    // A copy, as storage keeps: a caller changing its objects later can't change the cache.
-    const written = structuredClone(changes);
-    for (const name of changedCollections(changes)) {
-      queryClient.setQueryData<StoredRecord[]>(collectionKey(name), (records = []) =>
-        applyChanges(records, written, name),
-      );
-    }
-  };
   return {
-    save: (name, records) => write({ save: { [name]: records } }),
-    remove: (name, ids) => write({ remove: { [name]: ids } }),
-    write,
+    write: async (changes) => {
+      // The cache holds exactly what storage holds, so it tells what the write replaces.
+      const undo = inverseOf(
+        changes,
+        (name) => queryClient.getQueryData<Entities[typeof name][]>(collectionKey(name)) ?? [],
+      );
+      await storage.write(changes);
+      // A copy, as storage keeps: a caller changing its objects later can't change the cache.
+      const written = structuredClone(changes);
+      for (const name of changedCollections(changes)) {
+        queryClient.setQueryData<StoredRecord[]>(collectionKey(name), (records = []) =>
+          applyChanges(records, written, name),
+        );
+      }
+      return undo;
+    },
   };
 }
 
-/** Saves records (inserting or replacing by `id`), as a mutation with pending state. */
-export function useSaveRecords<K extends CollectionName>(name: K) {
-  const writer = useRecordWriter();
-  return useMutation({
-    mutationFn: (records: readonly Entities[K][]) => writer.save(name, records),
-  });
-}
-
-/** Saves and deletes across collections, all or nothing, as a mutation with pending state. */
-export function useWriteChanges() {
+/** `RecordWriter.write` as a mutation, with pending state; its data is the undoing write. */
+export function useWrite() {
   const writer = useRecordWriter();
   return useMutation({ mutationFn: (changes: StorageChanges) => writer.write(changes) });
-}
-
-/**
- * Deletes records by `id`, as a mutation with pending state. (With sync in build step 10,
- * deletes become tombstones so other devices learn about them.)
- */
-export function useDeleteRecords<K extends CollectionName>(name: K) {
-  const writer = useRecordWriter();
-  return useMutation({
-    mutationFn: (ids: readonly string[]) => writer.remove(name, ids),
-  });
 }

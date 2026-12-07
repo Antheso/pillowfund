@@ -7,17 +7,9 @@ import {
   type Transaction,
 } from '@pillowfund/core';
 
-export interface ImportChanges {
-  /** Everything to save: the new transactions and the existing sides they link to. */
-  save: Transaction[];
-  /** The new transactions' IDs, which Undo removes. */
-  added: string[];
-  /** The existing sides as they were, which Undo puts back. */
-  before: Transaction[];
-}
-
 /**
- * What importing the ticked drafts changes. They all share one new import ID, for Undo. A
+ * The transactions importing the ticked drafts saves: the new ones, and the existing sides
+ * they link to. The new ones all share one new import ID. A
  * ticked transfer link turns the row and the existing transaction into the two sides of a
  * transfer; if that transaction has changed since Review (deleted, or linked elsewhere), the
  * row imports as a plain transaction instead.
@@ -30,7 +22,7 @@ export function importChanges(
   drafts: readonly NamedDraft[],
   accountId: string,
   transactions: readonly Transaction[],
-): ImportChanges {
+): Transaction[] {
   const importId = newId();
   const count = drafts.filter((draft) => draft.include).length;
   const fileNewestFirst = (drafts[0]?.row.date ?? '') > (drafts.at(-1)?.row.date ?? '');
@@ -42,7 +34,7 @@ export function importChanges(
     return new Date(start + step).toISOString();
   };
   const byId = new Map(transactions.map((transaction) => [transaction.id, transaction]));
-  const changes: ImportChanges = { save: [], added: [], before: [] };
+  const save: Transaction[] = [];
   for (const draft of drafts) {
     if (!draft.include) continue;
     const { row, importHash, payee, resolvedPayee, categoryId } = draft;
@@ -60,14 +52,12 @@ export function importChanges(
       importHash,
       importId,
     };
-    changes.added.push(record.id);
     const other = draft.transfer?.link ? byId.get(draft.transfer.transactionId) : undefined;
     if (other && other.transferId === undefined) {
-      changes.save.push(...linkSides(record, other));
-      changes.before.push(other);
+      save.push(...linkSides(record, other));
     } else {
-      changes.save.push(record);
+      save.push(record);
     }
   }
-  return changes;
+  return save;
 }

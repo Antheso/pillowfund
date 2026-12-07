@@ -43,12 +43,12 @@ export function AccountsScreen() {
   const archivedId = useId();
 
   const setArchived = async (account: Account, archived: boolean) => {
-    await writer.save('accounts', [{ ...account, archived }]);
+    const undo = await writer.write({ save: { accounts: [{ ...account, archived }] } });
     toast({
       message: t(archived ? 'toast.accountArchived' : 'toast.accountUnarchived', {
         name: account.name,
       }),
-      action: { label: t('toast.undo'), run: () => writer.save('accounts', [account]) },
+      action: { label: t('toast.undo'), run: () => writer.write(undo) },
     });
   };
 
@@ -56,7 +56,7 @@ export function AccountsScreen() {
     const { account, deletion } = deleting;
     if (!account || !deletion) return;
     setDeleting((current) => ({ ...current, open: false }));
-    await writer.write({
+    const undo = await writer.write({
       save: { transactions: deletion.save },
       remove: { transactions: deletion.remove, accounts: [account.id] },
     });
@@ -64,7 +64,7 @@ export function AccountsScreen() {
       message: t('toast.accountDeleted', { name: account.name }),
       action: {
         label: t('toast.undo'),
-        run: () => writer.write({ save: { accounts: [account], transactions: deletion.before } }),
+        run: () => writer.write(undo),
       },
     });
   };

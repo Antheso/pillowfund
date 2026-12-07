@@ -94,7 +94,7 @@ export function MapStep(props: {
         setNoneRead(true);
         return;
       }
-      if (mapping.remember) await writer.save('importPresets', [preset]);
+      if (mapping.remember) await writer.write({ save: { importPresets: [preset] } });
       await props.onReview({
         accountId: state.accountId,
         file,

@@ -32,13 +32,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { useToast } from '@/components/toast/toastContext';
 import { useOpeningKey } from '@/components/useOpeningKey';
-import {
-  useCollection,
-  useDeleteRecords,
-  useRecordWriter,
-  useSettings,
-  useWriteChanges,
-} from '@/data/queries';
+import { useCollection, useRecordWriter, useSettings, useWrite } from '@/data/queries';
 import { cn } from '@/lib/utils';
 
 type Errors = Partial<
@@ -84,8 +78,8 @@ function EditorForm({
   const allAccounts = useCollection('accounts');
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
-  const saveChanges = useWriteChanges();
-  const remove = useDeleteRecords('transactions');
+  const saveChanges = useWrite();
+  const remove = useWrite();
   const id = useId();
   const formId = `${id}-form`;
 
@@ -261,15 +255,14 @@ function EditorForm({
   );
 
   const deleteAll = () => {
-    const removed = existing;
     remove.mutate(
-      removed.map((side) => side.id),
+      { remove: { transactions: existing.map((side) => side.id) } },
       {
-        onSuccess: () => {
+        onSuccess: (undo) => {
           onDone();
           toast({
             message: isTransfer ? t('toast.deletedTransfer') : t('toast.deleted'),
-            action: { label: t('toast.undo'), run: () => writer.save('transactions', removed) },
+            action: { label: t('toast.undo'), run: () => writer.write(undo) },
           });
         },
       },

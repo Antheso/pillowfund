@@ -5,6 +5,7 @@ import {
   pickAccount,
   toIsoDate,
   type Category,
+  type StorageChanges,
 } from '@pillowfund/core';
 import { useId, useState, type Ref, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +16,7 @@ import { CategoryOptions } from '@/components/CategoryOptions';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { useCollection, useRecordWriter, useSaveRecords, useSettings } from '@/data/queries';
+import { useCollection, useRecordWriter, useSettings, useWrite } from '@/data/queries';
 import { cn } from '@/lib/utils';
 import { lastQuickAddAccount, rememberQuickAddAccount } from './lastAccount';
 
@@ -56,7 +57,7 @@ export function QuickAddForm({
     .sort((a, b) => a.name.localeCompare(b.name));
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
-  const save = useSaveRecords('transactions');
+  const save = useWrite();
   const writer = useRecordWriter();
   const id = useId();
 
@@ -66,7 +67,7 @@ export function QuickAddForm({
   const [tried, setTried] = useState(false);
   /** The last one added, for the status line and Undo. */
   const [added, setAdded] = useState<{
-    id: string;
+    undo: StorageChanges;
     text: { amount: string; payee: string };
     undone: boolean;
   } | null>(null);
@@ -125,19 +126,22 @@ export function QuickAddForm({
       payee,
       categoryId,
     });
-    save.mutate([transaction], {
-      onSuccess: () => {
-        rememberQuickAddAccount(account.id);
-        setText('');
-        setChoice(null);
-        setTried(false);
-        setAdded({
-          id: transaction.id,
-          text: { amount: formatMoney(amount, account.currency, { sign: 'always' }), payee },
-          undone: false,
-        });
+    save.mutate(
+      { save: { transactions: [transaction] } },
+      {
+        onSuccess: (undo) => {
+          rememberQuickAddAccount(account.id);
+          setText('');
+          setChoice(null);
+          setTried(false);
+          setAdded({
+            undo,
+            text: { amount: formatMoney(amount, account.currency, { sign: 'always' }), payee },
+            undone: false,
+          });
+        },
       },
-    });
+    );
   };
 
   return (
@@ -256,7 +260,7 @@ export function QuickAddForm({
             onClick={() => {
               setAdded({ ...added, undone: true });
               document.getElementById(inputId)?.focus();
-              void writer.remove('transactions', [added.id]);
+              void writer.write(added.undo);
             }}
           >
             {t('quickAdd.undo')}
