@@ -25,8 +25,9 @@ const account = (id: string, name: string, currency: Account['currency']): Accou
 
 const seed = (transactions: Transaction[] = [], others: Account[] = []) =>
   async function (storage: Storage) {
-    await storage.collection('accounts').putMany([account('revolut', 'Revolut', 'EUR'), ...others]);
-    await storage.collection('transactions').putMany(transactions);
+    await storage.write({
+      save: { accounts: [account('revolut', 'Revolut', 'EUR'), ...others], transactions },
+    });
   };
 
 async function openWizard(transactions?: Transaction[], others?: Account[]) {

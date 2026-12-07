@@ -25,10 +25,9 @@ describe('setUpVault', () => {
   it('does nothing in a vault that is already set up', async () => {
     const storage = new MemoryStorage();
     await setUpVault(storage, { locale: 'en', preferredLanguages: ['en'] });
-    const categories = storage.collection('categories');
-    await categories.delete(defaultCategoryId('gifts'));
+    await storage.write({ remove: { categories: [defaultCategoryId('gifts')] } });
 
     expect(await setUpVault(storage, { locale: 'en', preferredLanguages: ['en'] })).toBe(false);
-    expect(await categories.get(defaultCategoryId('gifts'))).toBeUndefined();
+    expect(await storage.collection('categories').get(defaultCategoryId('gifts'))).toBeUndefined();
   });
 });

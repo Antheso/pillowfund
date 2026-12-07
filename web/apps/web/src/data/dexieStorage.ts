@@ -31,17 +31,6 @@ export class DexieStorage implements Storage {
     return {
       get: (id) => table.get(id),
       getAll: () => table.toArray(),
-      put: async (record) => {
-        await table.put(record);
-      },
-      // In one transaction, so a failure part-way stores none of them.
-      putMany: async (records) => {
-        await this.#db.transaction('rw', table, () => table.bulkPut([...records]));
-      },
-      delete: (id) => table.delete(id),
-      deleteMany: async (ids) => {
-        await this.#db.transaction('rw', table, () => table.bulkDelete([...ids]));
-      },
     };
   }
 
