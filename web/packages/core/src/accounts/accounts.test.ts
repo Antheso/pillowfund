@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Transaction } from '../model/types.ts';
 import {
   accountBalance,
+  accountChoices,
+  accountsByName,
   accountDeletion,
   accountProblems,
   editAccount,
@@ -145,5 +147,34 @@ describe('accountDeletion', () => {
       remove: [],
       save: [],
     });
+  });
+});
+
+describe('account choices', () => {
+  const account = (name: string, archived = false) => ({
+    ...newAccount({ ...input, name }),
+    archived,
+  });
+  const revolut = account('Revolut');
+  const cash = account('cash');
+  const monobank = account('Monobank', true);
+  const old = account('Old card', true);
+  const all = [revolut, monobank, cash, old];
+
+  it('sorts accounts by name, ignoring case', () => {
+    expect(accountsByName(all).map((a) => a.name)).toEqual([
+      'cash',
+      'Monobank',
+      'Old card',
+      'Revolut',
+    ]);
+  });
+
+  it('offers the active accounts by name', () => {
+    expect(accountChoices(all)).toEqual([cash, revolut]);
+  });
+
+  it('keeps the archived accounts a record already uses, in name order', () => {
+    expect(accountChoices(all, [monobank.id, revolut.id])).toEqual([cash, monobank, revolut]);
   });
 });

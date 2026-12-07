@@ -1,5 +1,4 @@
 import {
-  addMonths,
   groupings,
   groupTransactions,
   budgetMonthDates,
@@ -16,14 +15,14 @@ import {
   type Transaction,
   type TransactionGroup,
 } from '@pillowfund/core';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMediaQuery, wideScreen } from '@/app/media';
 import { useDayLabel, useFormatMoney } from '@/app/format';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
-import { MonthPicker } from '@/components/MonthPicker';
+import { MonthSwitcher } from '@/components/MonthSwitcher';
 import { TransactionRow, TransferRow } from '@/components/transactions/TransactionRows';
 import { Button } from '@/components/ui/button';
 import { useCollection, useSettings } from '@/data/queries';
@@ -78,30 +77,11 @@ export function TransactionsScreen() {
         <header className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
           <h1 className="text-page font-bold">{title}</h1>
           <div className="flex flex-1 items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('home.previousMonth')}
-              onClick={() => filters.setMonth(addMonths(filters.month, -1))}
-            >
-              <ChevronLeft aria-hidden="true" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('home.nextMonth')}
-              onClick={() => filters.setMonth(addMonths(filters.month, 1))}
-            >
-              <ChevronRight aria-hidden="true" />
-            </Button>
-            <span className="ml-2" aria-live="polite">
-              <MonthPicker
-                month={filters.month}
-                currentMonth={currentMonth}
-                onChange={filters.setMonth}
-                className="text-body font-semibold"
-              />
-            </span>
+            <MonthSwitcher
+              month={filters.month}
+              currentMonth={currentMonth}
+              onChange={filters.setMonth}
+            />
             <Button
               className="ml-auto"
               size={wide ? 'default' : 'icon'}

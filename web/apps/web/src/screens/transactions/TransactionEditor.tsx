@@ -1,4 +1,5 @@
 import {
+  accountChoices,
   amountInputText,
   editedRecords,
   editorChanges,
@@ -85,12 +86,12 @@ function EditorForm({
 
   const isTransfer = original?.transferId !== undefined;
   const existing = editedRecords(original, transactions);
-  const usedAccounts = new Set(existing.map((side) => side.accountId));
 
   // Archived accounts and categories aren't offered, except the ones this transaction uses.
-  const accounts = allAccounts
-    .filter((account) => !account.archived || usedAccounts.has(account.id))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const accounts = accountChoices(
+    allAccounts,
+    existing.map((side) => side.accountId),
+  );
   const context = { transactions, accounts };
   const canTransfer = isTransfer || allAccounts.filter((a) => !a.archived).length >= 2;
 
