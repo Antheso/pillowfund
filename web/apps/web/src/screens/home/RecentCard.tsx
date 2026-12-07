@@ -1,6 +1,6 @@
 import {
   listItems,
-  monthOf,
+  budgetMonthDates,
   newestFirst,
   previousDay,
   type Account,
@@ -14,6 +14,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useFormatDay, useFormatMoney } from '@/app/format';
+import { useSettings } from '@/data/queries';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/Card';
 import { useTransferText } from '@/components/useTransferText';
@@ -36,8 +37,9 @@ export function RecentCard(props: {
 
   const transferText = useTransferText(accounts);
 
+  const { first, last } = budgetMonthDates(props.month, useSettings().monthStartDay);
   const month = props.transactions
-    .filter((transaction) => monthOf(transaction.date) === props.month)
+    .filter((transaction) => transaction.date >= first && transaction.date <= last)
     .toSorted(newestFirst);
   const recent = listItems(month, props.transactions).slice(0, maxItems);
 

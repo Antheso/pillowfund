@@ -208,7 +208,11 @@ interface Settings {
 - Money is integer cents everywhere; floats never touch amounts.
 - Records that two offline devices could both create get deterministic IDs (budgets, default categories, settings), so sync merges them instead of duplicating. Payee rules work the same way: their ID comes from the bank text they match.
 - A transfer is two linked transactions sharing a `transferId`; it never counts as spending.
-- `monthStartDay` lets people budget payday to payday.
+- `monthStartDay` lets people budget payday to payday. Every month total, filter and heading uses budget months:
+  - A budget month runs from the start day to the day before the next one. Start days 1 to 31 are allowed; in a month shorter than the start day, the budget month starts on that month's last day (31 starts on 28 or 29 February).
+  - With start days 1 to 15 a budget month is named after the month it starts in (5 Dec – 4 Jan is December); with 16 to 31, after the month it ends in (25 Dec – 24 Jan is January, the month that payday's money is for). Consecutive budget months always get consecutive names, so none is skipped or named twice.
+  - When the start day isn't 1, a budget month's name is shown with its dates ("January · 25 Dec – 24 Jan").
+  - Budgets are keyed by the budget month's name, so changing the start day relabels nothing stored.
 - The optional name lives in the encrypted Settings record, so the server never sees it; account emails use a generic greeting. Without a name, the greeting says "friend" ("Good evening, friend").
 
 **Bank formats and payee names**
@@ -438,7 +442,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | Categories | Add, rename, group and archive categories; this month's spending per category | Transactions, filtered |
 | Accounts | Balances; add, edit, archive or delete accounts (deleting takes the account's transactions too, with Undo; a transfer's other side stays as a plain transaction) | Transactions, filtered; Import CSV |
 | Insights | Spending by category, 6-month trend; a friendly empty state until there's about a month of data | Transactions, filtered |
-| Settings | Name, email and password, sync and plan, Recovery Kit, main currency, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
+| Settings | Name, email and password, sync and plan, Recovery Kit, main currency, month start day, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
 
 **Overlays:** Quick add (`⌘K` on Mac, `Ctrl+K` on Windows and Linux, anywhere: it focuses the field on Home and opens a dialog elsewhere; `12.50 coffee` fills amount, payee and a guessed category), the transaction editor (a side drawer with every field, transfers, delete), and the Import CSV wizard (upload, map columns, preview with duplicates flagged, confirm). Quick add, deletes and imports confirm with a toast that offers Undo.
 

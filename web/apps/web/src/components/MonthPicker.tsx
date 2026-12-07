@@ -2,7 +2,8 @@ import { type YearMonth } from '@pillowfund/core';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFormatMonthTitle, useMonthNames } from '@/app/format';
+import { useFormatBudgetMonthDates, useMonthNames } from '@/app/format';
+import { BudgetMonthName } from '@/components/BudgetMonthName';
 import { useMediaQuery, wideScreen } from '@/app/media';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -23,11 +24,9 @@ interface Props {
  */
 export function MonthPicker(props: Props) {
   const { t } = useTranslation();
-  const formatMonthTitle = useFormatMonthTitle();
   const wide = useMediaQuery(wideScreen);
   const [open, setOpen] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
-  const title = formatMonthTitle(props.month, props.currentMonth);
 
   const pick = (month: YearMonth) => {
     props.onChange(month);
@@ -46,7 +45,7 @@ export function MonthPicker(props: Props) {
         props.className,
       )}
     >
-      {title}
+      <BudgetMonthName month={props.month} currentMonth={props.currentMonth} />
       <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
     </button>
   );
@@ -102,6 +101,7 @@ function MonthGrid({
 }) {
   const { t } = useTranslation();
   const names = useMonthNames();
+  const formatDates = useFormatBudgetMonthDates();
   const [year, setYear] = useState(Number(month.slice(0, 4)));
   const [active, setActive] = useState(Number(month.slice(5, 7)) - 1);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -151,6 +151,7 @@ function MonthGrid({
         {names.map((name, index) => {
           const value = valueOf(index);
           const selected = value === month;
+          const dates = formatDates(value);
           return (
             <button
               key={name}
@@ -163,12 +164,22 @@ function MonthGrid({
               onClick={() => onPick(value)}
               onFocus={() => setActive(index)}
               className={cn(
-                'h-11 rounded-md px-2 text-label outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring',
+                'min-h-11 rounded-md px-2 py-1 text-label outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring',
                 value === currentMonth && 'font-semibold text-link',
                 selected && 'bg-primary font-semibold text-primary-foreground hover:bg-primary',
               )}
             >
-              {name}
+              {name}{' '}
+              {dates && (
+                <span
+                  className={cn(
+                    'block text-caption font-normal',
+                    selected ? 'text-primary-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {dates}
+                </span>
+              )}
             </button>
           );
         })}

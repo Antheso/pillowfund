@@ -4,7 +4,6 @@ import {
   isIsoDate,
   isYearMonth,
   monthOf,
-  monthProgress,
   daysBetween,
   nextDay,
   partOfDay,
@@ -94,13 +93,6 @@ describe('addMonths', () => {
     ['2026-03', 24, '2028-03'],
   ] as const)('%s %+i → %s', (month, count, expected) => {
     expect(addMonths(month, count)).toBe(expected);
-  });
-});
-
-describe('monthProgress', () => {
-  it('counts the day and what is left of the month', () => {
-    expect(monthProgress('2026-12-29')).toEqual({ day: 29, daysInMonth: 31, remaining: 2 });
-    expect(monthProgress('2024-02-01')).toEqual({ day: 1, daysInMonth: 29, remaining: 28 });
   });
 });
 
