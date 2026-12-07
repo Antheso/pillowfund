@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { currencies } from './currency.ts';
-import { amountInputText, formatMoney, isCents, parseMoney } from './money.ts';
+import { amountInputText, formatMoney, isCents, parseMoney, readAmount } from './money.ts';
 
 // Intl output uses non-breaking spaces (U+00A0) in Ukrainian; spell them out to be exact.
 const nbsp = ' ';
@@ -144,5 +144,20 @@ describe('amountInputText', () => {
         expect(parseMoney(amountInputText(cents, locale))).toBe(cents);
       }
     }
+  });
+});
+
+describe('readAmount', () => {
+  it('reads what was typed into cents', () => {
+    expect(readAmount('12,50')).toEqual({ cents: 1250 });
+    expect(readAmount(' €1 240.50 ')).toEqual({ cents: 124050 });
+    expect(readAmount('0')).toEqual({ cents: 0 });
+  });
+
+  it('reports an empty field as required and anything else unreadable as invalid', () => {
+    expect(readAmount('')).toEqual({ problem: 'required' });
+    expect(readAmount('   ')).toEqual({ problem: 'required' });
+    expect(readAmount('12 zł')).toEqual({ problem: 'invalid' });
+    expect(readAmount('coffee')).toEqual({ problem: 'invalid' });
   });
 });

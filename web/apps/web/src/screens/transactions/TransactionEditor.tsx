@@ -1,5 +1,4 @@
 import {
-  amountInputText,
   editedRecords,
   editorChanges,
   editorStart,
@@ -7,11 +6,12 @@ import {
   isIsoDate,
   maxNoteLength,
   maxPayeeLength,
-  parseMoney,
+  readAmount,
   pickAccount,
   switchDirection,
   transactionProblems,
   transferProblems,
+  type AmountReading,
   type EditDirection,
   type EditorSave,
   type IsoDate,
@@ -21,9 +21,10 @@ import {
 } from '@pillowfund/core';
 import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocale } from '@/app/i18n';
+import { useFormatAmountInput } from '@/app/format';
 import { CategoryOptions } from '@/components/CategoryOptions';
 import { Field } from '@/components/Field';
+import { MoneyField } from '@/components/MoneyField';
 import { lastQuickAddAccount } from '@/components/quickAdd/lastAccount';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -72,7 +73,6 @@ function EditorForm({
   const writer = useRecordWriter();
   const toast = useToast();
   const onDone = () => onOpenChange(false);
-  const locale = useLocale();
   const settings = useSettings();
   const allAccounts = useCollection('accounts');
   const categories = useCollection('categories');
@@ -105,8 +105,7 @@ function EditorForm({
       date: defaultDate,
     }),
   );
-  const inputText = (cents: number | null) =>
-    cents === null ? '' : amountInputText(cents, locale);
+  const inputText = useFormatAmountInput();
   const [direction, setDirection] = useState<EditDirection>(start.direction);
   const [amountText, setAmountText] = useState(inputText(start.amount));
   const [payee, setPayee] = useState(start.payee);
@@ -144,12 +143,18 @@ function EditorForm({
     });
   };
 
-  const amountError = (text: string, required: string) =>
-    text.trim() === '' ? required : t('editor.amountInvalid');
+  // Zero reads fine but isn't an amount to save, so it's "invalid" too.
+  const amountError = (reading: AmountReading, requiredText: string) =>
+    'problem' in reading && reading.problem === 'required'
+      ? requiredText
+      : t('editor.amountInvalid');
+  const centsOf = (reading: AmountReading) => ('cents' in reading ? reading.cents : null);
 
   const submitTransfer = () => {
-    const sent = amountText.trim() === '' ? null : parseMoney(amountText);
-    const received = receivedText.trim() === '' ? null : parseMoney(receivedText);
+    const sentReading = readAmount(amountText);
+    const receivedReading = readAmount(receivedText);
+    const sent = centsOf(sentReading);
+    const received = centsOf(receivedReading);
     const input: TransferInput = {
       fromAccountId: accountId,
       toAccountId,
@@ -161,9 +166,9 @@ function EditorForm({
     const problems = transferProblems(input, allAccounts);
     const found = {
       ...(problems.toAccountId && { toAccount: t('editor.sameAccount') }),
-      ...(problems.amount && { amount: amountError(amountText, t('editor.amountRequired')) }),
+      ...(problems.amount && { amount: amountError(sentReading, t('editor.amountRequired')) }),
       ...(problems.received && {
-        received: amountError(receivedText, t('editor.receivedRequired')),
+        received: amountError(receivedReading, t('editor.receivedRequired')),
       }),
       ...(problems.date && { date: t('editor.dateInvalid') }),
       ...(problems.note && { note: t('editor.noteTooLong') }),
@@ -174,7 +179,8 @@ function EditorForm({
   };
 
   const submitTransaction = () => {
-    const cents = amountText.trim() === '' ? null : parseMoney(amountText);
+    const reading = readAmount(amountText);
+    const cents = centsOf(reading);
     const amount = cents === null ? 0 : direction === 'in' ? Math.abs(cents) : -Math.abs(cents);
     const input: TransactionInput = {
       accountId,
@@ -186,7 +192,7 @@ function EditorForm({
     };
     const problems = transactionProblems(input);
     const found = {
-      ...(problems.amount && { amount: amountError(amountText, t('editor.amountRequired')) }),
+      ...(problems.amount && { amount: amountError(reading, t('editor.amountRequired')) }),
       ...(problems.payee && { payee: t('editor.payeeRequired') }),
       ...(problems.date && { date: t('editor.dateInvalid') }),
       ...(problems.note && { note: t('editor.noteTooLong') }),
@@ -209,24 +215,14 @@ function EditorForm({
   ));
 
   const amountField = (
-    <Field
+    <MoneyField
       label={account ? `${t('editor.amount')} (${account.currency})` : t('editor.amount')}
+      value={amountText}
+      onChange={setAmountText}
+      // A new transaction starts with the amount; an edit opens on what was saved.
+      autoFocus={!original}
       {...form.field('amount')}
-    >
-      {(control) => (
-        <Input
-          {...control}
-          value={amountText}
-          onChange={(event) => setAmountText(event.target.value)}
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0.00"
-          className="tabular-nums"
-          // A new transaction starts with the amount; an edit opens on what was saved.
-          autoFocus={!original}
-        />
-      )}
-    </Field>
+    />
   );
 
   const accountField = (
@@ -378,22 +374,12 @@ function EditorForm({
             </Field>
             {amountField}
             {differentCurrencies && (
-              <Field
+              <MoneyField
                 label={`${t('editor.received')} (${toAccount.currency})`}
+                value={receivedText}
+                onChange={setReceivedText}
                 {...form.field('received')}
-              >
-                {(control) => (
-                  <Input
-                    {...control}
-                    value={receivedText}
-                    onChange={(event) => setReceivedText(event.target.value)}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="0.00"
-                    className="tabular-nums"
-                  />
-                )}
-              </Field>
+              />
             )}
           </>
         ) : (

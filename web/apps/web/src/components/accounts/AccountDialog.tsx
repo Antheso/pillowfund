@@ -1,12 +1,11 @@
 import {
   accountProblems,
   accountTypes,
-  amountInputText,
   currencies,
   editAccount,
   maxAccountNameLength,
   newAccount,
-  parseMoney,
+  readAmount,
   toIsoDate,
   type Account,
   type AccountInput,
@@ -14,9 +13,9 @@ import {
 } from '@pillowfund/core';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFormatCurrencyName } from '@/app/format';
-import { useLocale } from '@/app/i18n';
+import { useFormatAmountInput, useFormatCurrencyName } from '@/app/format';
 import { Field } from '@/components/Field';
+import { MoneyField } from '@/components/MoneyField';
 import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { Button } from '@/components/ui/button';
@@ -85,7 +84,7 @@ function AccountForm(props: {
 }) {
   const { t } = useTranslation();
   const formatCurrencyName = useFormatCurrencyName();
-  const locale = useLocale();
+  const amountText = useFormatAmountInput();
   const settings = useSettings();
   const transactions = useCollection('transactions');
   const save = useWrite();
@@ -97,9 +96,7 @@ function AccountForm(props: {
   const [currency, setCurrency] = useState<Currency>(
     original?.currency ?? props.currency ?? settings.mainCurrency,
   );
-  const [balance, setBalance] = useState(
-    original ? amountInputText(original.openingBalance, locale) : '',
-  );
+  const [balance, setBalance] = useState(amountText(original?.openingBalance ?? null));
   const [date, setDate] = useState(original?.openingDate ?? toIsoDate(new Date()));
 
   const currencyFixed =
@@ -108,18 +105,20 @@ function AccountForm(props: {
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const openingBalance = balance.trim() === '' ? 0 : parseMoney(balance);
+    // An empty balance is a new account with nothing in it yet.
+    const reading = readAmount(balance);
     const input: AccountInput = {
       name,
       type,
       currency,
-      openingBalance: openingBalance ?? 0,
+      openingBalance: 'cents' in reading ? reading.cents : 0,
       openingDate: date,
     };
     const problems = accountProblems(input);
     const found = {
       ...(problems.name && { name: t('accountForm.nameRequired') }),
-      ...(openingBalance === null && { balance: t('accountForm.balanceInvalid') }),
+      ...('problem' in reading &&
+        reading.problem === 'invalid' && { balance: t('accountForm.balanceInvalid') }),
       ...(problems.openingDate && { date: t('accountForm.dateInvalid') }),
     };
     if (form.show(found, ['name', 'balance', 'date'])) return;
@@ -183,23 +182,13 @@ function AccountForm(props: {
         )}
       </Field>
 
-      <Field
+      <MoneyField
         label={original ? t('accountForm.startBalance') : t('accountForm.balance')}
         hint={original ? t('accountForm.startBalanceHint') : t('accountForm.balanceHint')}
+        value={balance}
+        onChange={setBalance}
         {...form.field('balance')}
-      >
-        {(control) => (
-          <Input
-            {...control}
-            value={balance}
-            onChange={(event) => setBalance(event.target.value)}
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0.00"
-            className="tabular-nums"
-          />
-        )}
-      </Field>
+      />
 
       {original && (
         <Field

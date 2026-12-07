@@ -177,6 +177,8 @@ export {
   formatMoney,
   isCents,
   parseMoney,
+  readAmount,
+  type AmountReading,
   type Cents,
   type FormatMoneyOptions,
 } from './money/money.ts';
