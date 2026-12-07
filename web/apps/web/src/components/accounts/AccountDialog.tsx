@@ -20,6 +20,7 @@ import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { Button } from '@/components/ui/button';
+import { DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useCollection, useSettings, useWrite } from '@/data/queries';
@@ -51,14 +52,14 @@ export function AccountDialog(props: {
       title={editing ? t('accountForm.editTitle') : t('accountForm.title')}
       description={editing ? t('accountForm.editDescription') : t('accountForm.description')}
       footer={
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <DialogFooter>
           <Button type="button" variant="outline" onClick={close}>
             {t('accountForm.cancel')}
           </Button>
           <Button type="submit" form={formId} disabled={save.isPending}>
             {editing ? t('accountForm.saveEdit') : t('accountForm.save')}
           </Button>
-        </div>
+        </DialogFooter>
       }
     >
       <AccountForm

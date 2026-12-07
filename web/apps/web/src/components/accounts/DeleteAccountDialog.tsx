@@ -1,6 +1,7 @@
 import type { Account, AccountDeletion } from '@pillowfund/core';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { DialogFooter } from '@/components/ui/dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,7 +46,7 @@ export function DeleteAccountDialog(props: {
                 <AlertDialogDescription>{t('accounts.deleteTransfers')}</AlertDialogDescription>
               )}
             </div>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <DialogFooter>
               <AlertDialogCancel asChild>
                 <Button type="button" variant="outline">
                   {t('accounts.deleteNo')}
@@ -56,7 +57,7 @@ export function DeleteAccountDialog(props: {
                   {t('accounts.deleteYes')}
                 </Button>
               </AlertDialogAction>
-            </div>
+            </DialogFooter>
           </>
         )}
       </AlertDialogContent>
