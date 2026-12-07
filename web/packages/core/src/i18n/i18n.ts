@@ -3,8 +3,6 @@ import { locales, type Locale } from './locale.ts';
 import type { en } from './locales/en.ts';
 import { messages } from './messages.ts';
 
-export { messages };
-
 // Types `t()` against the English messages: a mistyped key or a missing
 // {{placeholder}} value is a compile error in every app that uses core.
 declare module 'i18next' {

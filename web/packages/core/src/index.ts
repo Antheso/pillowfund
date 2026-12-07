@@ -182,7 +182,8 @@ export {
 } from './money/money.ts';
 
 // i18n
-export { createI18n, messages, type I18n } from './i18n/i18n.ts';
+export { createI18n, type I18n } from './i18n/i18n.ts';
+export { messages } from './i18n/messages.ts';
 export { detectLocale, intlLocales, locales, type Locale } from './i18n/locale.ts';
 
 // Storage

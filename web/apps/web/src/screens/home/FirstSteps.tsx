@@ -6,10 +6,11 @@ import { Card } from '@/components/Card';
 import { Mascot } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
 
-// Downloaded the first time it opens, not with Home: most visits never import.
-const ImportWizard = lazy(() =>
-  import('@/screens/import/ImportWizard').then((module) => ({ default: module.ImportWizard })),
-);
+// Downloaded when the import button is pointed at or focused, not with Home: most visits
+// never import. The browser fetches the module once, however often this runs.
+const loadImportWizard = () =>
+  import('@/screens/import/ImportWizard').then((module) => ({ default: module.ImportWizard }));
+const ImportWizard = lazy(loadImportWizard);
 
 /**
  * Home before the first transaction (docs/mockups/HomeEmpty.dc.html): an invitation in place
@@ -21,8 +22,7 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   // Stays mounted after the first open, so the dialog can animate closed.
-  const [importOpened, setImportOpened] = useState(false);
-  if (importing && !importOpened) setImportOpened(true);
+  const [wizardMounted, setWizardMounted] = useState(false);
 
   return (
     <>
@@ -37,7 +37,16 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             {hasAccount ? (
-              <Button onClick={() => setImporting(true)}>{t('import.openFirst')}</Button>
+              <Button
+                onPointerEnter={() => void loadImportWizard()}
+                onFocus={() => void loadImportWizard()}
+                onClick={() => {
+                  setWizardMounted(true);
+                  setImporting(true);
+                }}
+              >
+                {t('import.openFirst')}
+              </Button>
             ) : (
               <Button onClick={() => setAdding(true)}>{t('accounts.add')}</Button>
             )}
@@ -54,7 +63,7 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
       </Card>
 
       <AccountDialog open={adding} onOpenChange={setAdding} />
-      {importOpened && (
+      {wizardMounted && (
         <Suspense fallback={null}>
           <ImportWizard open={importing} onOpenChange={setImporting} />
         </Suspense>
