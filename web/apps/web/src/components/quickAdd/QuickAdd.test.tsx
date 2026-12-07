@@ -50,6 +50,29 @@ describe('Quick add', () => {
     ).toBeVisible();
   });
 
+  it('files a known chain under its category with no history', async () => {
+    const { user } = await renderApp('/', {
+      seed: (storage) =>
+        storage.write({
+          save: {
+            accounts: [
+              {
+                id: 'card',
+                name: 'Card',
+                type: 'checking',
+                currency: 'EUR',
+                openingBalance: 0,
+                openingDate: '2026-01-01',
+                archived: false,
+              },
+            ],
+          },
+        }),
+    });
+    await user.type(screen.getByLabelText('Quick add'), '5 bolt');
+    expect(screen.getByLabelText('Category')).toHaveDisplayValue('Transport');
+  });
+
   it('keeps a category and account picked by hand, and remembers the account', async () => {
     const { user, storage } = await renderApp('/', { sample: true });
     await user.type(screen.getByLabelText('Quick add'), 'Gift for mum 30');

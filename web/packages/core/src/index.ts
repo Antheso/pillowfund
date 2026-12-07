@@ -55,14 +55,11 @@ export {
   type TransactionInput,
   type TransactionProblems,
 } from './transactions/transactions.ts';
+export { categoryGuesser, type CategoryGuesser, type GuessQuery } from './transactions/guess.ts';
 export {
-  guessCategory,
-  keywordCategory,
   parseQuickAdd,
   payeeKey,
   pickAccount,
-  usableCategories,
-  type GuessCategoryInput,
   type PickAccountInput,
   type QuickAddText,
 } from './transactions/quickAdd.ts';

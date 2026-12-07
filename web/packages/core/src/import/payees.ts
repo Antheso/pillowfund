@@ -1,4 +1,3 @@
-import { defaultCategoryId } from '../model/defaults.ts';
 import { findMerchant } from './merchants.ts';
 
 const quotes = /["'«»„“”]/g;
@@ -84,8 +83,6 @@ export interface ResolvedPayee {
   bankText: string;
   /** The clean name: "Rimi". */
   payee: string;
-  /** A known chain's category. */
-  categoryId?: string;
 }
 
 /**
@@ -94,8 +91,6 @@ export interface ResolvedPayee {
  */
 export function resolvePayee(text: string, names: ReadonlyMap<string, string>): ResolvedPayee {
   const bankText = normalizeBankText(text);
-  const merchant = findMerchant(bankText);
-  const chainCategory = merchant && { categoryId: defaultCategoryId(merchant.category) };
-  const payee = names.get(bankText) ?? merchant?.name ?? cleanUpPayee(text);
-  return { bankText, payee, ...chainCategory };
+  const payee = names.get(bankText) ?? findMerchant(bankText)?.name ?? cleanUpPayee(text);
+  return { bankText, payee };
 }

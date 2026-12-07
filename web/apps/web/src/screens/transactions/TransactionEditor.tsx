@@ -3,7 +3,6 @@ import {
   editedRecords,
   editorChanges,
   editorStart,
-  guessCategory,
   isIsoDate,
   maxNoteLength,
   maxPayeeLength,
@@ -33,7 +32,13 @@ import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { useToast } from '@/components/toast/toastContext';
 import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
-import { useCollection, useRecordWriter, useSettings, useWrite } from '@/data/queries';
+import {
+  useCategoryGuesser,
+  useCollection,
+  useRecordWriter,
+  useSettings,
+  useWrite,
+} from '@/data/queries';
 import { cn } from '@/lib/utils';
 
 type FieldName = 'amount' | 'payee' | 'toAccount' | 'received' | 'date' | 'note';
@@ -77,6 +82,7 @@ function EditorForm({
   const allAccounts = useCollection('accounts');
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
+  const guessCategory = useCategoryGuesser();
   const saving = useWrite();
   const deleting = useWrite();
   const id = useId();
@@ -131,7 +137,7 @@ function EditorForm({
   );
   const categoryId =
     chosenCategory === undefined
-      ? guessCategory({ payee, amount: direction === 'in' ? 1 : -1, categories, transactions })
+      ? guessCategory({ payee, kind })
       : choices.some((category) => category.id === chosenCategory)
         ? chosenCategory
         : null;

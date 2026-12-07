@@ -45,19 +45,10 @@ describe('resolvePayee', () => {
     });
   });
 
-  it("keeps a known chain's category under a name from history", () => {
-    expect(resolvePayee('RIMI HYPER 01234 VILNIUS', names)).toEqual({
-      bankText: 'rimi hyper',
-      payee: 'My Rimi',
-      categoryId: 'default:groceries',
-    });
-  });
-
-  it('then a known chain, with its default category', () => {
+  it('then a known chain', () => {
     expect(resolvePayee('RIMI HYPER 01234 VILNIUS', new Map())).toEqual({
       bankText: 'rimi hyper',
       payee: 'Rimi',
-      categoryId: 'default:groceries',
     });
   });
 
