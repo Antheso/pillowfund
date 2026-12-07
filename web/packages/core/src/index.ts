@@ -7,6 +7,7 @@ export type {
   Entities,
   ImportPreset,
   IsoDate,
+  Timestamp,
   PayeeRule,
   Settings,
   Transaction,
@@ -23,6 +24,7 @@ export {
   monthOf,
   monthProgress,
   nextDay,
+  now,
   partOfDay,
   previousDay,
   toIsoDate,
@@ -69,6 +71,7 @@ export {
   groupings,
   groupTransactions,
   listItems,
+  newestFirst,
   queryTransactions,
   totalsByCurrency,
   transfersGroup,
@@ -89,6 +92,16 @@ export {
   type TransferInput,
   type TransferProblems,
 } from './transactions/transfers.ts';
+export {
+  editedRecords,
+  editorChanges,
+  editorStart,
+  type EditDirection,
+  type EditorContext,
+  type EditorSave,
+  type EditorStart,
+  type NewTransactionDefaults,
+} from './transactions/editing.ts';
 
 // Import
 export { bundledFormats } from './import/formats/index.ts';

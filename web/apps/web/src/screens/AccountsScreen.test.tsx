@@ -69,6 +69,7 @@ describe('Accounts: edit, archive, delete', () => {
     amount: -500,
     payee: 'Shop',
     categoryId: 'default:groceries',
+    createdAt: '2026-01-01T00:00:00.000Z',
     ...changes,
   });
   const accounts = [account('card', 'Card'), account('savings', 'Savings')];
@@ -163,6 +164,7 @@ describe('Accounts: edit, archive, delete', () => {
         amount: 500,
         payee: 'Card',
         categoryId: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
       },
     ]);
 

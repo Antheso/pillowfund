@@ -166,6 +166,7 @@ interface Transaction {
   transferId?: string;           // links the two sides of a transfer
   importHash?: string;           // CSV duplicate detection
   importId?: string;             // shared by one import's transactions, for Undo
+  createdAt: string;             // ISO timestamp, UTC: when it was added; orders a day's transactions
 }
 
 interface Budget {

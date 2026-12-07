@@ -1,6 +1,6 @@
-import type { Account, Storage, Transaction } from '@pillowfund/core';
+import { maxFileBytes, type Account, type Storage, type Transaction } from '@pillowfund/core';
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import {
   csvFile,
@@ -51,6 +51,42 @@ describe('Import wizard: Upload', () => {
     const steps = within(dialog.getByRole('list', { name: 'Import steps' }));
     expect(steps.getByText(/Review/)).toHaveAttribute('aria-current', 'step');
     expect(steps.getByText(/Map columns/)).toHaveTextContent('not needed');
+  });
+
+  it('refuses a file over the size limit without reading it', async () => {
+    const { user, dialog } = await openWizard();
+    const huge = csvFile(revolutCsv, 'year.csv');
+    Object.defineProperty(huge, 'size', { value: maxFileBytes + 1 });
+    huge.arrayBuffer = () => Promise.reject(new Error('read a file over the limit'));
+    await user.upload(dialog.getByLabelText('Choose file'), huge);
+    expect(
+      await dialog.findByText(
+        'This file is too big to import at once. Try exporting a shorter period.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says something went wrong when the worker fails, and lets you choose again', async () => {
+    vi.stubGlobal(
+      'Worker',
+      class {
+        onmessage: ((event: { data: unknown }) => void) | null = null;
+        postMessage() {
+          queueMicrotask(() => this.onmessage?.({ data: { ok: false } }));
+        }
+        terminate() {}
+      },
+    );
+    try {
+      const { dialog, upload } = await openWizard();
+      await upload(revolutCsv);
+      expect(
+        await dialog.findByText('Something went wrong reading this file. Try choosing it again.'),
+      ).toBeInTheDocument();
+      expect(dialog.getByLabelText('Choose file')).toBeEnabled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('closes at once with no file, and asks first once there is one', async () => {
@@ -305,6 +341,7 @@ describe('Import wizard: Review', () => {
       amount: -320,
       payee: 'Coffee',
       categoryId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
     };
     const { user, dialog, upload } = await openWizard([byHand]);
     await upload(revolutCsv);
@@ -438,6 +475,7 @@ describe('Import wizard: transfers', () => {
     amount: 5000,
     payee: 'From current',
     categoryId: 'default:otherIncome',
+    createdAt: '2026-01-01T00:00:00.000Z',
   };
   const others = [account('savings', 'Savings', 'EUR'), account('hryvnia', 'Hryvnia card', 'UAH')];
 
@@ -506,6 +544,7 @@ describe('Import wizard: transfers', () => {
       amount: 230000,
       payee: 'Top up',
       categoryId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
     };
     const { user, dialog, storage } = await review(revolutToHryvniaCsv, [hryvniasIn]);
     await user.click(

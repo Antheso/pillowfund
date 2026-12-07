@@ -1,6 +1,6 @@
 import { MemoryStorage, type Account, type Transaction } from '@pillowfund/core';
 import { act, render, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DataProvider } from './DataProvider';
 import { preloadCollections, useRecordWriter, type RecordWriter } from './queries';
 import { createQueryClient } from './queryClient';
@@ -12,6 +12,7 @@ const transaction: Transaction = {
   amount: -320,
   payee: 'Coffee Corner',
   categoryId: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
 };
 
 const account: Account = {
@@ -72,5 +73,21 @@ describe('useRecordWriter', () => {
     expect(await storage.collection('transactions').getAll()).toEqual([moved]);
     await waitFor(() => expect(cached('transactions')).toEqual([moved]));
     await waitFor(() => expect(cached('accounts')).toEqual([account]));
+  });
+});
+
+describe('preloadCollections', () => {
+  it('keeps collections no screen shows in the cache for good', async () => {
+    vi.useFakeTimers();
+    try {
+      const storage = new MemoryStorage();
+      const queryClient = createQueryClient();
+      await preloadCollections(queryClient, storage);
+      const wellPastTheDefaultFiveMinutes = 60 * 60 * 1000;
+      await vi.advanceTimersByTimeAsync(wellPastTheDefaultFiveMinutes);
+      expect(queryClient.getQueryData(['collection', 'budgets'])).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
