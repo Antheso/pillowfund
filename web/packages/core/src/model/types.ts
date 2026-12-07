@@ -58,6 +58,11 @@ export interface Transaction {
   /** Shared by every transaction from one import, so the import can be undone. */
   importId?: string;
   /**
+   * Imported only: the bank's text for the payment, normalized (`normalizeBankText`). The next
+   * import names rows with the same text after this transaction's payee.
+   */
+  bankText?: string;
+  /**
    * When it was added to Pillowfund, which orders transactions within a day. Set once and
    * never changed; both sides of a transfer share one.
    */
@@ -88,18 +93,6 @@ export interface ImportPreset {
   currency?: Currency;
 }
 
-/** A remembered cleanup for a bank payee name, synced like any record. */
-export interface PayeeRule {
-  /** Deterministic: a hash of the normalized bank text. */
-  id: string;
-  /** "rimi lietuva": as the bank writes it, normalized. */
-  match: string;
-  /** "Rimi": the clean name shown in the app. */
-  payee: string;
-  /** Remembered category, if any. */
-  categoryId?: string;
-}
-
 /** The single record of app settings. */
 export interface Settings {
   id: typeof SETTINGS_ID;
@@ -125,7 +118,6 @@ export interface Entities {
   transactions: Transaction;
   budgets: Budget;
   importPresets: ImportPreset;
-  payeeRules: PayeeRule;
   settings: Settings;
 }
 
@@ -137,6 +129,5 @@ export const collectionNames = [
   'transactions',
   'budgets',
   'importPresets',
-  'payeeRules',
   'settings',
 ] as const satisfies readonly CollectionName[];

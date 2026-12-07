@@ -22,7 +22,7 @@ const draft = (text: string, include = true, note?: string, date = '2026-11-02')
   },
   importHash: `hash-${text}`,
   include,
-  match: text.toLowerCase(),
+  bankText: text.toLowerCase(),
   payee: text,
   resolvedPayee: text,
   categoryId: null,
@@ -80,6 +80,7 @@ describe('importedTransactions', () => {
       amount: -320,
       categoryId: null,
       importHash: 'hash-Coffee Corner',
+      bankText: 'coffee corner',
     });
     expect(new Set(records.map((record) => record.importId)).size).toBe(1);
     expect(new Set(records.map((record) => record.id)).size).toBe(2);

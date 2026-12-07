@@ -2,7 +2,12 @@ import { isIsoDate, now } from '../model/dates.ts';
 import { newId } from '../model/ids.ts';
 import type { Account, IsoDate, Transaction } from '../model/types.ts';
 import { isCents, type Cents } from '../money/money.ts';
-import { editTransaction, maxNoteLength, type TransactionInput } from './transactions.ts';
+import {
+  editTransaction,
+  importFieldsOf,
+  maxNoteLength,
+  type TransactionInput,
+} from './transactions.ts';
 
 /** What someone fills in to move money between two of their accounts. */
 export interface TransferInput {
@@ -78,8 +83,7 @@ export function transferRecords(
     categoryId: null,
     transferId,
     ...(note !== '' && { note }),
-    ...(old?.importHash !== undefined && { importHash: old.importHash }),
-    ...(old?.importId !== undefined && { importId: old.importId }),
+    ...importFieldsOf(old),
   });
 
   const save = [
@@ -121,8 +125,7 @@ export function leaveTransfer(
     amount: side.amount,
     payee: side.payee,
     categoryId: side.categoryId,
-    ...(side.importHash !== undefined && { importHash: side.importHash }),
-    ...(side.importId !== undefined && { importId: side.importId }),
+    ...importFieldsOf(side),
   };
   const others = sides.filter((other) => other.id !== side.id);
   const name = accounts.find((account) => account.id === input.accountId)?.name ?? '';

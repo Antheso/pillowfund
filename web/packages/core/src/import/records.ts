@@ -34,7 +34,7 @@ export function importedTransactions(
   const save: Transaction[] = [];
   for (const draft of drafts) {
     if (!draft.include) continue;
-    const { row, importHash, payee, resolvedPayee, categoryId } = draft;
+    const { row, importHash, bankText, payee, resolvedPayee, categoryId } = draft;
     // The same fields as one added by hand, with bank text cut to the same limits: there's
     // no one to ask about a long line in a file.
     const record: Transaction = {
@@ -51,6 +51,7 @@ export function importedTransactions(
       }),
       importHash,
       importId,
+      bankText,
     };
     const other = draft.transfer?.link ? byId.get(draft.transfer.transactionId) : undefined;
     if (other && other.transferId === undefined) {
