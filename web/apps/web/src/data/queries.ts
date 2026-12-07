@@ -1,8 +1,8 @@
 import {
   applyChanges,
   changedCollections,
-  inverseOf,
   collectionNames,
+  inverseOf,
   SETTINGS_ID,
   type CollectionName,
   type Entities,
@@ -80,10 +80,11 @@ export function useRecordWriter(): RecordWriter {
   return {
     write: async (changes) => {
       // The cache holds exactly what storage holds, so it tells what the write replaces.
-      const undo = inverseOf(
-        changes,
-        (name) => queryClient.getQueryData<Entities[typeof name][]>(collectionKey(name)) ?? [],
-      );
+      const undo = inverseOf(changes, (name) => {
+        const records = queryClient.getQueryData<Entities[typeof name][]>(collectionKey(name));
+        if (!records) throw new Error(`${name} isn't loaded, so Undo can't be worked out`);
+        return records;
+      });
       await storage.write(changes);
       // A copy, as storage keeps: a caller changing its objects later can't change the cache.
       const written = structuredClone(changes);

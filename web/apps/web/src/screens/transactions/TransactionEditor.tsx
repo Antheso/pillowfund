@@ -78,8 +78,8 @@ function EditorForm({
   const allAccounts = useCollection('accounts');
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
-  const saveChanges = useWrite();
-  const remove = useWrite();
+  const saving = useWrite();
+  const deleting = useWrite();
   const id = useId();
   const formId = `${id}-form`;
 
@@ -140,7 +140,7 @@ function EditorForm({
   const payees = pastPayees(transactions);
 
   const apply = (save: EditorSave) => {
-    saveChanges.mutate(editorChanges(original, context, save), {
+    saving.mutate(editorChanges(original, context, save), {
       onSuccess: onDone,
     });
   };
@@ -255,7 +255,7 @@ function EditorForm({
   );
 
   const deleteAll = () => {
-    remove.mutate(
+    deleting.mutate(
       { remove: { transactions: existing.map((side) => side.id) } },
       {
         onSuccess: (undo) => {
@@ -283,7 +283,7 @@ function EditorForm({
           <Button
             type="button"
             variant="destructive"
-            disabled={remove.isPending}
+            disabled={deleting.isPending}
             onClick={deleteAll}
           >
             {t('editor.deleteYes')}
@@ -301,7 +301,7 @@ function EditorForm({
       </div>
     ) : (
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" form={formId} disabled={saveChanges.isPending || remove.isPending}>
+        <Button type="submit" form={formId} disabled={saving.isPending || deleting.isPending}>
           {original ? t('editor.save') : t('editor.add')}
         </Button>
         <Button type="button" variant="outline" onClick={onDone}>

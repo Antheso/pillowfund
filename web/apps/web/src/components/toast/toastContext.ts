@@ -3,7 +3,7 @@ import { createContext, use } from 'react';
 export interface ToastInput {
   message: string;
   /** Undo, usually. Runs once; the toast closes. */
-  action?: { label: string; run: () => unknown };
+  action?: { label: string; run: () => Promise<unknown> };
 }
 
 export const ToastContext = createContext<((toast: ToastInput) => void) | null>(null);

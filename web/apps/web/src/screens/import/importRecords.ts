@@ -9,8 +9,8 @@ import {
 
 /**
  * The transactions importing the ticked drafts saves: the new ones, and the existing sides
- * they link to. The new ones all share one new import ID. A
- * ticked transfer link turns the row and the existing transaction into the two sides of a
+ * they link to. The new ones all share one new import ID, which marks what came in together.
+ * A ticked transfer link turns the row and the existing transaction into the two sides of a
  * transfer; if that transaction has changed since Review (deleted, or linked elsewhere), the
  * row imports as a plain transaction instead.
  *
@@ -18,7 +18,7 @@ import {
  * Banks write files either way round (Revolut oldest first, Monobank newest first); the first
  * and last dates tell which.
  */
-export function importChanges(
+export function importedTransactions(
   drafts: readonly NamedDraft[],
   accountId: string,
   transactions: readonly Transaction[],
