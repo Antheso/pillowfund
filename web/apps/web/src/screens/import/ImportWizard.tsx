@@ -1,9 +1,12 @@
 import {
   fileBalance,
+  importedTransactions,
   payeeRulesFrom,
   pickAccount,
+  startAccountFrom,
   startingPointOffer,
   type BalancePoint,
+  type Mapping,
   type NamedDraft,
 } from '@pillowfund/core';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
@@ -17,19 +20,20 @@ import { Button } from '@/components/ui/button';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { useCollection, useRecordWriter, useSettings } from '@/data/queries';
 import { draftImportRows } from './importClient';
-import { importedTransactions } from './importRecords';
 import { MapStep } from './MapStep';
 import { ReviewStep } from './ReviewStep';
 import { StepIndicator } from './StepIndicator';
 import { UploadStep } from './UploadStep';
 import {
+  backFromMap,
+  backFromReview,
   currencyProblem,
   hasWork,
   pendingOf,
   rowsOf,
+  startOver,
   type FileRead,
   type LoadedFile,
-  type Mapping,
   type WizardState,
 } from './wizardState';
 
@@ -97,12 +101,7 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
     try {
       await task();
     } catch {
-      setState((current) => ({
-        step: 'upload',
-        accountId: current.accountId,
-        file: null,
-        problem: 'failed',
-      }));
+      setState(startOver);
     } finally {
       setBusy(false);
     }
@@ -140,12 +139,7 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
   const save = (drafts: readonly NamedDraft[], startingPoint: BalancePoint | null) =>
     work(async () => {
       const rules = await payeeRulesFrom(drafts, payeeRules);
-      const restarted = account &&
-        startingPoint && {
-          ...account,
-          openingBalance: startingPoint.balance,
-          openingDate: startingPoint.date,
-        };
+      const restarted = account && startingPoint && startAccountFrom(account, startingPoint);
       const undo = await writer.write({
         save: {
           transactions: importedTransactions(drafts, state.accountId, transactions),
@@ -217,20 +211,7 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
       );
       footer = (
         <>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              setState({
-                step: 'upload',
-                accountId: state.accountId,
-                file: state.file,
-                read: null,
-                group: null,
-                mapping: state.mapping,
-              })
-            }
-          >
+          <Button type="button" variant="outline" onClick={() => setState(backFromMap(state))}>
             {t('import.back')}
           </Button>
           {continueButton(t('import.continue'), false)}
@@ -253,29 +234,7 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
       );
       footer = (
         <>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              setState(
-                state.mapping
-                  ? {
-                      step: 'map',
-                      accountId: state.accountId,
-                      file: state.file,
-                      mapping: state.mapping,
-                    }
-                  : {
-                      step: 'upload',
-                      accountId: state.accountId,
-                      file: state.file,
-                      read: state.read,
-                      group: state.group,
-                      mapping: null,
-                    },
-              )
-            }
-          >
+          <Button type="button" variant="outline" onClick={() => setState(backFromReview(state))}>
             {t('import.back')}
           </Button>
           {continueButton(t('import.review.import', { count }), count === 0)}

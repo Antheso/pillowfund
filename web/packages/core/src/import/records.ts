@@ -1,11 +1,8 @@
-import {
-  linkSides,
-  maxNoteLength,
-  maxPayeeLength,
-  newId,
-  type NamedDraft,
-  type Transaction,
-} from '@pillowfund/core';
+import { newId } from '../model/ids.ts';
+import type { Transaction } from '../model/types.ts';
+import { linkSides } from './transfers.ts';
+import { fieldsFrom, maxNoteLength, maxPayeeLength } from '../transactions/transactions.ts';
+import type { NamedDraft } from './names.ts';
 
 /**
  * The transactions importing the ticked drafts saves: the new ones, and the existing sides
@@ -38,17 +35,20 @@ export function importedTransactions(
   for (const draft of drafts) {
     if (!draft.include) continue;
     const { row, importHash, payee, resolvedPayee, categoryId } = draft;
-    const note = row.note?.trim().slice(0, maxNoteLength) ?? '';
+    // The same fields as one added by hand, with bank text cut to the same limits: there's
+    // no one to ask about a long line in a file.
     const record: Transaction = {
       id: newId(),
       createdAt: nextStamp(),
-      accountId,
-      date: row.date,
-      amount: row.amount,
-      // A name cleared in Review falls back to the one Pillowfund found.
-      payee: (payee.trim() || resolvedPayee).slice(0, maxPayeeLength),
-      categoryId,
-      ...(note !== '' && { note }),
+      ...fieldsFrom({
+        accountId,
+        date: row.date,
+        amount: row.amount,
+        // A name cleared in Review falls back to the one Pillowfund found.
+        payee: (payee.trim() || resolvedPayee).slice(0, maxPayeeLength),
+        categoryId,
+        note: row.note?.trim().slice(0, maxNoteLength),
+      }),
       importHash,
       importId,
     };

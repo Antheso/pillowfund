@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { maxNoteLength, maxPayeeLength, type NamedDraft, type Transaction } from '@pillowfund/core';
-import { importedTransactions } from './importRecords';
+import type { Transaction } from '../model/types.ts';
+import { maxNoteLength, maxPayeeLength } from '../transactions/transactions.ts';
+import type { NamedDraft } from './names.ts';
+import { importedTransactions } from './records.ts';
 
 const importRecords = (drafts: NamedDraft[], accountId: string) =>
   importedTransactions(drafts, accountId, []);

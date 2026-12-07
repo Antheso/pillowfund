@@ -116,7 +116,16 @@ export {
   type ReadFileResult,
   type ReadRowsResult,
 } from './import/read.ts';
-export { fileBalance, startingPointOffer } from './import/balance.ts';
+export { fileBalance, startAccountFrom, startingPointOffer } from './import/balance.ts';
+export {
+  guessMapping,
+  mappingPreset,
+  mappingProblems,
+  type Mapping,
+  type MappingProblems,
+} from './import/mapping.ts';
+export { prepareImport, type TransferLookup } from './import/prepare.ts';
+export { importedTransactions } from './import/records.ts';
 export { checkCurrency, groupsOf, type CurrencyCheck } from './import/currency.ts';
 export {
   draftImport,
