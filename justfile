@@ -62,6 +62,12 @@ test:
     cd web && pnpm test
     cd backend && dotnet test
 
+# Build the web app and run Playwright against it, served with the production CSP (args go to Playwright)
+e2e *args:
+    cd web && pnpm --filter @pillowfund/web exec playwright install chromium
+    cd web && pnpm --filter @pillowfund/web build
+    cd web && pnpm --filter @pillowfund/web e2e {{args}}
+
 # ESLint, Prettier check, dotnet format check
 lint:
     cd web && pnpm lint

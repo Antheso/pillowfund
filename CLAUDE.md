@@ -70,6 +70,7 @@ Each side keeps its own native tooling. No Nx. Add Turborepo only if builds get 
 
 - `just dev`: Vite dev server (proxying `/api`), `dotnet watch` for the API, DynamoDB Local in Docker
 - `just test`: Vitest across the pnpm workspace and `dotnet test`
+- `just e2e`: build the web app and run Playwright against it under the production CSP
 - `just lint`: ESLint, Prettier check, `dotnet format --verify-no-changes`
 - `just gen-client`: regenerate `packages/api-client` from the API's OpenAPI spec
 - `just deploy-dev`: `cdk deploy` the dev stack

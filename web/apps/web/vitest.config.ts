@@ -8,6 +8,8 @@ export default mergeConfig(
   defineProject({
     test: {
       name: 'web',
+      // e2e/ holds Playwright's tests, which run against the built app (`just e2e`).
+      include: ['src/**/*.test.{ts,tsx}'],
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
     },
