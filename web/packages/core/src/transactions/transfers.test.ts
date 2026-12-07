@@ -101,13 +101,18 @@ describe('when transfer sides were added', () => {
     expect(edited.save.map((side) => side.createdAt)).toEqual([plain.createdAt, plain.createdAt]);
     const [from] = save;
     if (!from) throw new Error('no side');
-    const left = leaveTransfer(from, save, {
-      accountId: 'swed',
-      date: '2026-12-03',
-      amount: -5000,
-      payee: 'Cash',
-      categoryId: null,
-    });
+    const left = leaveTransfer(
+      from,
+      save,
+      {
+        accountId: 'swed',
+        date: '2026-12-03',
+        amount: -5000,
+        payee: 'Cash',
+        categoryId: null,
+      },
+      accounts,
+    );
     expect(left.save[0]?.createdAt).toBe(plain.createdAt);
   });
 });

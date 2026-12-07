@@ -98,6 +98,7 @@ describe('Home', () => {
       date: '2026-12-10',
       amount,
       payee: 'Shop',
+      createdAt: '2026-12-10T09:00:00.000Z',
       categoryId,
     });
     const budget = (categoryId: string, amount: number): Budget => ({
