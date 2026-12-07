@@ -18,7 +18,7 @@ export function useFormatMoney() {
 }
 
 /** A local `Date` at midnight for a `'YYYY-MM-DD'` string (never parsed as UTC). */
-export function dateFromIso(date: IsoDate): Date {
+function dateFromIso(date: IsoDate): Date {
   return new Date(
     Number(date.slice(0, 4)),
     Number(date.slice(5, 7)) - 1,

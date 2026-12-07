@@ -13,13 +13,13 @@ import {
   type Transaction,
 } from '@pillowfund/core';
 
-export interface SampleRecords {
+interface SampleRecords {
   accounts: Account[];
   transactions: Transaction[];
   budgets: Budget[];
 }
 
-export function sampleRecords(today: IsoDate): SampleRecords {
+function sampleRecords(today: IsoDate): SampleRecords {
   const daysAgo = (count: number) => {
     let date = today;
     for (let i = 0; i < count; i++) date = previousDay(date);
