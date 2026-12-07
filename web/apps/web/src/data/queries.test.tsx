@@ -1,4 +1,9 @@
-import { MemoryStorage, type Account, type Transaction } from '@pillowfund/core';
+import {
+  MemoryStorage,
+  type Account,
+  type CollectionName,
+  type Transaction,
+} from '@pillowfund/core';
 import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DataProvider } from './DataProvider';
@@ -25,8 +30,26 @@ const account: Account = {
   archived: false,
 };
 
+/** Memory storage that counts reads, to tell whether the cache was refreshed from storage. */
+class CountingStorage extends MemoryStorage {
+  reads = 0;
+  override collection<K extends CollectionName>(name: K) {
+    const inner = super.collection(name);
+    return {
+      get: (id: string) => {
+        this.reads++;
+        return inner.get(id);
+      },
+      getAll: () => {
+        this.reads++;
+        return inner.getAll();
+      },
+    };
+  }
+}
+
 async function setUp() {
-  const storage = new MemoryStorage();
+  const storage = new CountingStorage();
   const queryClient = createQueryClient();
   await preloadCollections(queryClient, storage);
   let writer: RecordWriter | undefined;
@@ -73,6 +96,42 @@ describe('useRecordWriter', () => {
     expect(await storage.collection('transactions').getAll()).toEqual([moved]);
     await waitFor(() => expect(cached('transactions')).toEqual([moved]));
     await waitFor(() => expect(cached('accounts')).toEqual([account]));
+  });
+});
+
+describe('useRecordWriter and the cache', () => {
+  it('updates the cache with what was written, without reading storage again', async () => {
+    const { storage, getWriter, cached } = await setUp();
+    const moved = { ...transaction, id: 't2' };
+    const readsBefore = storage.reads;
+
+    await act(() => getWriter()?.save('transactions', [transaction, moved]));
+    expect(cached('transactions')).toEqual([transaction, moved]);
+    await act(() => getWriter()?.save('transactions', [{ ...transaction, amount: -400 }]));
+    expect(cached('transactions')).toEqual([{ ...transaction, amount: -400 }, moved]);
+    await act(() =>
+      getWriter()?.write({ save: { accounts: [account] }, remove: { transactions: ['t2'] } }),
+    );
+    expect(storage.reads).toBe(readsBefore);
+
+    expect(cached('transactions')).toEqual(await storage.collection('transactions').getAll());
+    expect(cached('transactions')).toEqual([{ ...transaction, amount: -400 }]);
+    expect(cached('accounts')).toEqual(await storage.collection('accounts').getAll());
+  });
+
+  it('leaves the cache as it was when a write fails, and rejects for the caller', async () => {
+    const { getWriter, cached } = await setUp();
+    await act(() => getWriter()?.save('transactions', [transaction]));
+    const broken = { ...transaction, id: undefined } as unknown as Transaction;
+
+    await expect(
+      getWriter()?.write({
+        save: { accounts: [account], transactions: [broken] },
+        remove: { transactions: ['t1'] },
+      }),
+    ).rejects.toThrow();
+    expect(cached('transactions')).toEqual([transaction]);
+    expect(cached('accounts')).toEqual([]);
   });
 });
 

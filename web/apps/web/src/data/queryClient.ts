@@ -5,7 +5,7 @@ import { QueryClient } from '@tanstack/react-query';
  * - `networkMode: 'always'`: by default queries pause while the browser is offline, which
  *   would freeze an offline-first app for no reason.
  * - `staleTime: Infinity`: nothing changes the data behind our back (one tab, no server yet),
- *   so we never refetch on a timer or on focus; every write invalidates what it changed.
+ *   so we never refetch on a timer or on focus; every write updates the cache itself.
  * - `retry: false`: a failed IndexedDB read won't succeed by trying again a moment later.
  * - `gcTime: Infinity`: the cache is where every screen reads from, so a collection no screen
  *   is showing must stay; dropped, the next screen to read it would suspend and go blank.

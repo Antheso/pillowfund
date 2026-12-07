@@ -7,6 +7,7 @@ import {
   type Settings,
   type Storage,
   type StorageChanges,
+  type StoredRecord,
 } from '@pillowfund/core';
 import {
   useMutation,
@@ -65,25 +66,42 @@ export interface RecordWriter {
 }
 
 /**
- * Saves and deletes, then refreshes every screen reading the collection. Works outside the
- * component lifecycle: Undo in a toast runs after the editor or wizard that made the change
- * has closed. `refetchType: 'all'` refreshes collections no screen is showing right now too,
- * since the cache is where every screen reads from.
+ * Saves and deletes, then applies the same changes to the cache every screen reads from, so
+ * nothing is read back from storage. A failed write rejects and leaves the cache as it was.
+ * Works outside the component lifecycle: Undo in a toast runs after the editor or wizard that
+ * made the change has closed.
  */
 export function useRecordWriter(): RecordWriter {
   const storage = useStorage();
   const queryClient = useQueryClient();
-  const refresh = (name: CollectionName) =>
-    queryClient.invalidateQueries({ queryKey: collectionKey(name), refetchType: 'all' });
   const write = async (changes: StorageChanges) => {
     await storage.write(changes);
-    await Promise.all(changedCollections(changes).map(refresh));
+    for (const name of changedCollections(changes)) {
+      queryClient.setQueryData<StoredRecord[]>(collectionKey(name), (records = []) =>
+        applyChanges(records, changes.save?.[name] ?? [], changes.remove?.[name] ?? []),
+      );
+    }
   };
   return {
     save: (name, records) => write({ save: { [name]: records } }),
     remove: (name, ids) => write({ remove: { [name]: ids } }),
     write,
   };
+}
+
+/** `records` after a write: saved ones replace theirs in place or join at the end. */
+function applyChanges(
+  records: readonly StoredRecord[],
+  saved: readonly StoredRecord[],
+  removed: readonly string[],
+): StoredRecord[] {
+  const savedById = new Map(saved.map((record) => [record.id, record]));
+  const gone = new Set(removed);
+  const kept = records
+    .filter((record) => !gone.has(record.id))
+    .map((record) => savedById.get(record.id) ?? record);
+  const present = new Set(records.map((record) => record.id));
+  return [...kept, ...saved.filter((record) => !present.has(record.id))];
 }
 
 /** Saves records (inserting or replacing by `id`), as a mutation with pending state. */
