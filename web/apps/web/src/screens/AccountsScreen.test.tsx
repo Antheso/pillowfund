@@ -82,8 +82,7 @@ describe('Accounts: edit, archive, delete', () => {
   async function render(seedAccounts = accounts) {
     return renderApp('/accounts', {
       seed: async (storage) => {
-        await storage.collection('accounts').putMany(seedAccounts);
-        await storage.collection('transactions').putMany(transactions);
+        await storage.write({ save: { accounts: seedAccounts, transactions } });
       },
     });
   }

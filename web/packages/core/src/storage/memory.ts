@@ -16,14 +16,6 @@ export class MemoryStorage<S extends Schema = Entities> implements Storage<S> {
         return record === undefined ? undefined : (copy(record) as S[K]);
       },
       getAll: async () => [...records.values()].map((record) => copy(record) as S[K]),
-      put: async (record) => {
-        records.set(record.id, copy(record));
-      },
-      putMany: (batch) => this.write({ save: { [name]: batch } }),
-      delete: async (id) => {
-        records.delete(id);
-      },
-      deleteMany: (ids) => this.write({ remove: { [name]: ids } }),
     };
   }
 

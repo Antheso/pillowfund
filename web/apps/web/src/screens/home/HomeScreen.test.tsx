@@ -22,14 +22,20 @@ describe('Home', () => {
   it('invites adding an account when every account is archived', async () => {
     await renderApp('/', {
       seed: (storage) =>
-        storage.collection('accounts').put({
-          id: 'old',
-          name: 'Old card',
-          type: 'checking',
-          currency: 'EUR',
-          openingBalance: 0,
-          openingDate: '2026-01-01',
-          archived: true,
+        storage.write({
+          save: {
+            accounts: [
+              {
+                id: 'old',
+                name: 'Old card',
+                type: 'checking',
+                currency: 'EUR',
+                openingBalance: 0,
+                openingDate: '2026-01-01',
+                archived: true,
+              },
+            ],
+          },
         }),
     });
     expect(screen.getByRole('heading', { name: 'Start with an account' })).toBeInTheDocument();
@@ -109,19 +115,23 @@ describe('Home', () => {
     });
     // Spends €250 on groceries and €200 on eating out.
     const seed = (budgets: Budget[]) => async (storage: Storage) => {
-      await storage.collection('accounts').put({
-        id: 'card',
-        name: 'Card',
-        type: 'checking',
-        currency: 'EUR',
-        openingBalance: 0,
-        openingDate: '2026-01-01',
-        archived: false,
+      await storage.write({
+        save: {
+          accounts: [
+            {
+              id: 'card',
+              name: 'Card',
+              type: 'checking',
+              currency: 'EUR',
+              openingBalance: 0,
+              openingDate: '2026-01-01',
+              archived: false,
+            },
+          ],
+          transactions: [spend('t1', groceries, -25000), spend('t2', eatingOut, -20000)],
+          budgets,
+        },
       });
-      await storage
-        .collection('transactions')
-        .putMany([spend('t1', groceries, -25000), spend('t2', eatingOut, -20000)]);
-      await storage.collection('budgets').putMany(budgets);
     };
 
     it('shows what was spent when there are no budgets yet, never a negative amount', async () => {

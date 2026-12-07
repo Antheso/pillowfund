@@ -66,10 +66,12 @@ const transactions: Transaction[] = [
 ];
 
 async function seed(storage: Storage) {
-  await storage
-    .collection('accounts')
-    .putMany([account('card', 'Card', 'EUR'), account('hryvnia', 'Hryvnia card', 'UAH')]);
-  await storage.collection('transactions').putMany(transactions);
+  await storage.write({
+    save: {
+      accounts: [account('card', 'Card', 'EUR'), account('hryvnia', 'Hryvnia card', 'UAH')],
+      transactions,
+    },
+  });
 }
 
 const open = (path = '/transactions') => renderApp(path, { seed });
@@ -317,7 +319,7 @@ describe('Transfers', () => {
     renderApp(path, {
       seed: async (storage) => {
         await seed(storage);
-        await storage.collection('transactions').putMany([sent, arrived]);
+        await storage.write({ save: { transactions: [sent, arrived] } });
       },
     });
 
@@ -426,7 +428,7 @@ describe('Transfers', () => {
     const { user, storage } = await renderApp('/transactions?account=hryvnia', {
       seed: async (storage) => {
         await seed(storage);
-        await storage.collection('transactions').putMany([sent, later]);
+        await storage.write({ save: { transactions: [sent, later] } });
       },
     });
     await user.click(screen.getByRole('button', { name: /^Transfer from Card/ }));

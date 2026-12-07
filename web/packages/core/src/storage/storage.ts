@@ -9,7 +9,8 @@ export interface StoredRecord {
 export type Schema = { [K in CollectionName]: StoredRecord };
 
 /**
- * One collection of records, keyed by `id`.
+ * One collection of records, keyed by `id`, for reading. Every change goes through
+ * `Storage.write`.
  *
  * Deliberately just a key-value store: local data will be encrypted at rest, so the storage
  * can't index or filter on fields like dates or amounts. Queries load and filter in memory,
@@ -20,14 +21,6 @@ export interface Collection<T extends StoredRecord> {
   get(id: string): Promise<T | undefined>;
   /** Every record, in no particular order. */
   getAll(): Promise<T[]>;
-  /** Inserts the record, or replaces the one with the same id. */
-  put(record: T): Promise<void>;
-  /** `put` for many records at once, all or nothing. */
-  putMany(records: readonly T[]): Promise<void>;
-  /** Removes the record; does nothing if it doesn't exist. */
-  delete(id: string): Promise<void>;
-  /** `delete` for many records at once, all or nothing. */
-  deleteMany(ids: readonly string[]): Promise<void>;
 }
 
 /**
@@ -52,7 +45,11 @@ export function changedCollections(changes: StorageChanges<Schema>): CollectionN
  */
 export interface Storage<S extends Schema = Entities> {
   collection<K extends CollectionName>(name: K): Collection<S[K]>;
-  /** Applies every change, or none if any part fails: one change to the data, one Undo. */
+  /**
+   * The only way to change data: saves (inserting, or replacing the record with the same id)
+   * and deletes (a missing id is ignored), applied together or not at all if any part fails.
+   * One change to the data, one Undo.
+   */
   write(changes: StorageChanges<S>): Promise<void>;
   /** Removes everything on this device: "also clear data" on logout, reset vault. */
   clear(): Promise<void>;
