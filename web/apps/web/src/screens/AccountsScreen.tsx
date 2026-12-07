@@ -174,6 +174,7 @@ export function AccountsScreen() {
         deletion={deleting.deletion}
         onOpenChange={(open) => setDeleting((current) => ({ ...current, open }))}
         onDelete={() => void deleteAccount()}
+        focusFallback={headingFallback}
       />
       <ImportWizard open={importing} onOpenChange={setImporting} />
     </>

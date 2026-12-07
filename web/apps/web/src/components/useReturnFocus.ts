@@ -15,7 +15,8 @@ export function useReturnFocus(fallback?: FocusFallback) {
   const opener = useRef<HTMLElement | null | undefined>(undefined);
   const remember = (element: EventTarget | null) => {
     if (opener.current === undefined) {
-      opener.current = element instanceof HTMLElement ? element : null;
+      // Safari doesn't focus a clicked button, so the body may be all there is: no opener.
+      opener.current = element instanceof HTMLElement && element !== document.body ? element : null;
     }
   };
   return {

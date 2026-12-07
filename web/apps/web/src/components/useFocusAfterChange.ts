@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FocusFallback } from './useReturnFocus';
 
 const rowAttribute = 'data-focus-row';
-const controls = 'button, a[href], input, select, textarea';
+const controls =
+  'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
 
 /** Marks a list row by its record's ID, so `useFocusAfterChange` can find it after a change. */
 export function focusRow(id: string) {

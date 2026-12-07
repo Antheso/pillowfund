@@ -194,7 +194,9 @@ describe('Transactions on phones', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Done' }));
 
     expect(router.state.location.search).toBe('?account=hryvnia&group=category');
-    expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toHaveFocus(),
+    );
     expect(payees()).toEqual(['Silpo']);
   });
 });

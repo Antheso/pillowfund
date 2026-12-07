@@ -16,7 +16,9 @@ function AlertDialogContent({
   className,
   focusFallback,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & { focusFallback?: FocusFallback }) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
+  focusFallback?: FocusFallback | undefined;
+}) {
   const returnFocus = useReturnFocus(focusFallback);
   return (
     <AlertDialogPrimitive.Portal>
@@ -24,8 +26,8 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(centeredClass, className)}
-        {...returnFocus}
         {...props}
+        {...returnFocus}
       />
     </AlertDialogPrimitive.Portal>
   );
