@@ -101,13 +101,18 @@ describe('when transfer sides were added', () => {
     expect(edited.save.map((side) => side.createdAt)).toEqual([plain.createdAt, plain.createdAt]);
     const [from] = save;
     if (!from) throw new Error('no side');
-    const left = leaveTransfer(from, save, {
-      accountId: 'swed',
-      date: '2026-12-03',
-      amount: -5000,
-      payee: 'Cash',
-      categoryId: null,
-    });
+    const left = leaveTransfer(
+      from,
+      save,
+      {
+        accountId: 'swed',
+        date: '2026-12-03',
+        amount: -5000,
+        payee: 'Cash',
+        categoryId: null,
+      },
+      accounts,
+    );
     expect(left.save[0]?.createdAt).toBe(plain.createdAt);
   });
 });
@@ -203,13 +208,12 @@ describe('transferSides and leaveTransfer', () => {
   });
 
   it('turns a transfer back into a plain transaction and removes the other side', () => {
-    const { save, remove } = leaveTransfer({ ...to, importId: 'i1' }, [from, to], {
-      accountId: 'rev',
-      date: '2026-12-03',
-      amount: 5000,
-      payee: 'Refund',
-      categoryId: null,
-    });
+    const { save, remove } = leaveTransfer(
+      { ...to, importId: 'i1' },
+      [from, to],
+      { accountId: 'rev', date: '2026-12-03', amount: 5000, payee: 'Refund', categoryId: null },
+      accounts,
+    );
     expect(remove).toEqual([from.id]);
     expect(save).toEqual([
       {

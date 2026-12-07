@@ -9,6 +9,7 @@ import {
   maxPayeeLength,
   parseMoney,
   pickAccount,
+  switchDirection,
   transactionProblems,
   transferProblems,
   type EditDirection,
@@ -341,9 +342,16 @@ function EditorForm({
             aria-label={t('editor.direction')}
             aria-describedby={canTransfer ? undefined : `${id}-direction-hint`}
             value={direction}
-            onValueChange={(value) =>
-              setDirection(value === 'in' || value === 'transfer' ? value : 'out')
-            }
+            onValueChange={(value) => {
+              const next = value === 'in' || value === 'transfer' ? value : 'out';
+              const fields = { accountId, toAccountId, amount: amountText, received: receivedText };
+              const moved = switchDirection(original, direction, next, fields, accounts);
+              setAccountId(moved.accountId);
+              setToAccountId(moved.toAccountId);
+              setAmountText(moved.amount);
+              setReceivedText(moved.received);
+              setDirection(next);
+            }}
             className="flex flex-wrap gap-x-6 gap-y-3"
           >
             {(['out', 'in', 'transfer'] as const).map((value) => (

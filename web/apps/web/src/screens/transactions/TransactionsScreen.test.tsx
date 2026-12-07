@@ -393,6 +393,34 @@ describe('Transfers', () => {
     });
   });
 
+  it('keeps the receiving side in its own account when it stops being a transfer', async () => {
+    const { user, storage } = await openWithTransfer('/transactions?account=hryvnia');
+    await user.click(screen.getByRole('button', { name: /^Transfer from Card/ }));
+    const editor = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    await user.click(within(editor).getByRole('radio', { name: 'Money in' }));
+    expect(within(editor).getByLabelText('Account')).toHaveDisplayValue('Hryvnia card');
+    await user.type(within(editor).getByLabelText('Payee'), 'Gift');
+    await user.click(within(editor).getByRole('button', { name: 'Save' }));
+
+    await waitFor(async () =>
+      expect(await storage.collection('transactions').get('t-in')).toMatchObject({
+        accountId: 'hryvnia',
+        amount: 230000,
+        payee: 'Gift',
+      }),
+    );
+    expect(await storage.collection('transactions').get('t-out')).toBeUndefined();
+  });
+
+  it('puts money in into To when it becomes a transfer', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: /^Acme payroll/ }));
+    const editor = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    await user.click(within(editor).getByRole('radio', { name: 'Transfer' }));
+    expect(within(editor).getByLabelText('From')).toHaveDisplayValue('Hryvnia card');
+    expect(within(editor).getByLabelText('To')).toHaveDisplayValue('Card');
+  });
+
   it('deletes both sides', async () => {
     const { user, storage } = await openWithTransfer();
     await user.click(screen.getByRole('button', { name: /^Card → Hryvnia card/ }));
