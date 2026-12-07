@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { useCollection, useRecordWriter, useSettings } from '@/data/queries';
 import { draftImportRows } from './importClient';
-import { importChanges } from './importRecords';
+import { importedTransactions } from './importRecords';
 import { MapStep } from './MapStep';
 import { ReviewStep } from './ReviewStep';
 import { StepIndicator } from './StepIndicator';
@@ -139,38 +139,31 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
 
   const save = (drafts: readonly NamedDraft[], startingPoint: BalancePoint | null) =>
     work(async () => {
-      const changes = importChanges(drafts, state.accountId, transactions);
       const rules = await payeeRulesFrom(drafts, payeeRules);
       const restarted = account &&
         startingPoint && {
-          before: account,
-          after: {
-            ...account,
-            openingBalance: startingPoint.balance,
-            openingDate: startingPoint.date,
-          },
+          ...account,
+          openingBalance: startingPoint.balance,
+          openingDate: startingPoint.date,
         };
-      await writer.write({
+      const undo = await writer.write({
         save: {
-          transactions: changes.save,
+          transactions: importedTransactions(drafts, state.accountId, transactions),
           payeeRules: rules,
-          ...(restarted && { accounts: [restarted.after] }),
+          ...(restarted && { accounts: [restarted] }),
         },
       });
       onOpenChange(false);
       toast({
-        message: t('toast.imported', { count: changes.added.length }),
+        message: t('toast.imported', { count: drafts.filter((draft) => draft.include).length }),
         action: {
           label: t('toast.undo'),
           // Renames stay remembered: they're preferences, not data. The other sides of linked
           // transfers, and the account's starting point, go back to how they were.
           run: () =>
             writer.write({
-              save: {
-                transactions: changes.before,
-                ...(restarted && { accounts: [restarted.before] }),
-              },
-              remove: { transactions: changes.added },
+              save: { ...undo.save, payeeRules: [] },
+              remove: { ...undo.remove, payeeRules: [] },
             }),
         },
       });

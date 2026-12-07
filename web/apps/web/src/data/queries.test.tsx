@@ -72,18 +72,18 @@ describe('useRecordWriter', () => {
     const writer = getWriter();
     unmount();
 
-    await act(() => writer?.save('transactions', [transaction]));
+    await act(() => writer?.write({ save: { transactions: [transaction] } }));
     expect(await storage.collection('transactions').get('t1')).toEqual(transaction);
     await waitFor(() => expect(cached('transactions')).toEqual([transaction]));
 
-    await act(() => writer?.remove('transactions', ['t1']));
+    await act(() => writer?.write({ remove: { transactions: ['t1'] } }));
     expect(await storage.collection('transactions').getAll()).toEqual([]);
     await waitFor(() => expect(cached('transactions')).toEqual([]));
   });
 
   it('writes changes across collections and refreshes each one', async () => {
     const { storage, getWriter, cached } = await setUp();
-    await act(() => getWriter()?.save('transactions', [transaction]));
+    await act(() => getWriter()?.write({ save: { transactions: [transaction] } }));
 
     const moved = { ...transaction, id: 't2' };
     await act(() =>
@@ -105,9 +105,11 @@ describe('useRecordWriter and the cache', () => {
     const moved = { ...transaction, id: 't2' };
     const readsBefore = storage.reads;
 
-    await act(() => getWriter()?.save('transactions', [transaction, moved]));
+    await act(() => getWriter()?.write({ save: { transactions: [transaction, moved] } }));
     expect(cached('transactions')).toEqual([transaction, moved]);
-    await act(() => getWriter()?.save('transactions', [{ ...transaction, amount: -400 }]));
+    await act(() =>
+      getWriter()?.write({ save: { transactions: [{ ...transaction, amount: -400 }] } }),
+    );
     expect(cached('transactions')).toEqual([{ ...transaction, amount: -400 }, moved]);
     await act(() =>
       getWriter()?.write({ save: { accounts: [account] }, remove: { transactions: ['t2'] } }),
@@ -122,14 +124,32 @@ describe('useRecordWriter and the cache', () => {
   it('caches its own copy, so changing a saved object later changes nothing', async () => {
     const { getWriter, cached } = await setUp();
     const draft = { ...transaction };
-    await act(() => getWriter()?.save('transactions', [draft]));
+    await act(() => getWriter()?.write({ save: { transactions: [draft] } }));
     draft.payee = 'Changed';
+    expect(cached('transactions')).toEqual([transaction]);
+  });
+
+  it('returns the write that undoes it', async () => {
+    const { storage, getWriter, cached } = await setUp();
+    await act(() => getWriter()?.write({ save: { transactions: [transaction] } }));
+    const moved = { ...transaction, id: 't2' };
+
+    const undo = await act(() =>
+      getWriter()?.write({
+        save: { accounts: [account], transactions: [moved] },
+        remove: { transactions: ['t1'] },
+      }),
+    );
+    await act(() => (undo ? getWriter()?.write(undo) : undefined));
+
+    expect(await storage.collection('transactions').getAll()).toEqual([transaction]);
+    expect(await storage.collection('accounts').getAll()).toEqual([]);
     expect(cached('transactions')).toEqual([transaction]);
   });
 
   it('leaves the cache as it was when a write fails, and rejects for the caller', async () => {
     const { getWriter, cached } = await setUp();
-    await act(() => getWriter()?.save('transactions', [transaction]));
+    await act(() => getWriter()?.write({ save: { transactions: [transaction] } }));
     const broken = { ...transaction, id: undefined } as unknown as Transaction;
 
     await expect(

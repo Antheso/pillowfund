@@ -61,6 +61,32 @@ export function applyChanges<T extends StoredRecord>(
 }
 
 /**
+ * The write that undoes `changes`, worked out from the records as they are just before
+ * `changes` is written (`recordsOf` gives a collection's records): a record it adds is
+ * removed, and one it replaces or deletes is saved back as it was.
+ */
+export function inverseOf<S extends Schema>(
+  changes: StorageChanges<S>,
+  recordsOf: <K extends CollectionName>(name: K) => readonly S[K][],
+): StorageChanges<S> {
+  const save: Partial<Record<CollectionName, StoredRecord[]>> = {};
+  const remove: Partial<Record<CollectionName, string[]>> = {};
+  for (const name of changedCollections(changes)) {
+    const before = new Map<string, StoredRecord>(
+      recordsOf(name).map((record) => [record.id, record]),
+    );
+    const saved = new Set((changes.save?.[name] ?? []).map((record) => record.id));
+    for (const id of new Set([...saved, ...(changes.remove?.[name] ?? [])])) {
+      const previous = before.get(id);
+      if (previous) (save[name] ??= []).push(previous);
+      else if (saved.has(id)) (remove[name] ??= []).push(id);
+    }
+  }
+  // Built per collection name, so each list holds that collection's records.
+  return { save, remove } as StorageChanges<S>;
+}
+
+/**
  * Where records live on this device. `packages/core` only knows this interface; `apps/web`
  * provides IndexedDB (Dexie), tests use `MemoryStorage`, and the mobile app SQLite later.
  */

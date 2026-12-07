@@ -32,13 +32,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { useToast } from '@/components/toast/toastContext';
 import { useOpeningKey } from '@/components/useOpeningKey';
-import {
-  useCollection,
-  useDeleteRecords,
-  useRecordWriter,
-  useSettings,
-  useWriteChanges,
-} from '@/data/queries';
+import { useCollection, useRecordWriter, useSettings, useWrite } from '@/data/queries';
 import { cn } from '@/lib/utils';
 
 type Errors = Partial<
@@ -84,8 +78,8 @@ function EditorForm({
   const allAccounts = useCollection('accounts');
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
-  const saveChanges = useWriteChanges();
-  const remove = useDeleteRecords('transactions');
+  const saving = useWrite();
+  const deleting = useWrite();
   const id = useId();
   const formId = `${id}-form`;
 
@@ -146,7 +140,7 @@ function EditorForm({
   const payees = pastPayees(transactions);
 
   const apply = (save: EditorSave) => {
-    saveChanges.mutate(editorChanges(original, context, save), {
+    saving.mutate(editorChanges(original, context, save), {
       onSuccess: onDone,
     });
   };
@@ -261,15 +255,14 @@ function EditorForm({
   );
 
   const deleteAll = () => {
-    const removed = existing;
-    remove.mutate(
-      removed.map((side) => side.id),
+    deleting.mutate(
+      { remove: { transactions: existing.map((side) => side.id) } },
       {
-        onSuccess: () => {
+        onSuccess: (undo) => {
           onDone();
           toast({
             message: isTransfer ? t('toast.deletedTransfer') : t('toast.deleted'),
-            action: { label: t('toast.undo'), run: () => writer.save('transactions', removed) },
+            action: { label: t('toast.undo'), run: () => writer.write(undo) },
           });
         },
       },
@@ -290,7 +283,7 @@ function EditorForm({
           <Button
             type="button"
             variant="destructive"
-            disabled={remove.isPending}
+            disabled={deleting.isPending}
             onClick={deleteAll}
           >
             {t('editor.deleteYes')}
@@ -308,7 +301,7 @@ function EditorForm({
       </div>
     ) : (
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" form={formId} disabled={saveChanges.isPending || remove.isPending}>
+        <Button type="submit" form={formId} disabled={saving.isPending || deleting.isPending}>
           {original ? t('editor.save') : t('editor.add')}
         </Button>
         <Button type="button" variant="outline" onClick={onDone}>

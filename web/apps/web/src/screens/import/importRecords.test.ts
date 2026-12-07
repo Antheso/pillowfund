@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { maxNoteLength, maxPayeeLength, type NamedDraft, type Transaction } from '@pillowfund/core';
-import { importChanges } from './importRecords';
+import { importedTransactions } from './importRecords';
 
 const importRecords = (drafts: NamedDraft[], accountId: string) =>
-  importChanges(drafts, accountId, []).save;
+  importedTransactions(drafts, accountId, []);
 
 const draft = (text: string, include = true, note?: string, date = '2026-11-02'): NamedDraft => ({
   row: {
@@ -61,7 +61,7 @@ describe('when imported rows were added', () => {
   });
 });
 
-describe('importChanges', () => {
+describe('importedTransactions', () => {
   it('saves the ticked drafts under one import ID', () => {
     const records = importRecords(
       [draft('Coffee Corner'), draft('Book Nook', false), draft('Green Grocer')],
@@ -116,11 +116,8 @@ describe('importChanges', () => {
       transfer: { transactionId: 'savings-in', accountId: 'savings', link },
     });
 
-    it('links a ticked transfer to the existing side, keeping a snapshot for Undo', () => {
-      const changes = importChanges([linked(true)], 'card', [savings]);
-      const [imported, other] = changes.save;
-      expect(changes.added).toEqual([imported?.id]);
-      expect(changes.before).toEqual([savings]);
+    it('links a ticked transfer to the existing side', () => {
+      const [imported, other] = importedTransactions([linked(true)], 'card', [savings]);
       expect(imported).toMatchObject({ accountId: 'card', payee: '', categoryId: null });
       expect(other).toEqual({
         ...savings,
@@ -131,14 +128,12 @@ describe('importChanges', () => {
     });
 
     it('imports a plain row when the link is unticked or the other side changed', () => {
-      const [plain] = importChanges([linked(false)], 'card', [savings]).save;
+      const [plain] = importedTransactions([linked(false)], 'card', [savings]);
       expect(plain).toMatchObject({ payee: 'To savings' });
       expect(plain).not.toHaveProperty('transferId');
       const taken = { ...savings, transferId: 'elsewhere' };
-      const changes = importChanges([linked(true)], 'card', [taken]);
-      expect(changes.save).toHaveLength(1);
-      expect(changes.before).toEqual([]);
-      expect(importChanges([linked(true)], 'card', []).save).toHaveLength(1);
+      expect(importedTransactions([linked(true)], 'card', [taken])).toHaveLength(1);
+      expect(importedTransactions([linked(true)], 'card', [])).toHaveLength(1);
     });
   });
 });
