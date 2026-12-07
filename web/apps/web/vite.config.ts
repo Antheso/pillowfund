@@ -52,7 +52,13 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // Radix dialogs' scroll lock adds CSS in a way the CSP blocks; see the file for why.
+      'react-style-singleton': fileURLToPath(
+        new URL('./src/lib/styleSingleton.ts', import.meta.url),
+      ),
+    },
   },
   server: {
     port: 5173,

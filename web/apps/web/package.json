@@ -9,8 +9,9 @@
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
     "preview:lan": "PILLOWFUND_HTTPS=1 vite preview --host",
-    "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "typecheck": "tsc -p . && tsc -p e2e",
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@pillowfund/api-client": "workspace:*",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@babel/core": "7.29.16",
+    "@playwright/test": "1.65.2",
     "@rolldown/plugin-babel": "0.3.2",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",

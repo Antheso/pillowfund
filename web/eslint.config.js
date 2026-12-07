@@ -41,6 +41,7 @@ export default defineConfig(
         // Every TypeScript project in the workspace; a linted file must belong to one.
         project: [
           './apps/*/tsconfig.json',
+          './apps/web/e2e/tsconfig.json',
           './packages/*/tsconfig.json',
           './packages/theme/tsconfig.node.json',
         ],
@@ -88,6 +89,8 @@ export default defineConfig(
 
   {
     files: ['apps/web/**/*.{ts,tsx}'],
+    // Playwright's tests and config run in Node, not in the app.
+    ignores: ['apps/web/e2e/**', 'apps/web/playwright.config.ts'],
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: { ...globals.browser } },
     plugins: { 'react-refresh': reactRefresh },

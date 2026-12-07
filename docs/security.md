@@ -39,7 +39,7 @@ Each rule cites where it comes from. A change that breaks one is a finding.
 ### Web client
 
 - No third-party scripts, analytics, CDN fonts or trackers on `app.pillowfund.com`. (CLAUDE.md)
-- The CSP stays strict: no `unsafe-inline`, no `unsafe-eval`, no wildcard or outside sources. Argon2id's WebAssembly may add `'wasm-unsafe-eval'` to `script-src`, nothing more. The policy lives in `web/apps/web/vite.config.ts`. (design.md "Security and privacy")
+- The CSP stays strict: no `unsafe-inline`, no `unsafe-eval`, no wildcard or outside sources. Argon2id's WebAssembly may add `'wasm-unsafe-eval'` to `script-src`, nothing more. The policy lives in `web/apps/web/vite.config.ts`; the end-to-end suite (`just e2e`) runs the built app under it and fails on any violation. (design.md "Security and privacy")
 - No `dangerouslySetInnerHTML`, `innerHTML` or `eval` on data that came from a user, a CSV file or the server.
 - Imported CSV content is treated as hostile: it is shown as text, and exported CSVs guard against formula injection (cells starting with `=`, `+`, `-`, `@`).
 - The access token is kept in memory only, never in `localStorage`, `sessionStorage` or IndexedDB. (design.md "Auth and sessions")

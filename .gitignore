@@ -18,6 +18,9 @@
 node_modules/
 dist/
 coverage/
+# Playwright's traces and reports from end-to-end runs
+test-results/
+playwright-report/
 .astro/
 *.tsbuildinfo
 .eslintcache

@@ -42,6 +42,7 @@ AWS credentials are only needed for `just deploy-dev`.
 just setup        # install dependencies on both sides
 just dev          # Vite on :5173 (proxies /api), API on :5080 with dotnet watch, DynamoDB Local on :8000
 just test         # Vitest across the workspace, then dotnet test
+just e2e          # build the web app, then Playwright against it under the production CSP
 just lint         # ESLint, Prettier check, dotnet format check
 just typecheck    # tsc and astro check
 just check        # lint + typecheck + test, as CI runs them
@@ -60,7 +61,7 @@ The API publishes its OpenAPI document. After changing endpoints, run `just gen-
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
 
-- **web**: install, `pnpm audit`, lint, format check, typecheck, test, build. Only runs when `web/` changes.
+- **web**: install, `pnpm audit`, lint, format check, typecheck, test, build, then the Playwright end-to-end tests against that build (Chromium only, cached; traces kept for 7 days when one fails). Only runs when `web/` changes.
 - **backend**: restore (with NuGet vulnerability audit), format check, build, test, and the API client drift check. Only runs when `backend/` changes.
 - **secrets**: gitleaks over the full history, always.
 - **CI ok**: one summary check to require in branch protection.
