@@ -21,7 +21,10 @@ export function useFormErrors<Name extends string>() {
 
   return {
     errors,
-    /** Shows `found`; returns whether there was anything to fix. */
+    /**
+     * Shows `found` and focuses its first error in `order`; with an empty order, focus stays
+     * where it is. Returns whether there was anything to fix.
+     */
     show(found: FieldErrors<Name>, order: readonly Name[]) {
       setErrors(found);
       const first = order.find((name) => found[name]);

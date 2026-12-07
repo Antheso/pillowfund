@@ -11,7 +11,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatCurrencyName, useFormatMoney, useFormatShortDate } from '@/app/format';
 import { Field } from '@/components/Field';
-import { useFormErrors, type FieldErrors } from '@/components/useFormErrors';
+import { useFormErrors } from '@/components/useFormErrors';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useRecordWriter } from '@/data/queries';
 import { rereadImport } from './importClient';
@@ -56,7 +56,10 @@ export function MapStep(props: {
 
   const update = (changes: Partial<Mapping>) => {
     setNoneRead(false);
-    props.onChange({ ...state, mapping: { ...mapping, ...changes } });
+    const next = { ...mapping, ...changes };
+    // Once submitted, errors follow the mapping as it changes; no order, so focus stays put.
+    if (submitted) form.show(errorTexts(mappingProblems(next)), []);
+    props.onChange({ ...state, mapping: next });
   };
 
   const columnName = (index: number) =>
@@ -75,21 +78,14 @@ export function MapStep(props: {
   const fieldLabels: Record<Column, string> = { ...roleLabels, note: t('import.map.note') };
   const roleOf = (index: number) => columns.find((column) => mapping[column] === index);
 
-  const errorText = (problem: 'required' | 'same' | undefined, required: string) =>
-    problem === 'same' ? t('import.map.same') : problem === 'required' ? required : undefined;
+  const errorText = (problem: 'required' | 'same' | undefined, requiredText: string) =>
+    problem === 'same' ? t('import.map.same') : problem === 'required' ? requiredText : undefined;
   const errorTexts = (found: MappingProblems) => ({
     date: errorText(found.date, t('import.map.required')),
     amount: errorText(found.amount, t('import.map.required')),
     payee: errorText(found.payee, t('import.map.required')),
     currency: errorText(found.currency, t('import.map.currencyRequired')),
   });
-  // Once submitted, errors follow the mapping as it changes, so they're worked out on every
-  // render rather than kept from the submit.
-  const errors: FieldErrors<Column | 'currency'> = submitted
-    ? errorTexts(mappingProblems(mapping))
-    : {};
-  const field = (name: Column | 'currency') => ({ ...form.field(name), error: errors[name] });
-
   const submit = () => {
     setSubmitted(true);
     const found = errorTexts(mappingProblems(mapping));
@@ -150,7 +146,7 @@ export function MapStep(props: {
         <legend className="mb-4 text-title font-bold">{t('import.map.question')}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           {columns.map((column) => (
-            <Field key={column} label={fieldLabels[column]} {...field(column)}>
+            <Field key={column} label={fieldLabels[column]} {...form.field(column)}>
               {(control) => (
                 <NativeSelect
                   {...control}
@@ -208,7 +204,7 @@ export function MapStep(props: {
             )}
           </Field>
 
-          <Field label={t('import.map.currency')} {...field('currency')}>
+          <Field label={t('import.map.currency')} {...form.field('currency')}>
             {(control) => (
               <NativeSelect
                 {...control}
