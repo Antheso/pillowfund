@@ -93,7 +93,7 @@ export {
 export { prepareImport, type TransferLookup } from './import/prepare.ts';
 export { importedTransactions } from './import/records.ts';
 export { checkCurrency, groupsOf } from './import/currency.ts';
-export { type DraftInput } from './import/drafts.ts';
+export type { DraftInput } from './import/drafts.ts';
 export type { BalancePoint, ImportRow } from './import/types.ts';
 export { chooseCategory, renamePayee, type NameInput, type NamedDraft } from './import/names.ts';
 export { linkTransfer } from './import/transfers.ts';
