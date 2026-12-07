@@ -1,4 +1,5 @@
 import {
+  applyChanges,
   changedCollections,
   collectionNames,
   SETTINGS_ID,
@@ -7,6 +8,7 @@ import {
   type Settings,
   type Storage,
   type StorageChanges,
+  type StoredRecord,
 } from '@pillowfund/core';
 import {
   useMutation,
@@ -65,19 +67,23 @@ export interface RecordWriter {
 }
 
 /**
- * Saves and deletes, then refreshes every screen reading the collection. Works outside the
- * component lifecycle: Undo in a toast runs after the editor or wizard that made the change
- * has closed. `refetchType: 'all'` refreshes collections no screen is showing right now too,
- * since the cache is where every screen reads from.
+ * Saves and deletes, then applies the same changes to the cache every screen reads from, so
+ * nothing is read back from storage. A failed write rejects and leaves the cache as it was.
+ * Works outside the component lifecycle: Undo in a toast runs after the editor or wizard that
+ * made the change has closed.
  */
 export function useRecordWriter(): RecordWriter {
   const storage = useStorage();
   const queryClient = useQueryClient();
-  const refresh = (name: CollectionName) =>
-    queryClient.invalidateQueries({ queryKey: collectionKey(name), refetchType: 'all' });
   const write = async (changes: StorageChanges) => {
     await storage.write(changes);
-    await Promise.all(changedCollections(changes).map(refresh));
+    // A copy, as storage keeps: a caller changing its objects later can't change the cache.
+    const written = structuredClone(changes);
+    for (const name of changedCollections(changes)) {
+      queryClient.setQueryData<StoredRecord[]>(collectionKey(name), (records = []) =>
+        applyChanges(records, written, name),
+      );
+    }
   };
   return {
     save: (name, records) => write({ save: { [name]: records } }),
