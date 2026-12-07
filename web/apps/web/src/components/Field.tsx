@@ -1,25 +1,26 @@
 import type { ReactNode } from 'react';
 import { Label } from '@/components/ui/label';
+import { useField, type ControlProps, type FieldOptions } from './useField';
 
-/** A label, the control, and a hint or an error below it (linked by `aria-describedby`). */
-export function Field(props: {
-  id: string;
-  label: string;
-  hint?: string | undefined;
-  error?: string | undefined;
-  children: ReactNode;
-}) {
+/** A label, the control, and its error or else its hint below it. */
+export function Field(
+  props: FieldOptions & {
+    label: string;
+    children: (control: ControlProps) => ReactNode;
+  },
+) {
+  const { control, label, hintId, errorId } = useField(props);
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={props.id}>{props.label}</Label>
-      {props.children}
+      <Label {...label}>{props.label}</Label>
+      {props.children(control)}
       {props.error ? (
-        <p id={`${props.id}-error`} className="text-small text-destructive">
+        <p id={errorId} className="text-small text-destructive">
           {props.error}
         </p>
       ) : (
         props.hint && (
-          <p id={`${props.id}-hint`} className="text-small text-muted-foreground">
+          <p id={hintId} className="text-small text-muted-foreground">
             {props.hint}
           </p>
         )

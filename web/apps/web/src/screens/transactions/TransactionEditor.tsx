@@ -31,13 +31,12 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { useToast } from '@/components/toast/toastContext';
+import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { useCollection, useRecordWriter, useSettings, useWrite } from '@/data/queries';
 import { cn } from '@/lib/utils';
 
-type Errors = Partial<
-  Record<'amount' | 'payee' | 'toAccount' | 'received' | 'date' | 'note', string>
->;
+type FieldName = 'amount' | 'payee' | 'toAccount' | 'received' | 'date' | 'note';
 
 /** Most past payees offered as suggestions; plenty for typing, light for the page. */
 const maxSuggestions = 300;
@@ -117,7 +116,7 @@ function EditorForm({
   const [receivedText, setReceivedText] = useState(inputText(start.received));
   const [date, setDate] = useState<string>(start.date);
   const [note, setNote] = useState(start.note);
-  const [errors, setErrors] = useState<Errors>({});
+  const form = useFormErrors<FieldName>();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const transfer = direction === 'transfer';
@@ -145,14 +144,6 @@ function EditorForm({
     });
   };
 
-  const showErrors = (found: Errors, order: readonly (keyof Errors)[]) => {
-    setErrors(found);
-    const first = order.find((field) => found[field]);
-    // Move focus to the first field to fix, so keyboard and screen reader users land on it.
-    if (first) document.getElementById(`${id}-${first}`)?.focus();
-    return first !== undefined;
-  };
-
   const amountError = (text: string, required: string) =>
     text.trim() === '' ? required : t('editor.amountInvalid');
 
@@ -168,7 +159,7 @@ function EditorForm({
       note,
     };
     const problems = transferProblems(input, allAccounts);
-    const found: Errors = {
+    const found = {
       ...(problems.toAccountId && { toAccount: t('editor.sameAccount') }),
       ...(problems.amount && { amount: amountError(amountText, t('editor.amountRequired')) }),
       ...(problems.received && {
@@ -177,7 +168,7 @@ function EditorForm({
       ...(problems.date && { date: t('editor.dateInvalid') }),
       ...(problems.note && { note: t('editor.noteTooLong') }),
     };
-    if (showErrors(found, ['toAccount', 'amount', 'received', 'date', 'note'])) return;
+    if (form.show(found, ['toAccount', 'amount', 'received', 'date', 'note'])) return;
     if (problems.fromAccountId) return;
     apply({ kind: 'transfer', input });
   };
@@ -194,13 +185,13 @@ function EditorForm({
       note,
     };
     const problems = transactionProblems(input);
-    const found: Errors = {
+    const found = {
       ...(problems.amount && { amount: amountError(amountText, t('editor.amountRequired')) }),
       ...(problems.payee && { payee: t('editor.payeeRequired') }),
       ...(problems.date && { date: t('editor.dateInvalid') }),
       ...(problems.note && { note: t('editor.noteTooLong') }),
     };
-    if (showErrors(found, ['amount', 'payee', 'date', 'note'])) return;
+    if (form.show(found, ['amount', 'payee', 'date', 'note'])) return;
     if (problems.accountId) return; // No account to pick: the select shows that already.
     apply({ kind: 'transaction', input });
   };
@@ -211,9 +202,6 @@ function EditorForm({
     else submitTransaction();
   };
 
-  const describedBy = (field: keyof Errors, hint = false) =>
-    errors[field] ? `${id}-${field}-error` : hint ? `${id}-${field}-hint` : undefined;
-
   const accountOptions = accounts.map((candidate) => (
     <NativeSelectOption key={candidate.id} value={candidate.id}>
       {candidate.name}
@@ -222,35 +210,36 @@ function EditorForm({
 
   const amountField = (
     <Field
-      id={`${id}-amount`}
       label={account ? `${t('editor.amount')} (${account.currency})` : t('editor.amount')}
-      error={errors.amount}
+      {...form.field('amount')}
     >
-      <Input
-        id={`${id}-amount`}
-        value={amountText}
-        onChange={(event) => setAmountText(event.target.value)}
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="0.00"
-        className="tabular-nums"
-        // A new transaction starts with the amount; an edit opens on what was saved.
-        autoFocus={!original}
-        aria-invalid={errors.amount ? true : undefined}
-        aria-describedby={describedBy('amount')}
-      />
+      {(control) => (
+        <Input
+          {...control}
+          value={amountText}
+          onChange={(event) => setAmountText(event.target.value)}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0.00"
+          className="tabular-nums"
+          // A new transaction starts with the amount; an edit opens on what was saved.
+          autoFocus={!original}
+        />
+      )}
     </Field>
   );
 
   const accountField = (
-    <Field id={`${id}-account`} label={transfer ? t('editor.fromAccount') : t('editor.account')}>
-      <NativeSelect
-        id={`${id}-account`}
-        value={accountId}
-        onChange={(event) => setAccountId(event.target.value)}
-      >
-        {accountOptions}
-      </NativeSelect>
+    <Field label={transfer ? t('editor.fromAccount') : t('editor.account')}>
+      {(control) => (
+        <NativeSelect
+          {...control}
+          value={accountId}
+          onChange={(event) => setAccountId(event.target.value)}
+        >
+          {accountOptions}
+        </NativeSelect>
+      )}
     </Field>
   );
 
@@ -376,98 +365,96 @@ function EditorForm({
         {transfer ? (
           <>
             {accountField}
-            <Field id={`${id}-toAccount`} label={t('editor.toAccount')} error={errors.toAccount}>
-              <NativeSelect
-                id={`${id}-toAccount`}
-                value={toAccountId}
-                onChange={(event) => setToAccountId(event.target.value)}
-                aria-invalid={errors.toAccount ? true : undefined}
-                aria-describedby={describedBy('toAccount')}
-              >
-                {accountOptions}
-              </NativeSelect>
+            <Field label={t('editor.toAccount')} {...form.field('toAccount')}>
+              {(control) => (
+                <NativeSelect
+                  {...control}
+                  value={toAccountId}
+                  onChange={(event) => setToAccountId(event.target.value)}
+                >
+                  {accountOptions}
+                </NativeSelect>
+              )}
             </Field>
             {amountField}
             {differentCurrencies && (
               <Field
-                id={`${id}-received`}
                 label={`${t('editor.received')} (${toAccount.currency})`}
-                error={errors.received}
+                {...form.field('received')}
               >
-                <Input
-                  id={`${id}-received`}
-                  value={receivedText}
-                  onChange={(event) => setReceivedText(event.target.value)}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0.00"
-                  className="tabular-nums"
-                  aria-invalid={errors.received ? true : undefined}
-                  aria-describedby={describedBy('received')}
-                />
+                {(control) => (
+                  <Input
+                    {...control}
+                    value={receivedText}
+                    onChange={(event) => setReceivedText(event.target.value)}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="0.00"
+                    className="tabular-nums"
+                  />
+                )}
               </Field>
             )}
           </>
         ) : (
           <>
             {amountField}
-            <Field id={`${id}-payee`} label={t('editor.payee')} error={errors.payee}>
-              <Input
-                id={`${id}-payee`}
-                value={payee}
-                onChange={(event) => setPayee(event.target.value)}
-                list={`${id}-payees`}
-                maxLength={maxPayeeLength}
-                autoComplete="off"
-                aria-invalid={errors.payee ? true : undefined}
-                aria-describedby={describedBy('payee')}
-              />
-              <datalist id={`${id}-payees`}>
-                {payees.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
+            <Field label={t('editor.payee')} {...form.field('payee')}>
+              {(control) => (
+                <>
+                  <Input
+                    {...control}
+                    value={payee}
+                    onChange={(event) => setPayee(event.target.value)}
+                    list={`${id}-payees`}
+                    maxLength={maxPayeeLength}
+                    autoComplete="off"
+                  />
+                  <datalist id={`${id}-payees`}>
+                    {payees.map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                </>
+              )}
             </Field>
-            <Field id={`${id}-category`} label={t('editor.category')}>
-              <NativeSelect
-                id={`${id}-category`}
-                value={categoryId ?? ''}
-                onChange={(event) => setChosenCategory(event.target.value || null)}
-              >
-                <CategoryOptions categories={choices} noneLabel={t('editor.uncategorized')} />
-              </NativeSelect>
+            <Field label={t('editor.category')}>
+              {(control) => (
+                <NativeSelect
+                  {...control}
+                  value={categoryId ?? ''}
+                  onChange={(event) => setChosenCategory(event.target.value || null)}
+                >
+                  <CategoryOptions categories={choices} noneLabel={t('editor.uncategorized')} />
+                </NativeSelect>
+              )}
             </Field>
             {accountField}
           </>
         )}
 
-        <Field id={`${id}-date`} label={t('editor.date')} error={errors.date}>
-          <Input
-            id={`${id}-date`}
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            required
-            aria-invalid={errors.date ? true : undefined}
-            aria-describedby={describedBy('date')}
-          />
+        <Field label={t('editor.date')} {...form.field('date')}>
+          {(control) => (
+            <Input
+              {...control}
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              required
+            />
+          )}
         </Field>
 
-        <Field
-          id={`${id}-note`}
-          label={t('editor.note')}
-          hint={t('editor.noteHint')}
-          error={errors.note}
-        >
-          <Input
-            id={`${id}-note`}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            maxLength={maxNoteLength}
-            autoComplete="off"
-            aria-invalid={errors.note ? true : undefined}
-            aria-describedby={describedBy('note', true)}
-          />
+        <Field label={t('editor.note')} hint={t('editor.noteHint')} {...form.field('note')}>
+          {(control) => (
+            <Input
+              {...control}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              maxLength={maxNoteLength}
+              autoComplete="off"
+            />
+          )}
         </Field>
       </form>
     </ResponsiveDialog>

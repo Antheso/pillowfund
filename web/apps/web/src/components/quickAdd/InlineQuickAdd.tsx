@@ -9,5 +9,12 @@ export function InlineQuickAdd() {
 
   useEffect(() => registerInline(() => input.current?.focus()), [registerInline]);
 
-  return <QuickAddForm variant="inline" inputRef={input} />;
+  return (
+    <QuickAddForm
+      variant="inline"
+      inputRef={(element) => {
+        input.current = element;
+      }}
+    />
+  );
 }
