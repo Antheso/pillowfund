@@ -421,6 +421,31 @@ describe('Transfers', () => {
     expect(within(editor).getByLabelText('To')).toHaveDisplayValue('Card');
   });
 
+  it('keeps each side on its own day when only the note changes', async () => {
+    const later = { ...arrived, date: '2026-11-14' };
+    const { user, storage } = await renderApp('/transactions?account=hryvnia', {
+      seed: async (storage) => {
+        await seed(storage);
+        await storage.collection('transactions').putMany([sent, later]);
+      },
+    });
+    await user.click(screen.getByRole('button', { name: /^Transfer from Card/ }));
+    const editor = await screen.findByRole('dialog', { name: 'Edit transaction' });
+    await user.type(within(editor).getByLabelText('Note'), 'rent');
+    await user.click(within(editor).getByRole('button', { name: 'Save' }));
+
+    await waitFor(async () =>
+      expect(await storage.collection('transactions').get('t-in')).toMatchObject({
+        date: '2026-11-14',
+        note: 'rent',
+      }),
+    );
+    expect(await storage.collection('transactions').get('t-out')).toMatchObject({
+      date: '2026-11-12',
+      note: 'rent',
+    });
+  });
+
   it('deletes both sides', async () => {
     const { user, storage } = await openWithTransfer();
     await user.click(screen.getByRole('button', { name: /^Card → Hryvnia card/ }));

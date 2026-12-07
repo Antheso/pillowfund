@@ -2,7 +2,14 @@ import type { Account, IsoDate, Transaction } from '../model/types.ts';
 import type { Cents } from '../money/money.ts';
 import type { StorageChanges } from '../storage/storage.ts';
 import { editTransaction, newTransaction, type TransactionInput } from './transactions.ts';
-import { leaveTransfer, transferRecords, transferSides, type TransferInput } from './transfers.ts';
+import {
+  differentCurrencies,
+  leaveTransfer,
+  transferRecords,
+  transferSides,
+  type TransferChanges,
+  type TransferInput,
+} from './transfers.ts';
 
 export type EditDirection = 'out' | 'in' | 'transfer';
 
@@ -65,7 +72,12 @@ export function editorStart(
     categoryId: original ? original.categoryId : undefined,
     accountId,
     toAccountId: sides?.to?.accountId ?? suggestedToAccount(accountId, context.accounts),
-    received: sides?.to ? sides.to.amount : null,
+    received:
+      sides?.from &&
+      sides.to &&
+      differentCurrencies(sides.from.accountId, sides.to.accountId, context.accounts)
+        ? sides.to.amount
+        : null,
     date: original?.date ?? defaults.date,
     note: original?.note ?? '',
   };
@@ -142,7 +154,10 @@ export function editorChanges(
   const existing = editedRecords(original, context.transactions);
   const changes =
     save.kind === 'transfer'
-      ? transferRecords(save.input, context.accounts, existing)
+      ? keepOwnFields(transferRecords(save.input, context.accounts, existing), existing, {
+          original,
+          input: save.input,
+        })
       : original?.transferId !== undefined
         ? leaveTransfer(original, existing, save.input, context.accounts)
         : {
@@ -150,4 +165,31 @@ export function editorChanges(
             remove: [],
           };
   return { save: { transactions: changes.save }, remove: { transactions: changes.remove } };
+}
+
+/**
+ * Banks post a transfer's sides up to days apart, each with its own note: a side keeps its own
+ * date (while it stays in its account) and note unless the editor changed them.
+ */
+function keepOwnFields(
+  changes: TransferChanges,
+  existing: readonly Transaction[],
+  edit: { original: Transaction | null; input: TransferInput },
+): TransferChanges {
+  const { original, input } = edit;
+  if (original === null) return changes;
+  const dateKept = input.date === original.date;
+  const noteKept = (input.note?.trim() ?? '') === (original.note?.trim() ?? '');
+  const save = changes.save.map((side) => {
+    const old = existing.find((record) => record.id === side.id);
+    if (!old) return side;
+    const { note, ...rest } = side;
+    const ownNote = noteKept ? old.note : note;
+    return {
+      ...rest,
+      ...(dateKept && old.accountId === side.accountId && { date: old.date }),
+      ...(ownNote !== undefined && { note: ownNote }),
+    };
+  });
+  return { ...changes, save };
 }
