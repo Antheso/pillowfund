@@ -46,7 +46,7 @@ test('deletes an archived account with its transactions, and Undo brings it all 
   const before = await savedView(page);
 
   await page.getByRole('button', { name: 'Delete Card' }).click();
-  const question = page.getByRole('dialog', { name: 'Delete Card and its 2 transactions?' });
+  const question = page.getByRole('alertdialog', { name: 'Delete Card and its 2 transactions?' });
   await expect(question.getByRole('button', { name: 'Keep it' })).toBeFocused();
   await question.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('Card deleted', { exact: true })).toBeVisible();

@@ -20,7 +20,7 @@ export function ResponsiveDialog(props: {
   title: string;
   description?: string;
   /** Buttons outside the body's `<form>` submit it with `form={id}`. */
-  footer: ReactNode;
+  footer?: ReactNode;
   guard?: DiscardGuard | undefined;
   /** Width of the centered dialog, e.g. `sm:max-w-3xl`. */
   className?: string;
@@ -81,9 +81,11 @@ export function ResponsiveDialog(props: {
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">{props.children}</div>
-      <div className="border-t border-border px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        {footer}
-      </div>
+      {footer !== undefined && (
+        <div className="border-t border-border px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          {footer}
+        </div>
+      )}
     </DiscardContext>
   );
   const describedBy = props.description ? {} : { 'aria-describedby': undefined };
