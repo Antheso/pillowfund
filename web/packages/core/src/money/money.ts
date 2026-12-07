@@ -157,11 +157,12 @@ function ungroup(integerPart: string): string | null {
 }
 
 /** What a money field holds: cents, or why it doesn't hold any. */
-export type AmountReading = { cents: Cents } | { problem: 'required' | 'invalid' };
+export type AmountReading =
+  { kind: 'amount'; cents: Cents } | { kind: 'required' } | { kind: 'invalid' };
 
 /** Reads a money field: an empty one is `required`, one `parseMoney` can't read is `invalid`. */
 export function readAmount(text: string): AmountReading {
-  if (text.trim() === '') return { problem: 'required' };
+  if (text.trim() === '') return { kind: 'required' };
   const cents = parseMoney(text);
-  return cents === null ? { problem: 'invalid' } : { cents };
+  return cents === null ? { kind: 'invalid' } : { kind: 'amount', cents };
 }

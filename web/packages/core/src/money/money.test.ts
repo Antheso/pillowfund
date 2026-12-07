@@ -149,15 +149,15 @@ describe('amountInputText', () => {
 
 describe('readAmount', () => {
   it('reads what was typed into cents', () => {
-    expect(readAmount('12,50')).toEqual({ cents: 1250 });
-    expect(readAmount(' €1 240.50 ')).toEqual({ cents: 124050 });
-    expect(readAmount('0')).toEqual({ cents: 0 });
+    expect(readAmount('12,50')).toEqual({ kind: 'amount', cents: 1250 });
+    expect(readAmount(' €1 240.50 ')).toEqual({ kind: 'amount', cents: 124050 });
+    expect(readAmount('0')).toEqual({ kind: 'amount', cents: 0 });
   });
 
   it('reports an empty field as required and anything else unreadable as invalid', () => {
-    expect(readAmount('')).toEqual({ problem: 'required' });
-    expect(readAmount('   ')).toEqual({ problem: 'required' });
-    expect(readAmount('12 zł')).toEqual({ problem: 'invalid' });
-    expect(readAmount('coffee')).toEqual({ problem: 'invalid' });
+    expect(readAmount('')).toEqual({ kind: 'required' });
+    expect(readAmount('   ')).toEqual({ kind: 'required' });
+    expect(readAmount('12 zł')).toEqual({ kind: 'invalid' });
+    expect(readAmount('coffee')).toEqual({ kind: 'invalid' });
   });
 });

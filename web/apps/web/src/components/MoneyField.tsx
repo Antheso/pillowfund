@@ -1,12 +1,11 @@
-import { amountInputText } from '@pillowfund/core';
-import { useLocale } from '@/app/i18n';
+import { useFormatAmountInput } from '@/app/format';
 import { Field } from '@/components/Field';
 import { Input } from '@/components/ui/input';
 import type { FieldOptions } from '@/components/useField';
 
 /**
  * An amount, typed in the language's format (`useFormatAmountInput` writes a saved one) and
- * read back with core's `readAmount`, whose problem the form turns into this field's error.
+ * read back with core's `readAmount`.
  */
 export function MoneyField(
   props: FieldOptions & {
@@ -16,7 +15,7 @@ export function MoneyField(
     autoFocus?: boolean | undefined;
   },
 ) {
-  const locale = useLocale();
+  const formatAmountInput = useFormatAmountInput();
   const { label, value, onChange, autoFocus, ...field } = props;
   return (
     <Field label={label} {...field}>
@@ -27,7 +26,7 @@ export function MoneyField(
           onChange={(event) => onChange(event.target.value)}
           inputMode="decimal"
           autoComplete="off"
-          placeholder={amountInputText(0, locale)}
+          placeholder={formatAmountInput(0)}
           className="tabular-nums"
           autoFocus={autoFocus}
         />

@@ -105,14 +105,14 @@ function EditorForm({
       date: defaultDate,
     }),
   );
-  const inputText = useFormatAmountInput();
+  const formatAmountInput = useFormatAmountInput();
   const [direction, setDirection] = useState<EditDirection>(start.direction);
-  const [amountText, setAmountText] = useState(inputText(start.amount));
+  const [amountText, setAmountText] = useState(formatAmountInput(start.amount));
   const [payee, setPayee] = useState(start.payee);
   const [chosenCategory, setChosenCategory] = useState(start.categoryId);
   const [accountId, setAccountId] = useState(start.accountId);
   const [toAccountId, setToAccountId] = useState(start.toAccountId);
-  const [receivedText, setReceivedText] = useState(inputText(start.received));
+  const [receivedText, setReceivedText] = useState(formatAmountInput(start.received));
   const [date, setDate] = useState<string>(start.date);
   const [note, setNote] = useState(start.note);
   const form = useFormErrors<FieldName>();
@@ -145,10 +145,8 @@ function EditorForm({
 
   // Zero reads fine but isn't an amount to save, so it's "invalid" too.
   const amountError = (reading: AmountReading, requiredText: string) =>
-    'problem' in reading && reading.problem === 'required'
-      ? requiredText
-      : t('editor.amountInvalid');
-  const centsOf = (reading: AmountReading) => ('cents' in reading ? reading.cents : null);
+    reading.kind === 'required' ? requiredText : t('editor.amountInvalid');
+  const centsOf = (reading: AmountReading) => (reading.kind === 'amount' ? reading.cents : null);
 
   const submitTransfer = () => {
     const sentReading = readAmount(amountText);

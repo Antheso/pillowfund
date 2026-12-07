@@ -84,7 +84,7 @@ function AccountForm(props: {
 }) {
   const { t } = useTranslation();
   const formatCurrencyName = useFormatCurrencyName();
-  const amountText = useFormatAmountInput();
+  const formatAmountInput = useFormatAmountInput();
   const settings = useSettings();
   const transactions = useCollection('transactions');
   const save = useWrite();
@@ -96,7 +96,7 @@ function AccountForm(props: {
   const [currency, setCurrency] = useState<Currency>(
     original?.currency ?? props.currency ?? settings.mainCurrency,
   );
-  const [balance, setBalance] = useState(amountText(original?.openingBalance ?? null));
+  const [balance, setBalance] = useState(formatAmountInput(original?.openingBalance ?? null));
   const [date, setDate] = useState(original?.openingDate ?? toIsoDate(new Date()));
 
   const currencyFixed =
@@ -105,20 +105,19 @@ function AccountForm(props: {
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // An empty balance is a new account with nothing in it yet.
     const reading = readAmount(balance);
     const input: AccountInput = {
       name,
       type,
       currency,
-      openingBalance: 'cents' in reading ? reading.cents : 0,
+      // An empty balance is an account with nothing in it yet.
+      openingBalance: reading.kind === 'amount' ? reading.cents : 0,
       openingDate: date,
     };
     const problems = accountProblems(input);
     const found = {
       ...(problems.name && { name: t('accountForm.nameRequired') }),
-      ...('problem' in reading &&
-        reading.problem === 'invalid' && { balance: t('accountForm.balanceInvalid') }),
+      ...(reading.kind === 'invalid' && { balance: t('accountForm.balanceInvalid') }),
       ...(problems.openingDate && { date: t('accountForm.dateInvalid') }),
     };
     if (form.show(found, ['name', 'balance', 'date'])) return;
