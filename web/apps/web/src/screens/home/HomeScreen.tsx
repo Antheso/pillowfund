@@ -1,11 +1,11 @@
-import { addMonths, monthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillowfund/core';
+import { addMonths, budgetMonthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillowfund/core';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonthPicker } from '@/components/MonthPicker';
 import { InlineQuickAdd } from '@/components/quickAdd/InlineQuickAdd';
 import { Button } from '@/components/ui/button';
-import { useFormatMonthTitle } from '@/app/format';
+import { BudgetMonthName } from '@/components/BudgetMonthName';
 import { useCollection, useSettings } from '@/data/queries';
 import { PageTitle } from '../PageTitle';
 import { BudgetsCard } from './BudgetsCard';
@@ -20,7 +20,6 @@ import { UncountedNote } from './UncountedNote';
  */
 export function HomeScreen() {
   const { t } = useTranslation();
-  const formatMonthTitle = useFormatMonthTitle();
   const settings = useSettings();
   const accounts = useCollection('accounts');
   const categories = useCollection('categories');
@@ -28,7 +27,7 @@ export function HomeScreen() {
   const budgets = useCollection('budgets');
 
   const [today] = useState(() => toIsoDate(new Date()));
-  const currentMonth = monthOf(today);
+  const currentMonth = budgetMonthOf(today, settings.monthStartDay);
   const [month, setMonth] = useState(currentMonth);
   const firstTime = transactions.length === 0;
 
@@ -42,7 +41,7 @@ export function HomeScreen() {
         <p className="text-label text-muted-foreground">{greeting}</p>
         <h1 className="mt-0.5 text-page font-bold" aria-live="polite">
           {firstTime ? (
-            formatMonthTitle(month, currentMonth)
+            <BudgetMonthName month={month} currentMonth={currentMonth} />
           ) : (
             <MonthPicker month={month} currentMonth={currentMonth} onChange={setMonth} />
           )}
@@ -93,6 +92,7 @@ export function HomeScreen() {
 
   const summary = summarizeMonth({
     month,
+    monthStartDay: settings.monthStartDay,
     mainCurrency: settings.mainCurrency,
     accounts,
     categories,

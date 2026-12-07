@@ -80,35 +80,40 @@ describe('queryTransactions', () => {
         createdAt: '2026-12-03T12:00:00.000Z',
       }),
     ];
-    expect(queryTransactions(day, { month: '2026-12' }).map((t) => t.payee)).toEqual([
-      'Third',
-      'Second',
-      'First',
-    ]);
+    expect(
+      queryTransactions(day, { month: '2026-12', monthStartDay: 1 }).map((t) => t.payee),
+    ).toEqual(['Third', 'Second', 'First']);
   });
 
   it("returns the month's transactions, newest first", () => {
-    expect(queryTransactions(all, { month: '2026-12' }).map((t) => t.date)).toEqual([
-      '2026-12-03',
-      '2026-12-03',
-      '2026-12-02',
-      '2026-12-02',
-      '2026-12-01',
-    ]);
+    expect(
+      queryTransactions(all, { month: '2026-12', monthStartDay: 1 }).map((t) => t.date),
+    ).toEqual(['2026-12-03', '2026-12-03', '2026-12-02', '2026-12-02', '2026-12-01']);
   });
 
   it('narrows down by account, category and uncategorized', () => {
     const payees = (query: Parameters<typeof queryTransactions>[1]) =>
       queryTransactions(all, query).map((t) => t.payee);
-    expect(payees({ month: '2026-12', accountId: 'mono' })).toEqual(['Сільпо']);
-    expect(payees({ month: '2026-12', categoryId: 'food' })).toEqual(['Сільпо', 'Rimi']);
-    expect(payees({ month: '2026-12', categoryId: uncategorized })).toEqual(['Salary']);
+    expect(payees({ month: '2026-12', monthStartDay: 1, accountId: 'mono' })).toEqual(['Сільпо']);
+    expect(payees({ month: '2026-12', monthStartDay: 1, categoryId: 'food' })).toEqual([
+      'Сільпо',
+      'Rimi',
+    ]);
+    expect(payees({ month: '2026-12', monthStartDay: 1, categoryId: uncategorized })).toEqual([
+      'Salary',
+    ]);
   });
 
   it('searches payee and note, ignoring case', () => {
-    expect(queryTransactions(all, { month: '2026-12', search: ' RIMI ' })).toHaveLength(1);
-    expect(queryTransactions(all, { month: '2026-12', search: 'ana' })[0]?.payee).toBe('Kofeinas');
-    expect(queryTransactions(all, { month: '2026-12', search: 'сіль' })).toHaveLength(1);
+    expect(
+      queryTransactions(all, { month: '2026-12', monthStartDay: 1, search: ' RIMI ' }),
+    ).toHaveLength(1);
+    expect(
+      queryTransactions(all, { month: '2026-12', monthStartDay: 1, search: 'ana' })[0]?.payee,
+    ).toBe('Kofeinas');
+    expect(
+      queryTransactions(all, { month: '2026-12', monthStartDay: 1, search: 'сіль' }),
+    ).toHaveLength(1);
   });
 });
 
@@ -174,7 +179,7 @@ describe('listItems', () => {
 
 describe('groupTransactions', () => {
   const options = { accounts, categories, mainCurrency: 'EUR' as const, all: december };
-  const sorted = queryTransactions(december, { month: '2026-12' });
+  const sorted = queryTransactions(december, { month: '2026-12', monthStartDay: 1 });
 
   it('groups by day, newest first, with per-currency subtotals', () => {
     const groups = groupTransactions(sorted, 'day', options);
@@ -217,5 +222,15 @@ describe('groupTransactions', () => {
     expect(groupTransactions(both, 'day', all)[0]?.items).toHaveLength(1);
     expect(groupTransactions(both, 'category', all)[0]?.items).toHaveLength(1);
     expect(groupTransactions(both, 'account', all).map((g) => g.items.length)).toEqual([1, 1]);
+  });
+});
+
+describe('queryTransactions with a month start day', () => {
+  it('shows the budget month from its start day to the day before the next', () => {
+    const dates = ['2026-12-24', '2026-12-25', '2027-01-24', '2027-01-25'];
+    const all = dates.map((date) => tx({ date, amount: -100 }));
+    expect(
+      queryTransactions(all, { month: '2027-01', monthStartDay: 25 }).map((t) => t.date),
+    ).toEqual(['2027-01-24', '2026-12-25']);
   });
 });
