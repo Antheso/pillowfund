@@ -1,13 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { maxNoteLength, maxPayeeLength, type NamedDraft, type Transaction } from '@pillowfund/core';
 import { importChanges } from './importRecords';
 
 const importRecords = (drafts: NamedDraft[], accountId: string) =>
   importChanges(drafts, accountId, []).save;
 
-const draft = (text: string, include = true, note?: string): NamedDraft => ({
+const draft = (text: string, include = true, note?: string, date = '2026-11-02'): NamedDraft => ({
   row: {
-    date: '2026-11-02',
+    date,
     amount: -320,
     currency: 'EUR',
     text,
@@ -21,6 +21,44 @@ const draft = (text: string, include = true, note?: string): NamedDraft => ({
   resolvedPayee: text,
   categoryId: null,
   categoryChosen: false,
+});
+
+describe('when imported rows were added', () => {
+  afterEach(() => vi.useRealTimers());
+  const stamps = (drafts: NamedDraft[]) =>
+    Object.fromEntries(
+      importRecords(drafts, 'card').map((record) => [record.payee, record.createdAt]),
+    );
+
+  it('stamps rows in time order when the file runs oldest first', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-06T09:00:00.000Z') });
+    expect(
+      stamps([
+        draft('Bakery', true, undefined, '2026-11-01'),
+        draft('Coffee', true, undefined, '2026-11-02'),
+        draft('Lunch', true, undefined, '2026-11-02'),
+      ]),
+    ).toEqual({
+      Bakery: '2026-12-06T09:00:00.000Z',
+      Coffee: '2026-12-06T09:00:00.001Z',
+      Lunch: '2026-12-06T09:00:00.002Z',
+    });
+  });
+
+  it('stamps rows in time order when the file runs newest first', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-06T09:00:00.000Z') });
+    expect(
+      stamps([
+        draft('Lunch', true, undefined, '2026-11-02'),
+        draft('Coffee', true, undefined, '2026-11-02'),
+        draft('Bakery', true, undefined, '2026-11-01'),
+      ]),
+    ).toEqual({
+      Bakery: '2026-12-06T09:00:00.000Z',
+      Coffee: '2026-12-06T09:00:00.001Z',
+      Lunch: '2026-12-06T09:00:00.002Z',
+    });
+  });
 });
 
 describe('importChanges', () => {
@@ -71,6 +109,7 @@ describe('importChanges', () => {
       amount: 320,
       payee: 'From card',
       categoryId: 'default:otherIncome',
+      createdAt: '2026-01-01T00:00:00.000Z',
     };
     const linked = (link: boolean): NamedDraft => ({
       ...draft('To savings'),

@@ -25,7 +25,16 @@ const existing = (
   amount: number,
   date: string,
   fields: Partial<Transaction> = {},
-): Transaction => ({ id, accountId, date, amount, payee: id, categoryId: null, ...fields });
+): Transaction => ({
+  id,
+  accountId,
+  date,
+  amount,
+  payee: id,
+  categoryId: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  ...fields,
+});
 
 const draft = (
   amount: number,

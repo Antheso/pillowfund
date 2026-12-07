@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultCategories, type ImportPreset } from '@pillowfund/core';
-import { draftImportRows, readImport, rereadImport } from './importClient';
+import { draftImportRows, listen, readImport, rereadImport, respond } from './importClient';
 import { bytes, revolutCsv, unknownCsv } from './testFiles';
 
 const preset: ImportPreset = {
@@ -74,6 +74,7 @@ describe('importClient', () => {
       amount: 320,
       payee: 'From card',
       categoryId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
     };
     const [coffee] = await draftImportRows(
       { formatId: result.formatId, rows: result.rows, accountCurrency: 'EUR', existing: [] },
@@ -85,5 +86,75 @@ describe('importClient', () => {
       accountId: 'savings',
       link: true,
     });
+  });
+});
+
+/** A stand-in for the browser's Worker that answers through the worker's own handler. */
+class FakeWorker {
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onmessageerror: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  postMessage(request: Parameters<typeof respond>[0]) {
+    void respond(request).then((reply) => this.onmessage?.({ data: reply }));
+  }
+  terminate() {}
+}
+
+describe('importClient in a worker', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('answers through the worker', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    expect(await readImport(new Uint8Array(), [])).toEqual({ kind: 'problem', problem: 'empty' });
+  });
+
+  it('fails the request when the worker hits an error, instead of waiting forever', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const broken = { ...preset, header: undefined } as unknown as ImportPreset;
+    await expect(readImport(bytes(unknownCsv), [broken])).rejects.toThrow();
+  });
+
+  it('fails the request when the answer cannot be read', async () => {
+    vi.stubGlobal(
+      'Worker',
+      class extends FakeWorker {
+        override postMessage() {
+          queueMicrotask(() => this.onmessageerror?.());
+        }
+      },
+    );
+    await expect(readImport(new Uint8Array(), [])).rejects.toThrow();
+  });
+});
+
+describe('the worker side', () => {
+  function fakeScope(postMessage: (message: unknown) => void) {
+    const scope = {
+      onmessage: null as ((event: MessageEvent) => void) | null,
+      onmessageerror: null as (() => void) | null,
+      postMessage,
+    };
+    listen(scope);
+    return scope;
+  }
+
+  it('replies with a failure when the answer cannot be sent', async () => {
+    const posted: unknown[] = [];
+    const scope = fakeScope((message) => {
+      posted.push(message);
+      if (posted.length === 1) throw new DOMException('cannot clone', 'DataCloneError');
+    });
+    scope.onmessage?.({
+      data: { kind: 'read', bytes: new Uint8Array(), presets: [] },
+    } as MessageEvent);
+    await vi.waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[1]).toEqual({ ok: false });
+  });
+
+  it('replies with a failure when the request cannot be read', () => {
+    const posted: unknown[] = [];
+    const scope = fakeScope((message) => posted.push(message));
+    scope.onmessageerror?.();
+    expect(posted).toEqual([{ ok: false }]);
   });
 });

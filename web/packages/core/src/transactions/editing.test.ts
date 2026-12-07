@@ -35,6 +35,7 @@ const record = (
   date: '2026-12-03',
   payee: 'Shop',
   categoryId: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
   ...fields,
 });
 
@@ -389,6 +390,7 @@ describe('editorChanges', () => {
       payee: 'Savings',
       categoryId: null,
       importHash: 'h-out',
+      createdAt: '2026-01-01T00:00:00.000Z',
     });
     expect(changes.remove?.transactions).toEqual([]);
   });

@@ -142,8 +142,8 @@ interface Account {
   name: string;                  // "Swedbank card"
   type: 'cash' | 'checking' | 'savings' | 'credit';
   currency: Currency;            // fixed once the account has transactions
-  openingBalance: Cents;
-  openingDate: string;           // 'YYYY-MM-DD'
+  openingBalance: Cents;         // what the bank showed at the end of openingDate
+  openingDate: string;           // 'YYYY-MM-DD'; only later transactions change the balance
   archived: boolean;
 }
 
@@ -166,6 +166,7 @@ interface Transaction {
   transferId?: string;           // links the two sides of a transfer
   importHash?: string;           // CSV duplicate detection
   importId?: string;             // shared by one import's transactions, for Undo
+  createdAt: string;             // ISO timestamp, UTC: when it was added; orders a day's transactions
 }
 
 interface Budget {

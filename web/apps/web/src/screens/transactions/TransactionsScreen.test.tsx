@@ -24,6 +24,7 @@ const transactions: Transaction[] = [
     amount: -1250,
     payee: 'Rimi',
     categoryId: defaultCategoryId('groceries'),
+    createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 't-pay',
@@ -32,6 +33,7 @@ const transactions: Transaction[] = [
     amount: 240000,
     payee: 'Acme payroll',
     categoryId: defaultCategoryId('salary'),
+    createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 't-silpo',
@@ -40,6 +42,7 @@ const transactions: Transaction[] = [
     amount: -32000,
     payee: 'Silpo',
     categoryId: defaultCategoryId('groceries'),
+    createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 't-cinema',
@@ -48,6 +51,7 @@ const transactions: Transaction[] = [
     amount: -900,
     payee: 'Cinema',
     categoryId: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
     note: 'with friends',
   },
   {
@@ -57,6 +61,7 @@ const transactions: Transaction[] = [
     amount: -500,
     payee: 'Rimi',
     categoryId: defaultCategoryId('groceries'),
+    createdAt: '2026-01-01T00:00:00.000Z',
   },
 ];
 
@@ -304,6 +309,7 @@ describe('Transfers', () => {
     amount: -5000,
     payee: '',
     categoryId: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
     transferId: 'tr1',
   };
   const arrived: Transaction = { ...sent, id: 't-in', accountId: 'hryvnia', amount: 230000 };

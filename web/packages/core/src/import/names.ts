@@ -23,6 +23,8 @@ export interface NamedDraft extends ImportDraft {
   /** The name resolution gave, to tell a rename from the start. */
   resolvedPayee: string;
   categoryId: string | null;
+  /** The category the user's rule or a known chain gives, when it fits this row's direction. */
+  suggestedCategoryId?: string;
   /** The user picked it; renames and choices on other rows leave it alone. */
   categoryChosen: boolean;
   /** The existing transaction this row looks like the other side of (see `matchTransfers`). */
@@ -45,7 +47,7 @@ export function nameDrafts(drafts: readonly ImportDraft[], input: NameInput): Na
 
   return drafts.map((draft) => {
     const resolved = resolvePayee(draft.row.text, rules);
-    const kind: Category['kind'] = draft.row.amount > 0 ? 'income' : 'expense';
+    const kind = kindOf(draft);
     const usable = usableByKind[kind];
     const key = payeeKey(resolved.payee);
     const mcc = draft.row.hints?.mcc === undefined ? undefined : mccCategory(draft.row.hints.mcc);
@@ -56,15 +58,21 @@ export function nameDrafts(drafts: readonly ImportDraft[], input: NameInput): Na
     ];
     const categoryId =
       candidates.find((id) => id !== undefined && usable.has(id)) ?? keywordCategory(key, usable);
+    const suggested = resolved.categoryId;
     return {
       ...draft,
       match: resolved.match,
       payee: resolved.payee,
       resolvedPayee: resolved.payee,
       categoryId,
+      ...(suggested !== undefined && usable.has(suggested) && { suggestedCategoryId: suggested }),
       categoryChosen: false,
     };
   });
+}
+
+function kindOf(draft: ImportDraft): Category['kind'] {
+  return draft.row.amount > 0 ? 'income' : 'expense';
 }
 
 /**
@@ -99,43 +107,71 @@ export function renamePayee(
   return drafts.map((draft) => (draft.match === match ? { ...draft, payee } : draft));
 }
 
-/** Sets this row's category, and fills it in on same-text rows nobody chose for yet. */
+/**
+ * Sets this row's category, and fills it in on same-text rows nobody chose for yet that go
+ * the same way: someone you pay and get paid by needs a spending and an income category.
+ */
 export function chooseCategory(
   drafts: readonly NamedDraft[],
   index: number,
   categoryId: string | null,
 ): NamedDraft[] {
-  const match = drafts[index]?.match;
+  const chosen = drafts[index];
+  if (!chosen) return [...drafts];
+  const sameWay = (draft: NamedDraft) => kindOf(draft) === kindOf(chosen);
   return drafts.map((draft, at) => {
     if (at === index) return { ...draft, categoryId, categoryChosen: true };
-    if (draft.match === match && !draft.categoryChosen) return { ...draft, categoryId };
+    if (draft.match === chosen.match && !draft.categoryChosen && sameWay(draft)) {
+      return { ...draft, categoryId };
+    }
     return draft;
   });
 }
 
 /**
- * The rules an import saves: one per renamed bank text, carrying a category chosen on one of
- * its rows, else the existing rule's. Unchanged and cleared names make no rule.
+ * The rules an import saves: one per bank text that was renamed, or whose category was changed
+ * from the one its rule or chain gave (that category comes before history, so it would win
+ * again next time). Each carries a category chosen on one of its rows, else the existing
+ * rule's. Cleared names count as unchanged.
  */
 export async function payeeRulesFrom(
   drafts: readonly NamedDraft[],
   existing: readonly PayeeRule[],
 ): Promise<PayeeRule[]> {
   const rules = new Map(existing.map((rule) => [rule.match, rule]));
-  const chosen = new Map<string, string>();
+  const suggested = new Map<string, string>();
   for (const draft of drafts) {
-    if (draft.categoryChosen && draft.categoryId !== null && !chosen.has(draft.match)) {
-      chosen.set(draft.match, draft.categoryId);
+    if (draft.suggestedCategoryId !== undefined && !suggested.has(draft.match)) {
+      suggested.set(draft.match, draft.suggestedCategoryId);
     }
   }
-  const renamed = new Map<string, { payee: string; categoryId?: string }>();
+  // Where a rule or chain suggested a category, only the rows it fits can change it (money in
+  // from a shop says nothing about the shop), and choosing no category drops it.
+  const chosen = new Map<string, string | null>();
   for (const draft of drafts) {
+    if (!draft.categoryChosen || chosen.has(draft.match)) continue;
+    const counts = suggested.has(draft.match)
+      ? draft.suggestedCategoryId !== undefined
+      : draft.categoryId !== null;
+    if (counts) chosen.set(draft.match, draft.categoryId);
+  }
+  const changed = new Map<string, { payee: string; categoryId?: string }>();
+  for (const draft of drafts) {
+    if (changed.has(draft.match)) continue;
     const payee = draft.payee.trim();
-    if (renamed.has(draft.match) || payee === '' || payee === draft.resolvedPayee) continue;
-    const categoryId = chosen.get(draft.match) ?? rules.get(draft.match)?.categoryId;
-    renamed.set(draft.match, { payee, ...(categoryId && { categoryId }) });
+    const renamed = payee !== '' && payee !== draft.resolvedPayee;
+    const chosenId = chosen.get(draft.match);
+    const suggestedId = suggested.get(draft.match);
+    const recategorized =
+      suggestedId !== undefined && chosenId !== undefined && chosenId !== suggestedId;
+    if (!renamed && !recategorized) continue;
+    const categoryId = chosenId === undefined ? rules.get(draft.match)?.categoryId : chosenId;
+    changed.set(draft.match, {
+      payee: renamed ? payee : draft.resolvedPayee,
+      ...(categoryId && { categoryId }),
+    });
   }
   return Promise.all(
-    [...renamed].map(async ([match, rule]) => ({ id: await payeeRuleId(match), match, ...rule })),
+    [...changed].map(async ([match, rule]) => ({ id: await payeeRuleId(match), match, ...rule })),
   );
 }
