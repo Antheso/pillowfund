@@ -1,3 +1,10 @@
+import {
+  budgetId,
+  defaultCategoryId,
+  type Budget,
+  type Storage,
+  type Transaction,
+} from '@pillowfund/core';
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
@@ -71,6 +78,63 @@ describe('Home', () => {
     await user.click(screen.getByRole('button', { name: 'Next month' }));
     await user.click(screen.getByRole('button', { name: 'Next month' }));
     expect(screen.getByRole('heading', { level: 1, name: 'January 2027' })).toBeInTheDocument();
+  });
+
+  describe('the month summary', () => {
+    const groceries = defaultCategoryId('groceries');
+    const eatingOut = defaultCategoryId('eatingOut');
+    const spend = (id: string, categoryId: string, amount: number): Transaction => ({
+      id,
+      accountId: 'card',
+      date: '2026-12-10',
+      amount,
+      payee: 'Shop',
+      categoryId,
+    });
+    const budget = (categoryId: string, amount: number): Budget => ({
+      id: budgetId('2026-12', categoryId),
+      month: '2026-12',
+      categoryId,
+      amount,
+    });
+    // Spends €250 on groceries and €200 on eating out.
+    const seed = (budgets: Budget[]) => async (storage: Storage) => {
+      await storage.collection('accounts').put({
+        id: 'card',
+        name: 'Card',
+        type: 'checking',
+        currency: 'EUR',
+        openingBalance: 0,
+        openingDate: '2026-01-01',
+        archived: false,
+      });
+      await storage
+        .collection('transactions')
+        .putMany([spend('t1', groceries, -25000), spend('t2', eatingOut, -20000)]);
+      await storage.collection('budgets').putMany(budgets);
+    };
+
+    it('shows what was spent when there are no budgets yet, never a negative amount', async () => {
+      await renderApp('/', { seed: seed([]) });
+      expect(screen.getByRole('heading', { name: 'Spent this month' })).toBeInTheDocument();
+      expect(screen.queryByText('Left to spend this month')).not.toBeInTheDocument();
+      expect(screen.queryByText('−€450')).not.toBeInTheDocument();
+    });
+
+    it('says kindly how far over budget the month is', async () => {
+      // €450 spent of €400: eating out is €100 over, the month €50.
+      await renderApp('/', { seed: seed([budget(groceries, 30000), budget(eatingOut, 10000)]) });
+      expect(screen.getByRole('heading', { name: 'Left to spend this month' })).toBeInTheDocument();
+      const over = screen.getByText("€50 over, that's okay");
+      expect(over).toHaveClass('text-over-foreground');
+      expect(screen.queryByText('−€50')).not.toBeInTheDocument();
+    });
+
+    it('shows what is left when under budget', async () => {
+      await renderApp('/', { seed: seed([budget(groceries, 30000), budget(eatingOut, 30000)]) });
+      expect(screen.getByRole('heading', { name: 'Left to spend this month' })).toBeInTheDocument();
+      expect(screen.getByText('€150')).toBeInTheDocument();
+    });
   });
 
   describe('the first time', () => {

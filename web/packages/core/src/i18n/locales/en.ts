@@ -38,6 +38,7 @@ export const en = {
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
     leftToSpend: 'Left to spend this month',
+    spentThisMonth: 'Spent this month',
     spentOfBudgeted: '{{spent}} spent of {{budgeted}} budgeted',
     /** "29 days in, 2 to go": {{elapsed}} is home.days, {{remaining}} a bare number. */
     monthProgress: '{{elapsed}} in, {{remaining}} to go',
