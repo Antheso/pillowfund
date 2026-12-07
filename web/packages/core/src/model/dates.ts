@@ -1,4 +1,4 @@
-import type { IsoDate, YearMonth } from './types.ts';
+import type { IsoDate, Timestamp, YearMonth } from './types.ts';
 
 const isoDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 const yearMonthPattern = /^(\d{4})-(\d{2})$/;
@@ -105,4 +105,9 @@ function daysInMonth(year: number, month: number): number {
 
 function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/** This moment, as a `Timestamp`. */
+export function now(): Timestamp {
+  return new Date().toISOString();
 }

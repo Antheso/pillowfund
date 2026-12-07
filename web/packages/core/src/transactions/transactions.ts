@@ -1,4 +1,4 @@
-import { isIsoDate } from '../model/dates.ts';
+import { isIsoDate, now } from '../model/dates.ts';
 import { newId } from '../model/ids.ts';
 import type { IsoDate, Transaction } from '../model/types.ts';
 import { isCents, type Cents } from '../money/money.ts';
@@ -45,7 +45,7 @@ export function newTransaction(input: TransactionInput): Transaction {
   if (Object.keys(problems).length > 0) {
     throw new Error(`Invalid transaction: ${JSON.stringify(problems)}`);
   }
-  return { id: newId(), ...fieldsFrom(input) };
+  return { id: newId(), createdAt: now(), ...fieldsFrom(input) };
 }
 
 /**
@@ -57,9 +57,10 @@ export function editTransaction(original: Transaction, input: TransactionInput):
   if (Object.keys(problems).length > 0) {
     throw new Error(`Invalid transaction: ${JSON.stringify(problems)}`);
   }
-  const { id, importHash, importId, transferId } = original;
+  const { id, createdAt, importHash, importId, transferId } = original;
   return {
     id,
+    createdAt,
     ...fieldsFrom(input),
     ...(importHash !== undefined && { importHash }),
     ...(importId !== undefined && { importId }),
@@ -67,7 +68,7 @@ export function editTransaction(original: Transaction, input: TransactionInput):
   };
 }
 
-function fieldsFrom(input: TransactionInput): Omit<Transaction, 'id'> {
+function fieldsFrom(input: TransactionInput): Omit<Transaction, 'id' | 'createdAt'> {
   const note = input.note?.trim() ?? '';
   return {
     accountId: input.accountId,

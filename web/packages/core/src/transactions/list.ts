@@ -16,6 +16,11 @@ export interface TransactionQuery {
 /** The category filter value for transactions without a category. */
 export const uncategorized = 'none';
 
+/** Newest first: by date, then the latest added first within a day. */
+export function newestFirst(a: Transaction, b: Transaction): number {
+  return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+}
+
 /** The month's matching transactions, newest first. */
 export function queryTransactions(
   transactions: readonly Transaction[],
@@ -34,7 +39,7 @@ export function queryTransactions(
           transaction.payee.toLowerCase().includes(search) ||
           (transaction.note?.toLowerCase().includes(search) ?? false)),
     )
-    .toSorted((a, b) => b.date.localeCompare(a.date));
+    .toSorted(newestFirst);
 }
 
 /** Money in, out and the difference, in one currency. `out` is negative. */
