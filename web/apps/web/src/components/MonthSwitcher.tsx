@@ -15,11 +15,14 @@ interface MonthProps {
  */
 export function MonthSteps(props: MonthProps & { variant: 'outline' | 'ghost' }) {
   const { t } = useTranslation();
-  const look = { variant: props.variant, className: props.variant === 'outline' ? 'bg-card' : '' };
+  const appearance = {
+    variant: props.variant,
+    className: props.variant === 'outline' ? 'bg-card' : '',
+  };
   return (
     <>
       <Button
-        {...look}
+        {...appearance}
         size="icon"
         aria-label={t('home.previousMonth')}
         onClick={() => props.onChange(addMonths(props.month, -1))}
@@ -27,7 +30,7 @@ export function MonthSteps(props: MonthProps & { variant: 'outline' | 'ghost' })
         <ChevronLeft aria-hidden="true" />
       </Button>
       <Button
-        {...look}
+        {...appearance}
         size="icon"
         aria-label={t('home.nextMonth')}
         onClick={() => props.onChange(addMonths(props.month, 1))}

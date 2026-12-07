@@ -161,7 +161,7 @@ describe('account choices', () => {
   const old = account('Old card', true);
   const all = [revolut, monobank, cash, old];
 
-  it('sorts accounts by name, ignoring case', () => {
+  it('sorts accounts by name', () => {
     expect(accountsByName(all).map((a) => a.name)).toEqual([
       'cash',
       'Monobank',

@@ -93,7 +93,7 @@ function EditorForm({
     existing.map((side) => side.accountId),
   );
   const context = { transactions, accounts };
-  const canTransfer = isTransfer || allAccounts.filter((a) => !a.archived).length >= 2;
+  const canTransfer = isTransfer || accountChoices(allAccounts).length >= 2;
 
   const [start] = useState(() =>
     editorStart(original, context, {

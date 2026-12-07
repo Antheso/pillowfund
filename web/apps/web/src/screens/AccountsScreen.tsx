@@ -1,5 +1,4 @@
 import {
-  accountChoices,
   accountsByName,
   accountBalance,
   accountDeletion,
@@ -29,7 +28,7 @@ export function AccountsScreen() {
   const { t } = useTranslation();
   const allAccounts = useCollection('accounts');
   const transactions = useCollection('transactions');
-  const accounts = accountChoices(allAccounts);
+  const accounts = accountsByName(allAccounts.filter((account) => !account.archived));
   const archived = accountsByName(allAccounts.filter((account) => account.archived));
   const writer = useRecordWriter();
   const toast = useToast();
