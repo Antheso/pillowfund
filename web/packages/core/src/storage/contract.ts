@@ -37,6 +37,15 @@ export function describeStorageContract(name: string, create: () => Storage | Pr
       createdAt: '2026-01-01T00:00:00.000Z',
     });
 
+    const preset: ImportPreset = {
+      id: 'p1',
+      name: 'Swedbank CSV',
+      header: ['Data', 'Gavėjas', 'Suma'],
+      columns: { date: 0, amount: 3, payee: 1 },
+      dateFormat: 'DD.MM.YYYY',
+      decimalSeparator: ',',
+    };
+
     it('returns undefined for a missing record', async () => {
       expect(await storage.collection('accounts').get('nope')).toBeUndefined();
     });
@@ -99,14 +108,6 @@ export function describeStorageContract(name: string, create: () => Storage | Pr
     });
 
     it('keeps nested fields, and leaves absent optional fields absent', async () => {
-      const preset: ImportPreset = {
-        id: 'p1',
-        name: 'Swedbank CSV',
-        header: ['Data', 'Gavėjas', 'Suma'],
-        columns: { date: 0, amount: 3, payee: 1 },
-        dateFormat: 'DD.MM.YYYY',
-        decimalSeparator: ',',
-      };
       await storage.write({ save: { importPresets: [preset] } });
       const stored = await storage.collection('importPresets').get('p1');
       expect(stored).toEqual(preset);
@@ -122,14 +123,6 @@ export function describeStorageContract(name: string, create: () => Storage | Pr
 
     it('hands out copies, so changing a result changes nothing stored', async () => {
       const presets = storage.collection('importPresets');
-      const preset: ImportPreset = {
-        id: 'p1',
-        name: 'Swedbank CSV',
-        header: ['Data', 'Gavėjas', 'Suma'],
-        columns: { date: 0, amount: 3, payee: 1 },
-        dateFormat: 'DD.MM.YYYY',
-        decimalSeparator: ',',
-      };
       await storage.write({ save: { importPresets: [preset] } });
       const first = await presets.get('p1');
       if (first) first.columns.amount = 99;
