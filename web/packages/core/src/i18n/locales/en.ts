@@ -215,6 +215,7 @@ export const en = {
       skipped: 'not needed',
     },
     into: 'Import into',
+    chooseAccount: 'Choose an account',
     newAccount: 'New account…',
     drop: "Drop your bank's CSV here",
     or: 'or',

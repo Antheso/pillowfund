@@ -208,6 +208,7 @@ export const uk = {
       skipped: 'не потрібно',
     },
     into: 'Імпортувати в',
+    chooseAccount: 'Виберіть рахунок',
     newAccount: 'Новий рахунок…',
     drop: 'Перетягніть сюди CSV з банку',
     or: 'або',

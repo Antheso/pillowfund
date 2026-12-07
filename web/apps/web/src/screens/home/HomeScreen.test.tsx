@@ -12,6 +12,23 @@ afterEach(() => {
 });
 
 describe('Home', () => {
+  it('invites adding an account when every account is archived', async () => {
+    await renderApp('/', {
+      seed: (storage) =>
+        storage.collection('accounts').put({
+          id: 'old',
+          name: 'Old card',
+          type: 'checking',
+          currency: 'EUR',
+          openingBalance: 0,
+          openingDate: '2026-01-01',
+          archived: true,
+        }),
+    });
+    expect(screen.getByRole('heading', { name: 'Start with an account' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /import/i })).not.toBeInTheDocument();
+  });
+
   it('greets and titles the current month', async () => {
     await renderApp('/', { sample: true });
     expect(screen.getByText('Good morning, friend')).toBeInTheDocument();
