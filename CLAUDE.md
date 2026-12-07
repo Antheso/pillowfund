@@ -88,7 +88,9 @@ Work in small, reviewable steps; get each one running and tested before the next
    Then **review the codebase** before step 8, while changes are still cheap (no encryption, nothing synced): data model and deterministic IDs, performance with ~20,000 transactions, oversized components and repeated patterns, accessibility, i18n completeness, bundle size, and Playwright for the critical flows so far.
 8. **Local encryption**: key derivation, vault key, encrypted IndexedDB, unlock screen, "keep this device unlocked".
 9. **API and infra**: signup, prelogin, login, sessions, email verification (SES), deploy to dev.
+   Then revisit adding Semgrep or CodeQL to CI now that there's an API to scan.
 10. **Sync**: push and pull with optimistic locking, per-field merge, tombstones; Recovery Kit flow.
+    Then extend the `security-check` skill with a dynamic phase: attack the running dev stack (auth, access control between users, sync tampering).
 11. **Payments**: Paddle checkout and webhooks; entitlement checks.
 12. **`apps/site`** (Astro): landing, pricing, privacy policy.
 
