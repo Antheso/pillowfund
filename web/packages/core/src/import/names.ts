@@ -37,8 +37,7 @@ export function nameDrafts(drafts: readonly ImportDraft[], input: NameInput): Na
 
   return drafts.map((draft) => {
     const { bankText, payee } = resolvePayee(draft.row.text, names);
-    const mcc = draft.row.hints?.mcc;
-    const categoryId = guess({ payee, kind: kindOf(draft), ...(mcc === undefined ? {} : { mcc }) });
+    const categoryId = guess({ payee, kind: kindOf(draft), mcc: draft.row.hints?.mcc });
     return {
       ...draft,
       bankText,

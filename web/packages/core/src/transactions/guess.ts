@@ -12,7 +12,7 @@ export interface GuessQuery {
   /** Income looks among income categories, spending among the rest. */
   kind: Category['kind'];
   /** The card payment's merchant category code, when a bank file has one. */
-  mcc?: string;
+  mcc?: string | undefined;
 }
 
 /** A likely category ID for a new transaction, or `null` when nothing fits. */
@@ -46,11 +46,11 @@ export function categoryGuesser(
     const choices = usableByKind[kind];
     if (key === '' || choices.size === 0) return null;
     const chain = findMerchant(normalizeBankText(payee));
-    const code = mcc === undefined ? undefined : mccCategory(mcc);
+    const mccDefault = mcc === undefined ? undefined : mccCategory(mcc);
     const candidates = [
-      lastFiled.get(joinKey(kind, key)),
+      lastFiled.get(joinKey(kind, key))?.categoryId ?? undefined,
       chain && defaultCategoryId(chain.category),
-      code && defaultCategoryId(code),
+      mccDefault && defaultCategoryId(mccDefault),
       namedCategory(key, choices),
       keywordCategory(key, choices),
     ];
@@ -67,25 +67,23 @@ function usable(categories: readonly Category[], kind: Category['kind']): Map<st
 }
 
 /**
- * The latest category for each payee, by the category's kind. Transfers never count as
+ * The latest categorized transaction for each payee, by its category's kind. Transfers never count as
  * spending, so they don't teach categories; an archived category teaches nothing.
  */
 function lastFiledUnder(history: readonly Transaction[], categories: readonly Category[]) {
   const active = new Map(
     categories.filter((category) => !category.archived).map((category) => [category.id, category]),
   );
-  const latest = new Map<string, { transaction: Transaction; categoryId: string }>();
+  const latest = new Map<string, Transaction>();
   for (const transaction of history) {
     const category =
       transaction.categoryId === null ? undefined : active.get(transaction.categoryId);
     if (!category || transaction.transferId !== undefined) continue;
     const key = joinKey(category.kind, payeeKey(transaction.payee));
     const seen = latest.get(key);
-    if (!seen || newestFirst(transaction, seen.transaction) < 0) {
-      latest.set(key, { transaction, categoryId: category.id });
-    }
+    if (!seen || newestFirst(transaction, seen) < 0) latest.set(key, transaction);
   }
-  return new Map([...latest].map(([key, { categoryId }]) => [key, categoryId]));
+  return latest;
 }
 
 function namedCategory(key: string, choices: ReadonlyMap<string, Category>): string | undefined {
