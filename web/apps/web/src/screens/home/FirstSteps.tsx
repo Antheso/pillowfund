@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { AccountDialog } from '@/components/accounts/AccountDialog';
 import { Card } from '@/components/Card';
 import { Mascot } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
-import { ImportWizard } from '@/screens/import/ImportWizard';
+
+// Downloaded the first time it opens, not with Home: most visits never import.
+const ImportWizard = lazy(() =>
+  import('@/screens/import/ImportWizard').then((module) => ({ default: module.ImportWizard })),
+);
 
 /**
  * Home before the first transaction (docs/mockups/HomeEmpty.dc.html): an invitation in place
@@ -16,6 +20,9 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  // Stays mounted after the first open, so the dialog can animate closed.
+  const [importOpened, setImportOpened] = useState(false);
+  if (importing && !importOpened) setImportOpened(true);
 
   return (
     <>
@@ -47,7 +54,11 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
       </Card>
 
       <AccountDialog open={adding} onOpenChange={setAdding} />
-      <ImportWizard open={importing} onOpenChange={setImporting} />
+      {importOpened && (
+        <Suspense fallback={null}>
+          <ImportWizard open={importing} onOpenChange={setImporting} />
+        </Suspense>
+      )}
     </>
   );
 }
