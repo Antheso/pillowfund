@@ -211,7 +211,7 @@ interface Settings {
 - `monthStartDay` lets people budget payday to payday. Every month total, filter and heading uses budget months:
   - A budget month runs from the start day to the day before the next one. Start days 1 to 31 are allowed; in a month shorter than the start day, the budget month starts on that month's last day (31 starts on 28 or 29 February).
   - With start days 1 to 15 a budget month is named after the month it starts in (5 Dec – 4 Jan is December); with 16 to 31, after the month it ends in (25 Dec – 24 Jan is January, the month that payday's money is for). Consecutive budget months always get consecutive names, so none is skipped or named twice.
-  - When the start day isn't 1, a budget month's name is shown with its dates ("January · 25 Dec – 24 Jan").
+  - When the start day isn't 1, a budget month's name is shown with its dates under it ("January", then "25 Dec – 24 Jan").
   - Budgets are keyed by the budget month's name, so changing the start day relabels nothing stored.
 - The optional name lives in the encrypted Settings record, so the server never sees it; account emails use a generic greeting. Without a name, the greeting says "friend" ("Good evening, friend").
 

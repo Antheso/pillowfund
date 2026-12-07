@@ -48,10 +48,11 @@ export function useFormatMonthTitle() {
 export function useFormatBudgetMonthDates() {
   const locale = useLocale();
   const { monthStartDay } = useSettings();
+  const format = new Intl.DateTimeFormat(intlLocales[locale], { day: 'numeric', month: 'short' });
   return (month: YearMonth) => {
     if (monthStartDay === 1) return undefined;
     const { first, last } = budgetMonthDates(month, monthStartDay);
-    const format = new Intl.DateTimeFormat(intlLocales[locale], { day: 'numeric', month: 'short' });
+    // Not formatRange: it adds both years when the dates straddle New Year.
     return `${format.format(dateFromIso(first))} – ${format.format(dateFromIso(last))}`;
   };
 }

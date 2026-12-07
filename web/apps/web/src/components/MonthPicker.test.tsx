@@ -25,7 +25,8 @@ const setUp = async (initial: YearMonth = '2026-11', monthStartDay = 1) => {
   const storage = new MemoryStorage();
   await setUpVault(storage, { locale: 'en', preferredLanguages: ['en-IE'] });
   const settings = await storage.collection('settings').get(SETTINGS_ID);
-  if (settings) await storage.write({ save: { settings: [{ ...settings, monthStartDay }] } });
+  if (!settings) throw new Error('setUpVault creates settings');
+  await storage.write({ save: { settings: [{ ...settings, monthStartDay }] } });
   const queryClient = createQueryClient();
   await preloadCollections(queryClient, storage);
   const user = userEvent.setup();

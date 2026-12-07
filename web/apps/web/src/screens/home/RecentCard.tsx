@@ -1,7 +1,6 @@
 import {
   listItems,
-  budgetMonthDates,
-  newestFirst,
+  queryTransactions,
   previousDay,
   type Account,
   type Category,
@@ -37,10 +36,8 @@ export function RecentCard(props: {
 
   const transferText = useTransferText(accounts);
 
-  const { first, last } = budgetMonthDates(props.month, useSettings().monthStartDay);
-  const month = props.transactions
-    .filter((transaction) => transaction.date >= first && transaction.date <= last)
-    .toSorted(newestFirst);
+  const { monthStartDay } = useSettings();
+  const month = queryTransactions(props.transactions, { month: props.month, monthStartDay });
   const recent = listItems(month, props.transactions).slice(0, maxItems);
 
   const days = groupByDay(recent);
