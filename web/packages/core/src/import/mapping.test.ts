@@ -3,7 +3,7 @@ import { guessMapping, mappingPreset, mappingProblems, type Mapping } from './ma
 import { parseCsv } from './csv.ts';
 
 /** A bank no format knows: semicolons, comma decimals, day-first dates. */
-export const unknownCsv = `Data;Gavėjas;Suma;Paskirtis
+const unknownCsv = `Data;Gavėjas;Suma;Paskirtis
 29.11.2026;Duonos namai;-4,80;Kortelės operacija
 30.11.2026;Knygynas;-15,20;
 01.12.2026;Darbdavys;1250,00;Atlyginimas

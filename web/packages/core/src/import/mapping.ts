@@ -4,7 +4,7 @@ import { cellValue, parseBankAmount, parseBankDate, type BankDateFormat } from '
 
 /**
  * Which column of a file no format knows holds what, and how its values are written: what the
- * Map step asks, and what a preset remembers.
+ * Map step asks. With `remember` on, it's saved as a preset (`mappingPreset`) for the next file.
  */
 export interface Mapping {
   date: number | null;
