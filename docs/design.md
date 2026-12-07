@@ -255,6 +255,12 @@ The app is offline-first: every write lands in local storage instantly, and sync
 - Change stamps use a hybrid logical clock (wall time plus a counter that never runs backwards), since device clocks can be off.
 - No real-time push (websockets) in the MVP.
 
+**Notes for build step 10** (from sizing a 5-year vault in Dec 2026: 7,200 transactions for typical use, 21,000 for heavy use)
+
+- Pulls are paged. A new device's first pull is about 7 MB of JSON for a typical vault and about 20 MB for a heavy one, over Lambda's 6 MB response limit. Each page follows DynamoDB's own 1 MB query pages, with a cursor for the next.
+- Keep change stamps compact: a stamp on every field roughly doubles a record (about 290 bytes to about 610 as text), so a heavy vault grows from about 8.5 MB to about 15 MB on each device.
+- Decide what the "by version" index projects. Copying each encrypted blob into it doubles server storage (about 18 MB to 37 MB for a heavy user); projecting only keys and the version keeps one copy, at the cost of a batch fetch after each page. Either costs pennies at this scale.
+
 **What the server can see:** record count, blob sizes and sync times, never contents. The privacy policy says so in one line.
 
 ## Storage and API
@@ -295,7 +301,7 @@ One DynamoDB table holds every item type, keyed so each access pattern is a sing
 | DELETE | `/api/me` | Delete the account and all data |
 | POST | `/api/vault/reset` | Wipe vault data, keep the account |
 | POST | `/api/sync/push` | Base version + up to 99 records; `409` if another device pushed first |
-| GET | `/api/sync/pull?since=N` | Records newer than version N |
+| GET | `/api/sync/pull?since=N` | Records newer than version N, a page at a time |
 | POST | `/api/webhooks/paddle` | Signed billing events, applied idempotently by event ID |
 
 ## Payments and entitlements
@@ -462,3 +468,4 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 **Open**
 
 - [ ] Marketing emails need opt-in consent under EU rules; account emails (verification, billing) don't.
+- [ ] Research before launch: Safari deletes a site's local data, IndexedDB included, after 7 days of Safari use without a visit; Home Screen web apps keep their own counter. A free-tier vault lives only on the device, so it could vanish. Find out whether `navigator.storage.persist()` protects it, and consider detecting Safari to explain the risk kindly, with the ways around it (add to Home Screen, export, or turn on sync).
