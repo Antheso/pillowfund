@@ -5,6 +5,7 @@ import { AccountDialog } from '@/components/accounts/AccountDialog';
 import { Card } from '@/components/Card';
 import { Mascot } from '@/components/layout/Logo';
 import { Button } from '@/components/ui/button';
+import type { FocusFallback } from '@/components/useReturnFocus';
 import { ImportWizard } from '@/screens/import/ImportWizard';
 
 /**
@@ -12,7 +13,14 @@ import { ImportWizard } from '@/screens/import/ImportWizard';
  * of Recent, and a budgets prompt. Without an account yet, the invitation is to add one;
  * with one, to import a CSV. The sync card joins in build step 10.
  */
-export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
+export function FirstSteps({
+  hasAccount,
+  focusFallback,
+}: {
+  hasAccount: boolean;
+  /** Where focus goes after a dialog here closes, since the button that opened it may change. */
+  focusFallback: FocusFallback;
+}) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -46,8 +54,8 @@ export function FirstSteps({ hasAccount }: { hasAccount: boolean }) {
         </Button>
       </Card>
 
-      <AccountDialog open={adding} onOpenChange={setAdding} />
-      <ImportWizard open={importing} onOpenChange={setImporting} />
+      <AccountDialog open={adding} onOpenChange={setAdding} focusFallback={focusFallback} />
+      <ImportWizard open={importing} onOpenChange={setImporting} focusFallback={focusFallback} />
     </>
   );
 }

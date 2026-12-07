@@ -17,6 +17,7 @@ import { useFormatAmountInput, useFormatCurrencyName } from '@/app/format';
 import { Field } from '@/components/Field';
 import { MoneyField } from '@/components/MoneyField';
 import { ResponsiveDialog } from '@/components/ResponsiveDialog';
+import type { FocusFallback } from '@/components/useReturnFocus';
 import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,8 @@ export function AccountDialog(props: {
   onAdded?: (account: Account) => void;
   /** The new account's currency, else the main one. */
   currency?: Currency | undefined;
+  /** Where focus goes on close if what opened it is gone. */
+  focusFallback?: FocusFallback | undefined;
 }) {
   const { t } = useTranslation();
   const opening = useOpeningKey(props.open);
@@ -48,6 +51,7 @@ export function AccountDialog(props: {
     <ResponsiveDialog
       open={props.open}
       onOpenChange={props.onOpenChange}
+      focusFallback={props.focusFallback}
       wide="dialog"
       title={editing ? t('accountForm.editTitle') : t('accountForm.title')}
       description={editing ? t('accountForm.editDescription') : t('accountForm.description')}

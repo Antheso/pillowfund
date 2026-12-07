@@ -285,6 +285,10 @@ describe('Transaction editor', () => {
 
     expect(await storage.collection('transactions').get('t-cinema')).toBeUndefined();
     expect(payees()).not.toContain('Cinema');
+    // Its row opened the editor and is gone, so focus goes to the page heading.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Transactions' })).toHaveFocus(),
+    );
   });
 
   it('brings a deleted transaction back with Undo, keeping its id', async () => {

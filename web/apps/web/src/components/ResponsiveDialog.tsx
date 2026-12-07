@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { DiscardContext, type DiscardGuard } from './discardQuestion';
+import { useReturnFocus, type FocusFallback } from './useReturnFocus';
 
 /**
  * A dialog with a title, a body that scrolls and a footer that stays put. On wide screens a
@@ -24,6 +25,8 @@ export function ResponsiveDialog(props: {
   guard?: DiscardGuard | undefined;
   /** Width of the centered dialog, e.g. `sm:max-w-3xl`. */
   className?: string;
+  /** Where focus goes on close if the element that opened the dialog is gone. */
+  focusFallback?: FocusFallback | undefined;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -31,6 +34,7 @@ export function ResponsiveDialog(props: {
   const id = useId();
   const [pending, setPending] = useState<((discard: boolean) => void) | null>(null);
   const { guard } = props;
+  const returnFocus = useReturnFocus(props.focusFallback);
 
   const ask = () =>
     guard ? new Promise<boolean>((resolve) => setPending(() => resolve)) : Promise.resolve(true);
@@ -96,6 +100,7 @@ export function ResponsiveDialog(props: {
         <DialogContent
           closeLabel={t('nav.close')}
           onInteractOutside={preventOutsideClose}
+          {...returnFocus}
           className={cn('flex max-h-[85dvh] flex-col gap-0 p-0', props.className)}
           {...describedBy}
         >
@@ -110,6 +115,7 @@ export function ResponsiveDialog(props: {
         side={wide ? 'right' : 'bottom'}
         closeLabel={t('nav.close')}
         onInteractOutside={preventOutsideClose}
+        {...returnFocus}
         className={cn('gap-0 p-0', wide ? 'w-full sm:max-w-md' : 'data-[side=bottom]:h-dvh')}
         {...describedBy}
       >

@@ -31,6 +31,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ResponsiveDialog } from '@/components/ResponsiveDialog';
+import type { FocusFallback } from '@/components/useReturnFocus';
 import { useToast } from '@/components/toast/toastContext';
 import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
@@ -53,6 +54,8 @@ export function TransactionEditor(props: {
   transaction: Transaction | null;
   /** Date for a new transaction. */
   defaultDate: IsoDate;
+  /** Where focus goes on close if what opened it is gone. */
+  focusFallback?: FocusFallback | undefined;
 }) {
   const opening = useOpeningKey(props.open);
   return <EditorForm key={opening} {...props} />;
@@ -63,11 +66,13 @@ function EditorForm({
   onOpenChange,
   transaction: original,
   defaultDate,
+  focusFallback,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   transaction: Transaction | null;
   defaultDate: IsoDate;
+  focusFallback?: FocusFallback | undefined;
 }) {
   const { t } = useTranslation();
   const writer = useRecordWriter();
@@ -307,6 +312,7 @@ function EditorForm({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
+      focusFallback={focusFallback}
       wide="drawer"
       title={original ? t('editor.editTitle') : t('editor.addTitle')}
       description={t('editor.description')}
