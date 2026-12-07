@@ -3,6 +3,7 @@ import {
   checkCurrency,
   parseBankAmount,
   parseBankDate,
+  type BalancePoint,
   type BankDateFormat,
   type Currency,
   type NamedDraft,
@@ -54,6 +55,9 @@ export type WizardState =
       /** How the file was mapped, or `null` when its format was recognized. */
       mapping: Mapping | null;
       drafts: NamedDraft[];
+      /** The file's balance, offered as the account's new starting point. */
+      startingPoint: BalancePoint | null;
+      useStartingPoint: boolean;
     };
 
 /** Whether closing should ask first: once a file is loaded. */
@@ -63,7 +67,16 @@ export function hasWork(state: WizardState): boolean {
 
 /** The rows going into the account: all of them, or the chosen group's (a Revolut product). */
 export function rowsOf(read: FileRead, group: string | null): ImportRow[] {
-  return group === null ? read.rows : read.rows.filter((row) => row.group === group);
+  return inGroup(read.rows, group);
+}
+
+/** The file's pending payments for the account, as `rowsOf` picks its rows. */
+export function pendingOf(read: FileRead, group: string | null): ImportRow[] {
+  return inGroup(read.pending, group);
+}
+
+function inGroup(rows: ImportRow[], group: string | null): ImportRow[] {
+  return group === null ? rows : rows.filter((row) => row.group === group);
 }
 
 export type CurrencyProblem =

@@ -252,6 +252,63 @@ describe('Import wizard: Review', () => {
     });
   });
 
+  it("offers the file's balance as the starting point, and Undo puts the old one back", async () => {
+    const { user, dialog, upload, storage } = await openWizard();
+    await upload(revolutNamesCsv);
+    await user.click(dialog.getByRole('button', { name: 'Continue' }));
+    expect(
+      await dialog.findByText(
+        /^Your file says the balance at the end of 5 Nov.* was €1,305\.50\.$/,
+      ),
+    ).toBeInTheDocument();
+    const use = dialog.getByRole('checkbox', { name: "Use it as Revolut's starting balance" });
+    expect(use).not.toBeChecked();
+    await user.click(use);
+    await user.click(dialog.getByRole('button', { name: 'Import 5 transactions' }));
+
+    await screen.findByText('Imported 5 transactions');
+    expect(await storage.collection('accounts').get('revolut')).toMatchObject({
+      openingBalance: 130550,
+      openingDate: '2026-11-05',
+    });
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () =>
+      expect(await storage.collection('accounts').get('revolut')).toMatchObject({
+        openingBalance: 0,
+        openingDate: '2026-01-01',
+      }),
+    );
+  });
+
+  it('leaves the starting point alone unless asked', async () => {
+    const { user, dialog, upload, storage } = await openWizard();
+    await upload(revolutNamesCsv);
+    await user.click(dialog.getByRole('button', { name: 'Continue' }));
+    await user.click(await dialog.findByRole('button', { name: 'Import 5 transactions' }));
+    await screen.findByText('Imported 5 transactions');
+    expect(await storage.collection('accounts').get('revolut')).toMatchObject({
+      openingBalance: 0,
+      openingDate: '2026-01-01',
+    });
+  });
+
+  it('offers no balance while a payment from before it is pending', async () => {
+    const { user, dialog, upload } = await openWizard();
+    await upload(revolutCsv);
+    await user.click(dialog.getByRole('button', { name: 'Continue' }));
+    await dialog.findByText('2 new');
+    expect(dialog.queryByText(/Your file says the balance/)).not.toBeInTheDocument();
+  });
+
+  it('offers no balance when the file has none', async () => {
+    const { user, dialog, upload } = await openWizard();
+    await upload(unknownCsv);
+    await user.click(dialog.getByRole('button', { name: 'Continue' }));
+    await user.click(await dialog.findByRole('button', { name: 'Continue' }));
+    await dialog.findByText('3 new');
+    expect(dialog.queryByText(/Your file says the balance/)).not.toBeInTheDocument();
+  });
+
   it('skips rows already imported', async () => {
     const { user, dialog, upload } = await openWizard();
     await upload(revolutCsv);

@@ -1,4 +1,11 @@
-import { payeeRulesFrom, pickAccount, type NamedDraft } from '@pillowfund/core';
+import {
+  fileBalance,
+  payeeRulesFrom,
+  pickAccount,
+  startingPointOffer,
+  type BalancePoint,
+  type NamedDraft,
+} from '@pillowfund/core';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker } from 'react-router';
@@ -18,6 +25,7 @@ import { UploadStep } from './UploadStep';
 import {
   currencyProblem,
   hasWork,
+  pendingOf,
   rowsOf,
   type FileRead,
   type LoadedFile,
@@ -119,24 +127,49 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
       { rules: payeeRules, categories, history: transactions },
       { accountId: target.id, accounts },
     );
-    setState({ step: 'review', ...next, drafts });
+    const startingPoint = startingPointOffer(
+      target,
+      fileBalance(
+        { rows, stated: next.read.balances, pending: pendingOf(next.read, next.group) },
+        target.currency,
+      ),
+    );
+    setState({ step: 'review', ...next, drafts, startingPoint, useStartingPoint: false });
   };
 
-  const save = (drafts: readonly NamedDraft[]) =>
+  const save = (drafts: readonly NamedDraft[], startingPoint: BalancePoint | null) =>
     work(async () => {
       const changes = importChanges(drafts, state.accountId, transactions);
       const rules = await payeeRulesFrom(drafts, payeeRules);
-      await writer.write({ save: { transactions: changes.save, payeeRules: rules } });
+      const restarted = account &&
+        startingPoint && {
+          before: account,
+          after: {
+            ...account,
+            openingBalance: startingPoint.balance,
+            openingDate: startingPoint.date,
+          },
+        };
+      await writer.write({
+        save: {
+          transactions: changes.save,
+          payeeRules: rules,
+          ...(restarted && { accounts: [restarted.after] }),
+        },
+      });
       onOpenChange(false);
       toast({
         message: t('toast.imported', { count: changes.added.length }),
         action: {
           label: t('toast.undo'),
           // Renames stay remembered: they're preferences, not data. The other sides of linked
-          // transfers go back to how they were before the import.
+          // transfers, and the account's starting point, go back to how they were.
           run: () =>
             writer.write({
-              save: { transactions: changes.before },
+              save: {
+                transactions: changes.before,
+                ...(restarted && { accounts: [restarted.before] }),
+              },
               remove: { transactions: changes.added },
             }),
         },
@@ -219,7 +252,10 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
           state={state}
           account={account}
           onChange={(drafts) => setState({ ...state, drafts })}
-          onImport={() => void save(state.drafts)}
+          onUseStartingPoint={(useStartingPoint) => setState({ ...state, useStartingPoint })}
+          onImport={() =>
+            void save(state.drafts, state.useStartingPoint ? state.startingPoint : null)
+          }
         />
       );
       footer = (

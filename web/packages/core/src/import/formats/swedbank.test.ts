@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseCsv } from '../csv.ts';
 import { swedbankLt } from './swedbank.ts';
 import { readWith } from './testing.ts';
 
@@ -15,7 +16,19 @@ describe('swedbankLt', () => {
 
   it('recognizes the header and imports transaction rows only', () => {
     expect(read.matches).toBe(true);
-    expect(read.kinds).toEqual(['skip', 'row', 'row', 'row', 'skip']);
+    expect(read.kinds).toEqual(['balance', 'row', 'row', 'row', 'skip']);
+  });
+
+  it('reads the opening balance as the balance at the end of the day before', () => {
+    const [header = [], opening = []] = parseCsv(csv);
+    expect(swedbankLt.read(opening, header)).toEqual({
+      kind: 'balance',
+      stated: { date: '2026-10-31', balance: 50000, currency: 'EUR' },
+    });
+    const overdrawn = opening.map((cell) => (cell === 'K' ? 'D' : cell));
+    expect(swedbankLt.read(overdrawn, header)).toMatchObject({ stated: { balance: -50000 } });
+    const unsigned = opening.map((cell) => (cell === 'K' ? '' : cell));
+    expect(swedbankLt.read(unsigned, header)).toEqual({ kind: 'skip' });
   });
 
   it('takes the sign from D/K and keys rows by Record ID', () => {

@@ -15,9 +15,30 @@ export interface ImportRow {
   /** Splits one file between accounts: Revolut's Current and Savings. */
   group?: string;
   hints?: { transfer?: boolean; mcc?: string };
+  /** The account's balance right after this row, when the file shows it. */
+  balance?: Cents;
 }
 
-export type ReadRow = { kind: 'row'; row: ImportRow } | { kind: 'skip' } | { kind: 'invalid' };
+/** An account's balance at the end of `date`, as a bank file states or shows it. */
+export interface BalancePoint {
+  date: IsoDate;
+  balance: Cents;
+}
+
+/** A balance a file states in a row of its own, in the currency it gives. */
+export interface StatedBalance extends BalancePoint {
+  /** Letter code; `''` when the file doesn't say. */
+  currency: string;
+}
+
+export type ReadRow =
+  | { kind: 'row'; row: ImportRow }
+  /** A row stating the account's balance at the end of `date`, such as an opening balance. */
+  | { kind: 'balance'; stated: StatedBalance }
+  /** A payment that hasn't completed: not imported, but the file's balance doesn't have it. */
+  | { kind: 'pending'; row: ImportRow }
+  | { kind: 'skip' }
+  | { kind: 'invalid' };
 
 /** How to read one bank's CSV: bundled formats are code, a user's preset becomes one too. */
 export interface BankFormat {

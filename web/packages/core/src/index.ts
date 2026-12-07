@@ -116,6 +116,7 @@ export {
   type ReadFileResult,
   type ReadRowsResult,
 } from './import/read.ts';
+export { fileBalance, startingPointOffer } from './import/balance.ts';
 export { checkCurrency, groupsOf, type CurrencyCheck } from './import/currency.ts';
 export {
   draftImport,
@@ -123,7 +124,13 @@ export {
   type DraftReason,
   type ImportDraft,
 } from './import/drafts.ts';
-export type { BankFormat, ImportRow, ReadRow } from './import/types.ts';
+export type {
+  BalancePoint,
+  BankFormat,
+  ImportRow,
+  ReadRow,
+  StatedBalance,
+} from './import/types.ts';
 export { findMerchant, mccCategory, merchants, type Merchant } from './import/merchants.ts';
 export {
   cleanUpPayee,

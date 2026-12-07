@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseCsv } from '../csv.ts';
 import { revolut } from './revolut.ts';
 import { readWith } from './testing.ts';
 
@@ -20,7 +21,7 @@ describe('revolut', () => {
   });
 
   it('imports completed rows only, and flags rows it cannot read', () => {
-    expect(read.kinds).toEqual(['row', 'row', 'row', 'skip', 'row', 'invalid']);
+    expect(read.kinds).toEqual(['row', 'row', 'row', 'pending', 'row', 'invalid']);
   });
 
   it('reads a card payment', () => {
@@ -30,8 +31,25 @@ describe('revolut', () => {
       currency: 'EUR',
       text: 'Coffee Corner',
       group: 'Current',
+      balance: 9680,
       key: ['2026-11-02 08:15:02', 'Coffee Corner', '-3.2', '0', '96.8', 'Current'].join('\u001f'),
     });
+  });
+
+  it('keeps the balance after each row, and none when the cell is empty', () => {
+    expect(read.rows.map((row) => row.balance)).toEqual([9680, 4680, 15000, 2630]);
+    const blank = readWith(revolut, csv.replace(',COMPLETED,96.8', ',COMPLETED,'));
+    expect(blank.rows[0]).not.toHaveProperty('balance');
+  });
+
+  it('reads a pending row as pending, and skips reverted and declined ones', () => {
+    const [header = [], , , , pending = []] = parseCsv(csv);
+    expect(revolut.read(pending, header)).toMatchObject({
+      kind: 'pending',
+      row: { date: '2026-11-03', amount: -1299, group: 'Current' },
+    });
+    const reverted = pending.map((cell) => (cell === 'PENDING' ? 'REVERTED' : cell));
+    expect(revolut.read(reverted, header)).toEqual({ kind: 'skip' });
   });
 
   it('takes the fee off the amount', () => {

@@ -31,7 +31,13 @@ describe('monobank', () => {
       text: 'Game Store',
       key: ['03.11.2026 14:15:18', 'Game Store', '-520.5', '1479.5'].join('\u001f'),
       hints: { mcc: '5816' },
+      balance: 147950,
     });
+  });
+
+  it('keeps the balance after each row', () => {
+    expect(read.rows.map((row) => row.balance)).toEqual([147950, 200000]);
+    expect(readWith(monobank, ukrainian).rows[0]?.balance).toBe(9650);
   });
 
   it('hints at transfers between cards', () => {
