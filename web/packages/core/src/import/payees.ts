@@ -95,7 +95,7 @@ export interface ResolvedPayee {
 export function resolvePayee(text: string, names: ReadonlyMap<string, string>): ResolvedPayee {
   const bankText = normalizeBankText(text);
   const merchant = findMerchant(bankText);
-  const chain = merchant && { categoryId: defaultCategoryId(merchant.category) };
+  const chainCategory = merchant && { categoryId: defaultCategoryId(merchant.category) };
   const payee = names.get(bankText) ?? merchant?.name ?? cleanUpPayee(text);
-  return { bankText, payee, ...chain };
+  return { bankText, payee, ...chainCategory };
 }

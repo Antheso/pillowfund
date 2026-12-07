@@ -479,6 +479,21 @@ describe('Import wizard: payees and categories', () => {
     const again = await importAgain(user);
     expect(await again.findAllByDisplayValue('Kavos Namai')).toHaveLength(2);
   });
+
+  it('keeps a rename on rows left unticked to this Review', async () => {
+    const { user, dialog } = await review();
+    const [first] = dialog.getAllByDisplayValue('Kavos Namai');
+    await user.clear(first as HTMLElement);
+    await user.type(first as HTMLElement, 'Kavos');
+    for (const row of dialog.getAllByRole('checkbox', { name: /^Include Kavos/ })) {
+      await user.click(row);
+    }
+    await user.click(dialog.getByRole('button', { name: 'Import 3 transactions' }));
+    await screen.findByText('Imported 3 transactions');
+
+    const again = await importAgain(user);
+    expect(await again.findAllByDisplayValue('Kavos Namai')).toHaveLength(2);
+  });
 });
 
 describe('Import wizard: transfers', () => {

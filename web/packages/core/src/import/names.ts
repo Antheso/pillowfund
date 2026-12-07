@@ -1,5 +1,6 @@
 import type { Category, IsoDate, Transaction } from '../model/types.ts';
 import { defaultCategoryId } from '../model/defaults.ts';
+import { newestFirst } from '../transactions/list.ts';
 import { keywordCategory, payeeKey, usableCategories } from '../transactions/quickAdd.ts';
 import type { ImportDraft } from './drafts.ts';
 import { mccCategory } from './merchants.ts';
@@ -77,14 +78,9 @@ function nameHistory(history: readonly Transaction[]): Map<string, string> {
     if (bankText === undefined || transaction.transferId !== undefined) continue;
     if (transaction.payee.trim() === '') continue;
     const seen = latest.get(bankText);
-    if (!seen || newer(transaction, seen)) latest.set(bankText, transaction);
+    if (!seen || newestFirst(transaction, seen) < 0) latest.set(bankText, transaction);
   }
   return new Map([...latest].map(([bankText, transaction]) => [bankText, transaction.payee]));
-}
-
-/** Later date first, then the later one added. */
-function newer(a: Transaction, b: Transaction): boolean {
-  return a.date === b.date ? a.createdAt > b.createdAt : a.date > b.date;
 }
 
 function kindOf(draft: ImportDraft): Category['kind'] {

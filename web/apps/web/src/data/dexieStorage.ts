@@ -23,7 +23,7 @@ export class DexieStorage implements Storage {
   constructor(name = 'pillowfund') {
     this.#db = new Dexie(name);
     // A schema change means a new version here, with an upgrade function if data must move.
-    // Version 1 also had `payeeRules`; version 2 drops it (names come from history now).
+    // Version 1 also had `payeeRules`; version 2 drops it.
     const tables = Object.fromEntries(collectionNames.map((table) => [table, 'id']));
     this.#db.version(1).stores({ ...tables, payeeRules: 'id' });
     this.#db.version(2).stores({ ...tables, payeeRules: null });
