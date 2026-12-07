@@ -64,7 +64,7 @@ export function editorStart(
     payee: sides ? '' : (original?.payee ?? ''),
     categoryId: original ? original.categoryId : undefined,
     accountId,
-    toAccountId: sides?.to?.accountId ?? anotherAccount(accountId, context.accounts),
+    toAccountId: sides?.to?.accountId ?? suggestedToAccount(accountId, context.accounts),
     received: sides?.to ? sides.to.amount : null,
     date: original?.date ?? defaults.date,
     note: original?.note ?? '',
@@ -100,11 +100,11 @@ export function switchDirection<Amount>(
   if (wasTransfer === (next === 'transfer')) return fields;
   const receiving = original !== null && original.amount > 0;
   if (!receiving) {
-    return wasTransfer ? fields : { ...fields, toAccountId: otherAccount(fields, accounts) };
+    return wasTransfer ? fields : { ...fields, toAccountId: toAccountFor(fields, accounts) };
   }
   const [own, other] = wasTransfer
     ? [fields.toAccountId, fields.accountId]
-    : [fields.accountId, otherAccount(fields, accounts)];
+    : [fields.accountId, toAccountFor(fields, accounts)];
   const currencyOf = (id: string) => accounts.find((account) => account.id === id)?.currency;
   const amounts =
     currencyOf(own) === currencyOf(other)
@@ -116,17 +116,18 @@ export function switchDirection<Amount>(
   return { ...sides, ...amounts };
 }
 
-function otherAccount(
+/** The form's To, or a suggested one when To is the From account. */
+function toAccountFor(
   fields: Pick<EditorFields<unknown>, 'accountId' | 'toAccountId'>,
   accounts: readonly Account[],
 ): string {
   return fields.toAccountId !== fields.accountId
     ? fields.toAccountId
-    : anotherAccount(fields.accountId, accounts);
+    : suggestedToAccount(fields.accountId, accounts);
 }
 
-/** An account other than `accountId` to transfer with, in its currency if there is one. */
-function anotherAccount(accountId: string, accounts: readonly Account[]): string {
+/** An account other than `accountId` to transfer to, in its currency if there is one. */
+function suggestedToAccount(accountId: string, accounts: readonly Account[]): string {
   const currency = accounts.find((account) => account.id === accountId)?.currency;
   const others = accounts.filter((account) => account.id !== accountId);
   return (others.find((other) => other.currency === currency) ?? others[0])?.id ?? '';
