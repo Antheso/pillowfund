@@ -264,17 +264,11 @@ function GroupSection(props: {
         {props.group.items.map((item) => {
           if (item.kind === 'transfer') {
             const [first] = item.shown as [Transaction];
-            const note = item.shown.find((side) => side.note)?.note;
             const meta = props.by === 'day' ? t('transactions.transfer') : dayLabel(first.date);
             return (
               <li key={item.key} className="border-b border-border last:border-b-0">
                 <button type="button" onClick={() => props.onOpen(first)} className={rowButton}>
-                  <TransferRow
-                    item={item}
-                    accounts={accounts}
-                    meta={note ? `${meta} · ${note}` : meta}
-                    amountColumn
-                  />
+                  <TransferRow item={item} accounts={accounts} meta={meta} showNote amountColumn />
                 </button>
               </li>
             );
@@ -292,11 +286,10 @@ function GroupSection(props: {
               <button type="button" onClick={() => props.onOpen(transaction)} className={rowButton}>
                 <TransactionRow
                   transaction={transaction}
-                  account={account}
-                  category={
-                    transaction.categoryId ? categories.get(transaction.categoryId) : undefined
-                  }
-                  meta={transaction.note ? `${meta} · ${transaction.note}` : meta}
+                  accounts={accounts}
+                  categories={categories}
+                  meta={meta}
+                  showNote
                   amountColumn
                 />
               </button>

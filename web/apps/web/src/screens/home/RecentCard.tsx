@@ -72,13 +72,9 @@ export function RecentCard(props: {
                 ) : (
                   <TransactionRow
                     transaction={item.transaction}
-                    account={accounts.get(item.transaction.accountId)}
-                    category={
-                      item.transaction.categoryId
-                        ? categories.get(item.transaction.categoryId)
-                        : undefined
-                    }
-                    meta={accounts.get(item.transaction.accountId)?.name}
+                    accounts={accounts}
+                    categories={categories}
+                    meta={accounts.get(item.transaction.accountId)?.name ?? ''}
                   />
                 )}
               </li>
