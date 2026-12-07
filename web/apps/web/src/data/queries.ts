@@ -1,4 +1,5 @@
 import {
+  applyChanges,
   changedCollections,
   collectionNames,
   SETTINGS_ID,
@@ -76,9 +77,11 @@ export function useRecordWriter(): RecordWriter {
   const queryClient = useQueryClient();
   const write = async (changes: StorageChanges) => {
     await storage.write(changes);
+    // A copy, as storage keeps: a caller changing its objects later can't change the cache.
+    const written = structuredClone(changes);
     for (const name of changedCollections(changes)) {
       queryClient.setQueryData<StoredRecord[]>(collectionKey(name), (records = []) =>
-        applyChanges(records, changes.save?.[name] ?? [], changes.remove?.[name] ?? []),
+        applyChanges(records, written, name),
       );
     }
   };
@@ -87,21 +90,6 @@ export function useRecordWriter(): RecordWriter {
     remove: (name, ids) => write({ remove: { [name]: ids } }),
     write,
   };
-}
-
-/** `records` after a write: saved ones replace theirs in place or join at the end. */
-function applyChanges(
-  records: readonly StoredRecord[],
-  saved: readonly StoredRecord[],
-  removed: readonly string[],
-): StoredRecord[] {
-  const savedById = new Map(saved.map((record) => [record.id, record]));
-  const gone = new Set(removed);
-  const kept = records
-    .filter((record) => !gone.has(record.id))
-    .map((record) => savedById.get(record.id) ?? record);
-  const present = new Set(records.map((record) => record.id));
-  return [...kept, ...saved.filter((record) => !present.has(record.id))];
 }
 
 /** Saves records (inserting or replacing by `id`), as a mutation with pending state. */

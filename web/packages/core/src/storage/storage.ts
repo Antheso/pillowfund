@@ -40,6 +40,27 @@ export function changedCollections(changes: StorageChanges<Schema>): CollectionN
 }
 
 /**
+ * `records` of collection `name` after `changes` are written, as storage applies them: saved
+ * records replace theirs in place or join at the end (the last copy wins if an id is saved
+ * twice), then deleted ones leave. For keeping an in-memory copy, such as the app's query
+ * cache, in step with storage without reading it back.
+ */
+export function applyChanges<T extends StoredRecord>(
+  records: readonly T[],
+  changes: StorageChanges<Schema>,
+  name: CollectionName,
+): T[] {
+  // A write saves this collection's records, so they are T.
+  const saved = new Map((changes.save?.[name] ?? []).map((record) => [record.id, record as T]));
+  const removed = new Set(changes.remove?.[name] ?? []);
+  const present = new Set(records.map((record) => record.id));
+  return [
+    ...records.map((record) => saved.get(record.id) ?? record),
+    ...[...saved.values()].filter((record) => !present.has(record.id)),
+  ].filter((record) => !removed.has(record.id));
+}
+
+/**
  * Where records live on this device. `packages/core` only knows this interface; `apps/web`
  * provides IndexedDB (Dexie), tests use `MemoryStorage`, and the mobile app SQLite later.
  */

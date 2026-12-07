@@ -119,6 +119,14 @@ describe('useRecordWriter and the cache', () => {
     expect(cached('accounts')).toEqual(await storage.collection('accounts').getAll());
   });
 
+  it('caches its own copy, so changing a saved object later changes nothing', async () => {
+    const { getWriter, cached } = await setUp();
+    const draft = { ...transaction };
+    await act(() => getWriter()?.save('transactions', [draft]));
+    draft.payee = 'Changed';
+    expect(cached('transactions')).toEqual([transaction]);
+  });
+
   it('leaves the cache as it was when a write fails, and rejects for the caller', async () => {
     const { getWriter, cached } = await setUp();
     await act(() => getWriter()?.save('transactions', [transaction]));
