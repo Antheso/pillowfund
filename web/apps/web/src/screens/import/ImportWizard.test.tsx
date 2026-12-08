@@ -379,6 +379,14 @@ describe('Import wizard: payees and categories', () => {
     return app;
   }
 
+  async function importAgain(user: Awaited<ReturnType<typeof renderApp>>['user']) {
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    const again = within(screen.getByRole('dialog', { name: 'Import transactions' }));
+    await user.upload(again.getByLabelText('Choose file'), csvFile(revolutNamesCsv));
+    await user.click(again.getByRole('button', { name: 'Continue' }));
+    return again;
+  }
+
   it('shows clean names and guessed categories', async () => {
     const { dialog } = await review();
     expect(dialog.getAllByDisplayValue('Kavos Namai')).toHaveLength(2);
@@ -423,7 +431,7 @@ describe('Import wizard: payees and categories', () => {
     expect(dialog.queryByDisplayValue('Darbdavys')).not.toBeInTheDocument();
   });
 
-  it('carries a rename and a category to rows with the same bank text, and remembers them', async () => {
+  it('carries a rename and a category to rows with the same bank text, and the next import learns them', async () => {
     const { user, dialog, storage } = await review();
     const [first] = dialog.getAllByDisplayValue('Kavos Namai');
     await user.clear(first as HTMLElement);
@@ -444,27 +452,47 @@ describe('Import wizard: payees and categories', () => {
       'default:eatingOut',
       'default:eatingOut',
     ]);
-    expect(await storage.collection('payeeRules').getAll()).toEqual([
-      expect.objectContaining({
-        match: 'uab kavos namai',
-        payee: 'Kavos',
-        categoryId: 'default:eatingOut',
-      }),
+    expect(kavos.map((transaction) => transaction.bankText)).toEqual([
+      'uab kavos namai',
+      'uab kavos namai',
     ]);
 
-    // Undo takes the transactions back; the rule stays for next time.
-    await user.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(async () => {
-      expect(await storage.collection('transactions').getAll()).toEqual([]);
-    });
-    await user.click(screen.getByRole('button', { name: 'Import' }));
-    const again = within(screen.getByRole('dialog', { name: 'Import transactions' }));
-    await user.upload(again.getByLabelText('Choose file'), csvFile(revolutNamesCsv));
-    await user.click(again.getByRole('button', { name: 'Continue' }));
+    // The next file with the same bank text gets the name and category from these.
+    const again = await importAgain(user);
     expect(await again.findAllByDisplayValue('Kavos')).toHaveLength(2);
     for (const select of again.getAllByLabelText('Category for Kavos')) {
       expect(select).toHaveDisplayValue('Eating out');
     }
+  });
+
+  it('forgets the names given in Review when the import is undone', async () => {
+    const { user, dialog, storage } = await review();
+    const [first] = dialog.getAllByDisplayValue('Kavos Namai');
+    await user.clear(first as HTMLElement);
+    await user.type(first as HTMLElement, 'Kavos');
+    await user.click(dialog.getByRole('button', { name: 'Import 5 transactions' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(async () => {
+      expect(await storage.collection('transactions').getAll()).toEqual([]);
+    });
+
+    const again = await importAgain(user);
+    expect(await again.findAllByDisplayValue('Kavos Namai')).toHaveLength(2);
+  });
+
+  it('keeps a rename on rows left unticked to this Review', async () => {
+    const { user, dialog } = await review();
+    const [first] = dialog.getAllByDisplayValue('Kavos Namai');
+    await user.clear(first as HTMLElement);
+    await user.type(first as HTMLElement, 'Kavos');
+    for (const row of dialog.getAllByRole('checkbox', { name: /^Include Kavos/ })) {
+      await user.click(row);
+    }
+    await user.click(dialog.getByRole('button', { name: 'Import 3 transactions' }));
+    await screen.findByText('Imported 3 transactions');
+
+    const again = await importAgain(user);
+    expect(await again.findAllByDisplayValue('Kavos Namai')).toHaveLength(2);
   });
 });
 

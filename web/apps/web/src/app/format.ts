@@ -1,13 +1,17 @@
 import {
   amountInputText,
+  budgetMonthDates,
   formatMoney,
   intlLocales,
+  previousDay,
   type Cents,
   type Currency,
   type FormatMoneyOptions,
   type IsoDate,
   type YearMonth,
 } from '@pillowfund/core';
+import { useSettings } from '@/data/queries';
+import { useTranslation } from 'react-i18next';
 import { useLocale } from './i18n';
 import type { Locale } from '@pillowfund/core';
 
@@ -25,7 +29,7 @@ export function useFormatMoney() {
 }
 
 /** A local `Date` at midnight for a `'YYYY-MM-DD'` string (never parsed as UTC). */
-export function dateFromIso(date: IsoDate): Date {
+function dateFromIso(date: IsoDate): Date {
   return new Date(
     Number(date.slice(0, 4)),
     Number(date.slice(5, 7)) - 1,
@@ -47,6 +51,22 @@ export function useFormatMonthTitle() {
 }
 
 /**
+ * "25 Dec – 24 Jan": a budget month's dates, shown under its name so the name never has to be
+ * guessed. `undefined` with start day 1, where budget months are calendar months.
+ */
+export function useFormatBudgetMonthDates() {
+  const locale = useLocale();
+  const { monthStartDay } = useSettings();
+  const format = new Intl.DateTimeFormat(intlLocales[locale], { day: 'numeric', month: 'short' });
+  return (month: YearMonth) => {
+    if (monthStartDay === 1) return undefined;
+    const { first, last } = budgetMonthDates(month, monthStartDay);
+    // Not formatRange: it adds both years when the dates straddle New Year.
+    return `${format.format(dateFromIso(first))} – ${format.format(dateFromIso(last))}`;
+  };
+}
+
+/**
  * "Tuesday, 1 December" for day headers older than yesterday. Capitalized because it's a
  * heading: Ukrainian writes weekdays and months in lowercase ("вівторок, 1 грудня"), but a
  * heading starts like a sentence ("Вівторок, 1 грудня").
@@ -61,6 +81,15 @@ export function useFormatDay() {
     }).format(dateFromIso(date));
     return capitalizeFirst(text, locale);
   };
+}
+
+/** "Today", "Yesterday", or the day as a heading, as seen from `today`. */
+export function useDayLabel(today: IsoDate) {
+  const { t } = useTranslation();
+  const formatDay = useFormatDay();
+  const yesterday = previousDay(today);
+  return (date: IsoDate) =>
+    date === today ? t('dates.today') : date === yesterday ? t('dates.yesterday') : formatDay(date);
 }
 
 /** "29 Nov", or "29 Nov 2025" outside the current year: compact, for rows in a long list. */

@@ -1,6 +1,3 @@
-import { defaultCategoryId } from '../model/defaults.ts';
-import type { PayeeRule } from '../model/types.ts';
-import { sha256Hex } from './hash.ts';
 import { findMerchant } from './merchants.ts';
 
 const quotes = /["'«»„“”]/g;
@@ -19,7 +16,7 @@ const edges = /^[\s./-]+|[\s./-]+$/g;
  * masked card numbers, a postcode with the city after it, and other runs of four or more
  * digits (terminal IDs). Keeps the case.
  */
-export function stripNoise(text: string): string {
+function stripNoise(text: string): string {
   const cleaned = text
     .replace(quotes, ' ')
     .replace(separators, ' ')
@@ -32,16 +29,12 @@ export function stripNoise(text: string): string {
 }
 
 /**
- * Bank text as a payee rule matches it: lowercase, without noise. Never change what this
- * returns: rule IDs are hashes of it, so a change would orphan every saved rule.
+ * Bank text as imported transactions store it (`bankText`): lowercase, without noise, so
+ * payments to the same place match. Never change what this returns: every stored transaction
+ * depends on it, and a change would make the next import forget their names.
  */
 export function normalizeBankText(text: string): string {
   return stripNoise(text.toLowerCase());
-}
-
-/** A payee rule's ID, from the text it matches, so two devices save one rule and sync merges it. */
-export async function payeeRuleId(match: string): Promise<string> {
-  return `payee:${(await sha256Hex(match)).slice(0, 32)}`;
 }
 
 /** Legal forms in the Baltics, Ukraine and English, dropped as whole words: "UAB Rimi". */
@@ -86,27 +79,18 @@ function titleCase(text: string): string {
 }
 
 export interface ResolvedPayee {
-  /** The bank text normalized: what a payee rule matches. */
-  match: string;
+  /** The bank text normalized (`normalizeBankText`). */
+  bankText: string;
   /** The clean name: "Rimi". */
   payee: string;
-  /** The rule's or the chain's category, when either has one. */
-  categoryId?: string;
 }
 
 /**
- * A payee name for bank text, in order: the user's rule for the normalized text, a known
- * chain, the text cleaned up, the raw text. `rules` is keyed by `match`.
+ * A payee name for bank text, in order: the name last given to a transaction with the same
+ * bank text (`names`, keyed by it), a known chain, the text cleaned up, the raw text.
  */
-export function resolvePayee(text: string, rules: ReadonlyMap<string, PayeeRule>): ResolvedPayee {
-  const match = normalizeBankText(text);
-  const rule = rules.get(match);
-  if (rule) {
-    return { match, payee: rule.payee, ...(rule.categoryId && { categoryId: rule.categoryId }) };
-  }
-  const merchant = findMerchant(match);
-  if (merchant) {
-    return { match, payee: merchant.name, categoryId: defaultCategoryId(merchant.category) };
-  }
-  return { match, payee: cleanUpPayee(text) };
+export function resolvePayee(text: string, names: ReadonlyMap<string, string>): ResolvedPayee {
+  const bankText = normalizeBankText(text);
+  const payee = names.get(bankText) ?? findMerchant(bankText)?.name ?? cleanUpPayee(text);
+  return { bankText, payee };
 }

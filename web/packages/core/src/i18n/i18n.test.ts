@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatMoney } from '../money/money.ts';
-import { createI18n, messages } from './i18n.ts';
+import { createI18n } from './i18n.ts';
+import { messages } from './messages.ts';
 import { detectLocale, intlLocales, locales, type Locale } from './locale.ts';
 
 type Tree = { readonly [key: string]: string | Tree };

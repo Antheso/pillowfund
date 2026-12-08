@@ -1,11 +1,13 @@
-import { monthOf } from '../model/dates.ts';
+import { budgetMonthDates } from '../model/budgetMonth.ts';
 import type { Account, Category, Transaction, YearMonth } from '../model/types.ts';
 import type { Currency } from '../money/currency.ts';
 import type { Cents } from '../money/money.ts';
 
 /** What the Transactions screen shows: one month, optionally narrowed down. */
 export interface TransactionQuery {
+  /** A budget month, as `monthStartDay` (from Settings) lays it out. */
   month: YearMonth;
+  monthStartDay: number;
   accountId?: string | undefined;
   /** A category ID, or `uncategorized` for transactions without one. Hides transfers. */
   categoryId?: string | undefined;
@@ -27,10 +29,12 @@ export function queryTransactions(
   query: TransactionQuery,
 ): Transaction[] {
   const search = query.search?.trim().toLowerCase() ?? '';
+  const { first, last } = budgetMonthDates(query.month, query.monthStartDay);
   return transactions
     .filter(
       (transaction) =>
-        monthOf(transaction.date) === query.month &&
+        transaction.date >= first &&
+        transaction.date <= last &&
         (!query.accountId || transaction.accountId === query.accountId) &&
         (!query.categoryId ||
           (transaction.transferId === undefined &&

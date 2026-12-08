@@ -5,7 +5,7 @@ import { importHash } from './hash.ts';
 import type { ImportRow } from './types.ts';
 import { supportedCurrency } from './values.ts';
 
-export type DraftReason = 'duplicate' | 'addedByHand' | 'otherCurrency' | 'unsupportedCurrency';
+type DraftReason = 'duplicate' | 'addedByHand' | 'otherCurrency' | 'unsupportedCurrency';
 
 /** A row as the Review step shows it. */
 export interface ImportDraft {

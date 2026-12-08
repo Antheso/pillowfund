@@ -1,9 +1,7 @@
 import i18next, { type i18n as I18n } from 'i18next';
 import { locales, type Locale } from './locale.ts';
-import { en } from './locales/en.ts';
-import { uk } from './locales/uk.ts';
-
-export const messages = { en, uk } as const;
+import type { en } from './locales/en.ts';
+import { messages } from './messages.ts';
 
 // Types `t()` against the English messages: a mistyped key or a missing
 // {{placeholder}} value is a compile error in every app that uses core.
@@ -26,8 +24,8 @@ export function createI18n(locale: Locale): I18n {
     fallbackLng: 'en',
     supportedLngs: locales,
     resources: {
-      en: { translation: en },
-      uk: { translation: uk },
+      en: { translation: messages.en },
+      uk: { translation: messages.uk },
     },
     initAsync: false,
     // React (and React Native) escape output themselves; escaping here would double it.

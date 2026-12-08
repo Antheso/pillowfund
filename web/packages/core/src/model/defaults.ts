@@ -1,4 +1,4 @@
-import { messages } from '../i18n/i18n.ts';
+import { messages } from '../i18n/messages.ts';
 import type { Locale } from '../i18n/locale.ts';
 import type { Category } from './types.ts';
 

@@ -1,11 +1,10 @@
-import { addMonths, monthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillowfund/core';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { budgetMonthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillowfund/core';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonthPicker } from '@/components/MonthPicker';
+import { MonthSteps } from '@/components/MonthSwitcher';
 import { InlineQuickAdd } from '@/components/quickAdd/InlineQuickAdd';
-import { Button } from '@/components/ui/button';
-import { useFormatMonthTitle } from '@/app/format';
+import { BudgetMonthName } from '@/components/BudgetMonthName';
 import { useCollection, useSettings } from '@/data/queries';
 import { PageTitle } from '../PageTitle';
 import { BudgetsCard } from './BudgetsCard';
@@ -20,7 +19,6 @@ import { UncountedNote } from './UncountedNote';
  */
 export function HomeScreen() {
   const { t } = useTranslation();
-  const formatMonthTitle = useFormatMonthTitle();
   const settings = useSettings();
   const accounts = useCollection('accounts');
   const categories = useCollection('categories');
@@ -29,7 +27,7 @@ export function HomeScreen() {
 
   const heading = useRef<HTMLHeadingElement>(null);
   const [today] = useState(() => toIsoDate(new Date()));
-  const currentMonth = monthOf(today);
+  const currentMonth = budgetMonthOf(today, settings.monthStartDay);
   const [month, setMonth] = useState(currentMonth);
   const firstTime = transactions.length === 0;
 
@@ -48,7 +46,7 @@ export function HomeScreen() {
           aria-live="polite"
         >
           {firstTime ? (
-            formatMonthTitle(month, currentMonth)
+            <BudgetMonthName month={month} currentMonth={currentMonth} />
           ) : (
             <MonthPicker month={month} currentMonth={currentMonth} onChange={setMonth} />
           )}
@@ -56,24 +54,7 @@ export function HomeScreen() {
       </div>
       {!firstTime && (
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            className="bg-card"
-            aria-label={t('home.previousMonth')}
-            onClick={() => setMonth((value) => addMonths(value, -1))}
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="bg-card"
-            aria-label={t('home.nextMonth')}
-            onClick={() => setMonth((value) => addMonths(value, 1))}
-          >
-            <ChevronRight aria-hidden="true" />
-          </Button>
+          <MonthSteps variant="outline" month={month} onChange={setMonth} />
         </div>
       )}
     </header>
@@ -99,6 +80,7 @@ export function HomeScreen() {
 
   const summary = summarizeMonth({
     month,
+    monthStartDay: settings.monthStartDay,
     mainCurrency: settings.mainCurrency,
     accounts,
     categories,

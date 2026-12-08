@@ -1,8 +1,8 @@
 import {
+  accountChoices,
   editedRecords,
   editorChanges,
   editorStart,
-  guessCategory,
   isIsoDate,
   maxNoteLength,
   maxPayeeLength,
@@ -35,7 +35,13 @@ import type { FocusFallback } from '@/components/useReturnFocus';
 import { useToast } from '@/components/toast/toastContext';
 import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
-import { useCollection, useRecordWriter, useSettings, useWrite } from '@/data/queries';
+import {
+  useCategoryGuesser,
+  useCollection,
+  useRecordWriter,
+  useSettings,
+  useWrite,
+} from '@/data/queries';
 import { cn } from '@/lib/utils';
 
 type FieldName = 'amount' | 'payee' | 'toAccount' | 'received' | 'date' | 'note';
@@ -82,6 +88,7 @@ function EditorForm({
   const allAccounts = useCollection('accounts');
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
+  const guessCategory = useCategoryGuesser();
   const saving = useWrite();
   const deleting = useWrite();
   const id = useId();
@@ -89,14 +96,14 @@ function EditorForm({
 
   const isTransfer = original?.transferId !== undefined;
   const existing = editedRecords(original, transactions);
-  const usedAccounts = new Set(existing.map((side) => side.accountId));
 
   // Archived accounts and categories aren't offered, except the ones this transaction uses.
-  const accounts = allAccounts
-    .filter((account) => !account.archived || usedAccounts.has(account.id))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const accounts = accountChoices(
+    allAccounts,
+    existing.map((side) => side.accountId),
+  );
   const context = { transactions, accounts };
-  const canTransfer = isTransfer || allAccounts.filter((a) => !a.archived).length >= 2;
+  const canTransfer = isTransfer || accountChoices(allAccounts).length >= 2;
 
   const [start] = useState(() =>
     editorStart(original, context, {
@@ -135,7 +142,7 @@ function EditorForm({
   );
   const categoryId =
     chosenCategory === undefined
-      ? guessCategory({ payee, amount: direction === 'in' ? 1 : -1, categories, transactions })
+      ? guessCategory({ payee, kind })
       : choices.some((category) => category.id === chosenCategory)
         ? chosenCategory
         : null;

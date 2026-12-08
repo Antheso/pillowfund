@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { PayeeRule } from '../model/types.ts';
-import { cleanUpPayee, normalizeBankText, payeeRuleId, resolvePayee } from './payees.ts';
+import { cleanUpPayee, normalizeBankText, resolvePayee } from './payees.ts';
 
 describe('normalizeBankText', () => {
-  // Payee rule IDs come from this output: these lines must keep passing unchanged.
+  // Imported transactions store this output: these lines must keep passing unchanged.
   it.each([
     ['MAXIMA LT, UAB', 'maxima lt uab'],
     ['Kavos namai 4169 58** **** 1234', 'kavos namai'],
@@ -17,15 +16,6 @@ describe('normalizeBankText', () => {
     ['01234 Kaunas', 'kaunas'],
   ])('%s → %s', (text, expected) => {
     expect(normalizeBankText(text)).toBe(expected);
-  });
-});
-
-describe('payeeRuleId', () => {
-  it('is a stable hash of the normalized text', async () => {
-    const id = await payeeRuleId('rimi hyper');
-    expect(id).toMatch(/^payee:[0-9a-f]{32}$/);
-    expect(await payeeRuleId('rimi hyper')).toBe(id);
-    expect(await payeeRuleId('maxima')).not.toBe(id);
   });
 });
 
@@ -43,34 +33,30 @@ describe('cleanUpPayee', () => {
 });
 
 describe('resolvePayee', () => {
-  const rule: PayeeRule = {
-    id: 'payee:1',
-    match: 'kavos namai',
-    payee: 'Kavos',
-    categoryId: 'default:eatingOut',
-  };
-  const rules = new Map([[rule.match, rule]]);
+  const names = new Map([
+    ['kavos namai', 'Kavos'],
+    ['rimi hyper', 'My Rimi'],
+  ]);
 
-  it("uses the user's rule first, with its category", () => {
-    expect(resolvePayee('KAVOS NAMAI 4169 58** **** 1234', rules)).toEqual({
-      match: 'kavos namai',
+  it('uses the name last given to the same bank text first', () => {
+    expect(resolvePayee('KAVOS NAMAI 4169 58** **** 1234', names)).toEqual({
+      bankText: 'kavos namai',
       payee: 'Kavos',
-      categoryId: 'default:eatingOut',
     });
   });
 
-  it('then a known chain, with its default category', () => {
-    expect(resolvePayee('RIMI HYPER 01234 VILNIUS', rules)).toEqual({
-      match: 'rimi hyper',
+  it('then a known chain', () => {
+    expect(resolvePayee('RIMI HYPER 01234 VILNIUS', new Map())).toEqual({
+      bankText: 'rimi hyper',
       payee: 'Rimi',
-      categoryId: 'default:groceries',
     });
   });
 
-  it('then the cleaned-up text, with no category', () => {
-    expect(resolvePayee('UAB "KNYGYNAS"', rules)).toEqual({
-      match: 'uab knygynas',
+  it('then the cleaned-up text, then the raw text', () => {
+    expect(resolvePayee('UAB "KNYGYNAS"', names)).toEqual({
+      bankText: 'uab knygynas',
       payee: 'Knygynas',
     });
+    expect(resolvePayee('UAB', names)).toEqual({ bankText: 'uab', payee: 'UAB' });
   });
 });

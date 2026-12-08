@@ -1,22 +1,19 @@
 import {
+  groupTransactions,
   listItems,
-  monthOf,
-  newestFirst,
-  previousDay,
+  queryTransactions,
   type Account,
   type Category,
   type IsoDate,
-  type ListItem,
   type Transaction,
   type YearMonth,
 } from '@pillowfund/core';
-import { ArrowLeftRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useFormatDay, useFormatMoney } from '@/app/format';
-import { cn } from '@/lib/utils';
+import { useDayLabel } from '@/app/format';
 import { Card } from '@/components/Card';
-import { useTransferText } from '@/components/useTransferText';
+import { TransactionRow, TransferRow } from '@/components/transactions/TransactionRows';
+import { useSettings } from '@/data/queries';
 
 const maxItems = 6;
 
@@ -29,26 +26,21 @@ export function RecentCard(props: {
   categories: readonly Category[];
 }) {
   const { t } = useTranslation();
-  const money = useFormatMoney();
-  const formatDay = useFormatDay();
+  const { mainCurrency, monthStartDay } = useSettings();
+  const dayLabel = useDayLabel(props.today);
   const accounts = new Map(props.accounts.map((account) => [account.id, account]));
   const categories = new Map(props.categories.map((category) => [category.id, category]));
 
-  const transferText = useTransferText(accounts);
-
-  const month = props.transactions
-    .filter((transaction) => monthOf(transaction.date) === props.month)
-    .toSorted(newestFirst);
-  const recent = listItems(month, props.transactions).slice(0, maxItems);
-
-  const days = groupByDay(recent);
-  const yesterday = previousDay(props.today);
-  const dayLabel = (date: IsoDate) =>
-    date === props.today
-      ? t('dates.today')
-      : date === yesterday
-        ? t('dates.yesterday')
-        : formatDay(date);
+  const month = queryTransactions(props.transactions, { month: props.month, monthStartDay });
+  const recent = listItems(month, props.transactions)
+    .slice(0, maxItems)
+    .flatMap((item) => (item.kind === 'transaction' ? [item.transaction] : item.shown));
+  const days = groupTransactions(recent, 'day', {
+    accounts: props.accounts,
+    categories: props.categories,
+    mainCurrency,
+    all: props.transactions,
+  });
 
   return (
     <Card>
@@ -64,90 +56,32 @@ export function RecentCard(props: {
       {recent.length === 0 && (
         <p className="mt-4 text-body text-muted-foreground">{t('home.noTransactions')}</p>
       )}
-      {days.map(([date, items]) => (
-        <div key={date} className="mt-4">
+      {days.map((day) => (
+        <div key={day.key} className="mt-4">
           <h3 className="mb-1.5 text-small font-semibold text-muted-foreground">
-            {dayLabel(date)}
+            {dayLabel(day.key)}
           </h3>
           <ul>
-            {items.map((item) => {
-              if (item.kind === 'transfer') {
-                const { title, amounts } = transferText(item);
-                return (
-                  <li
-                    key={item.key}
-                    className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 text-body font-semibold">
-                        <ArrowLeftRight
-                          aria-hidden="true"
-                          className="size-4 shrink-0 text-muted-foreground"
-                        />
-                        <span className="truncate">{title}</span>
-                      </p>
-                      <p className="mt-0.5 truncate text-small text-muted-foreground">
-                        {t('transactions.transfer')}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-right text-body font-semibold tabular-nums">
-                      {amounts.map((amount) => (
-                        <span key={amount} className="block">
-                          {amount}
-                        </span>
-                      ))}
-                    </span>
-                  </li>
-                );
-              }
-              const { transaction } = item;
-              const account = accounts.get(transaction.accountId);
-              const category = transaction.categoryId
-                ? categories.get(transaction.categoryId)
-                : undefined;
-              return (
-                <li
-                  key={transaction.id}
-                  className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-body font-semibold">{transaction.payee}</p>
-                    <p className="mt-0.5 truncate text-small text-muted-foreground">
-                      {account?.name}
-                    </p>
-                  </div>
-                  {category && (
-                    <span className="hidden rounded-full bg-secondary px-2.5 py-0.5 text-caption text-secondary-foreground sm:inline">
-                      {category.name}
-                    </span>
-                  )}
-                  <span
-                    className={cn(
-                      'shrink-0 text-right text-body font-semibold tabular-nums',
-                      transaction.amount > 0 && 'text-income',
-                    )}
-                  >
-                    {account && money(transaction.amount, account.currency, { sign: 'always' })}
-                  </span>
-                </li>
-              );
-            })}
+            {day.items.map((item) => (
+              <li
+                key={item.kind === 'transfer' ? item.key : item.transaction.id}
+                className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0"
+              >
+                {item.kind === 'transfer' ? (
+                  <TransferRow item={item} accounts={accounts} meta={t('transactions.transfer')} />
+                ) : (
+                  <TransactionRow
+                    transaction={item.transaction}
+                    accounts={accounts}
+                    categories={categories}
+                    meta={accounts.get(item.transaction.accountId)?.name ?? ''}
+                  />
+                )}
+              </li>
+            ))}
           </ul>
         </div>
       ))}
     </Card>
   );
-}
-
-/** Sorted rows as `[date, rows]` pairs, in the same order. */
-function groupByDay(items: readonly ListItem[]): [IsoDate, ListItem[]][] {
-  const days: [IsoDate, ListItem[]][] = [];
-  for (const item of items) {
-    const date = item.kind === 'transaction' ? item.transaction.date : item.shown[0]?.date;
-    if (date === undefined) continue;
-    const last = days.at(-1);
-    if (last?.[0] === date) last[1].push(item);
-    else days.push([date, [item]]);
-  }
-  return days;
 }

@@ -44,6 +44,7 @@ const budget = (categoryId: string, amount: number, month = '2026-12'): Budget =
 function summarize(overrides: Partial<MonthSummaryInput>) {
   return summarizeMonth({
     month: '2026-12',
+    monthStartDay: 1,
     mainCurrency: 'EUR',
     accounts: [account('swedbank', 'EUR')],
     categories,
@@ -65,6 +66,24 @@ describe('summarizeMonth', () => {
       budgeted: 210000,
       leftToSpend: 124000,
     });
+  });
+
+  it('totals a budget month from payday to payday with a later start day', () => {
+    const summary = summarize({
+      month: '2027-01',
+      monthStartDay: 25,
+      transactions: [
+        tx(-100, 'groceries', { date: '2026-12-24' }),
+        tx(-200, 'groceries', { date: '2026-12-25' }),
+        tx(-400, 'groceries', { date: '2027-01-24' }),
+        tx(-800, 'groceries', { date: '2027-01-25' }),
+      ],
+      budgets: [budget('groceries', 1000, '2027-01')],
+    });
+    expect(summary.spent).toBe(600);
+    expect(summary.budgets).toEqual([
+      { categoryId: 'groceries', limit: 1000, spent: 600, left: 400 },
+    ]);
   });
 
   it('reports each budget with what was spent and what is left, negative when over', () => {

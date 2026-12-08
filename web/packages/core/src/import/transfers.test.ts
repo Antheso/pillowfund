@@ -44,7 +44,7 @@ const draft = (
   row: { date, amount, currency: 'EUR', text: 'Transfer', key: `${amount}${date}` },
   importHash: `hash-${amount}-${date}`,
   include: true,
-  match: 'transfer',
+  bankText: 'transfer',
   payee: 'Transfer',
   resolvedPayee: 'Transfer',
   categoryId: null,

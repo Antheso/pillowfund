@@ -230,6 +230,14 @@ describe('Transaction editor', () => {
     expect(payees()).toContain('Bakery');
   });
 
+  it('files a known chain under its category with no history', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+    const editor = await screen.findByRole('dialog', { name: 'Add transaction' });
+    await user.type(within(editor).getByLabelText('Payee'), 'Bolt');
+    expect(within(editor).getByLabelText('Category')).toHaveDisplayValue('Transport');
+  });
+
   it('points to the first field to fix', async () => {
     const { user } = await open();
     await user.click(screen.getByRole('button', { name: 'Add transaction' }));

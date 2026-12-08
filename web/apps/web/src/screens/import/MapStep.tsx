@@ -1,11 +1,15 @@
 import {
   cellValue,
+  mappingPreset,
+  mappingProblems,
   currencies,
   parseBankAmount,
   parseBankDate,
   presetId,
   type Account,
   type BankDateFormat,
+  type Mapping,
+  type MappingProblems,
 } from '@pillowfund/core';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,13 +20,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useRecordWriter } from '@/data/queries';
 import { rereadImport } from './importClient';
 import type { ReadFile } from './ImportWizard';
-import {
-  mappingPreset,
-  mappingProblems,
-  type Mapping,
-  type MappingProblems,
-  type WizardState,
-} from './wizardState';
+import type { WizardState } from './wizardState';
 
 type Column = 'date' | 'amount' | 'payee' | 'note';
 const columns: Column[] = ['date', 'amount', 'payee', 'note'];

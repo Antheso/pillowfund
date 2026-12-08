@@ -57,18 +57,30 @@ export function editTransaction(original: Transaction, input: TransactionInput):
   if (Object.keys(problems).length > 0) {
     throw new Error(`Invalid transaction: ${JSON.stringify(problems)}`);
   }
-  const { id, createdAt, importHash, importId, transferId } = original;
+  const { id, createdAt, transferId } = original;
   return {
     id,
     createdAt,
     ...fieldsFrom(input),
-    ...(importHash !== undefined && { importHash }),
-    ...(importId !== undefined && { importId }),
+    ...importFieldsOf(original),
     ...(transferId !== undefined && { transferId }),
   };
 }
 
-function fieldsFrom(input: TransactionInput): Omit<Transaction, 'id' | 'createdAt'> {
+/** What an import stamped on a transaction, which it keeps through every edit. */
+export function importFieldsOf(
+  transaction: Transaction | undefined,
+): Pick<Transaction, 'importHash' | 'importId' | 'bankText'> {
+  const { importHash, importId, bankText } = transaction ?? {};
+  return {
+    ...(importHash !== undefined && { importHash }),
+    ...(importId !== undefined && { importId }),
+    ...(bankText !== undefined && { bankText }),
+  };
+}
+
+/** A transaction's own fields from input: trimmed, with an empty note left out. */
+export function fieldsFrom(input: TransactionInput): Omit<Transaction, 'id' | 'createdAt'> {
   const note = input.note?.trim() ?? '';
   return {
     accountId: input.accountId,
