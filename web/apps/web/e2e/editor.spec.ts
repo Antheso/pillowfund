@@ -65,10 +65,18 @@ test.describe('on a phone', () => {
   const screen = { width: 390, height: 844 };
   test.use({ viewport: screen });
 
-  test('goes by the bottom tabs, adds in a full-screen sheet, and Undo brings back a delete', async ({
+  test('adds an account and a transaction in full-screen sheets, goes by the bottom tabs, and Undo brings back a delete', async ({
     page,
   }) => {
-    await addAccount(page, { name: 'Card', balance: '100' });
+    await page.goto('/accounts');
+    await page.getByRole('main').getByRole('button', { name: 'Add account' }).click();
+    const form = page.getByRole('dialog', { name: 'Add account' });
+    await expect.poll(() => form.boundingBox()).toEqual({ x: 0, y: 0, ...screen });
+    await form.getByLabel('Name').fill('Card');
+    await form.getByLabel('Balance right now').fill('100');
+    await form.getByRole('button', { name: 'Add account' }).click();
+    await expect(form).toBeHidden();
+
     await page.goto('/');
     const tabs = page.getByRole('navigation', { name: 'Main' });
     await expect(tabs.getByRole('button', { name: 'More' })).toBeVisible();

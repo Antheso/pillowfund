@@ -1,11 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { QuickAddForm } from './QuickAddForm';
 
 /**
@@ -15,17 +9,17 @@ import { QuickAddForm } from './QuickAddForm';
 export function QuickAddDialog(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useTranslation();
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent closeLabel={t('nav.close')}>
-        <DialogHeader>
-          <DialogTitle>{t('quickAdd.label')}</DialogTitle>
-          <DialogDescription>{t('quickAdd.dialogDescription')}</DialogDescription>
-        </DialogHeader>
-        {/* Mounted only while open, so every opening starts empty. */}
-        {props.open && (
-          <QuickAddForm variant="dialog" autoFocus onLeave={() => props.onOpenChange(false)} />
-        )}
-      </DialogContent>
-    </Dialog>
+    <ResponsiveDialog
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      wide="dialog"
+      title={t('quickAdd.label')}
+      description={t('quickAdd.dialogDescription')}
+    >
+      {/* Mounted only while open, so every opening starts empty. */}
+      {props.open && (
+        <QuickAddForm variant="dialog" autoFocus onLeave={() => props.onOpenChange(false)} />
+      )}
+    </ResponsiveDialog>
   );
 }

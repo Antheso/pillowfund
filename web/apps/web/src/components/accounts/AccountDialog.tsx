@@ -11,22 +11,16 @@ import {
   type AccountInput,
   type Currency,
 } from '@pillowfund/core';
-import { useState, type SubmitEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatAmountInput, useFormatCurrencyName } from '@/app/format';
 import { Field } from '@/components/Field';
 import { MoneyField } from '@/components/MoneyField';
+import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useCollection, useSettings, useWrite } from '@/data/queries';
@@ -46,48 +40,60 @@ export function AccountDialog(props: {
 }) {
   const { t } = useTranslation();
   const opening = useOpeningKey(props.open);
+  const formId = useId();
+  const save = useWrite();
   const close = () => props.onOpenChange(false);
+  const editing = props.account !== undefined;
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent
-        closeLabel={t('nav.close')}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {props.account ? t('accountForm.editTitle') : t('accountForm.title')}
-          </DialogTitle>
-          <DialogDescription>
-            {props.account ? t('accountForm.editDescription') : t('accountForm.description')}
-          </DialogDescription>
-        </DialogHeader>
-        <AccountForm
-          key={opening}
-          account={props.account}
-          currency={props.currency}
-          onCancel={close}
-          onSaved={(account) => {
-            close();
-            if (!props.account) props.onAdded?.(account);
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+    <ResponsiveDialog
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      wide="dialog"
+      title={editing ? t('accountForm.editTitle') : t('accountForm.title')}
+      description={editing ? t('accountForm.editDescription') : t('accountForm.description')}
+      footer={
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={close}>
+            {t('accountForm.cancel')}
+          </Button>
+          <Button type="submit" form={formId} disabled={save.isPending}>
+            {editing ? t('accountForm.saveEdit') : t('accountForm.save')}
+          </Button>
+        </DialogFooter>
+      }
+    >
+      <AccountForm
+        key={opening}
+        id={formId}
+        account={props.account}
+        currency={props.currency}
+        onSave={(account) =>
+          save.mutate(
+            { save: { accounts: [account] } },
+            {
+              onSuccess: () => {
+                close();
+                if (!editing) props.onAdded?.(account);
+              },
+            },
+          )
+        }
+      />
+    </ResponsiveDialog>
   );
 }
 
 function AccountForm(props: {
+  id: string;
   account: Account | undefined;
   currency: Currency | undefined;
-  onCancel: () => void;
-  onSaved: (account: Account) => void;
+  onSave: (account: Account) => void;
 }) {
   const { t } = useTranslation();
   const formatCurrencyName = useFormatCurrencyName();
   const formatAmountInput = useFormatAmountInput();
   const settings = useSettings();
   const transactions = useCollection('transactions');
-  const save = useWrite();
   const form = useFormErrors<'name' | 'balance' | 'date'>();
   const original = props.account;
 
@@ -121,12 +127,11 @@ function AccountForm(props: {
       ...(problems.openingDate && { date: t('accountForm.dateInvalid') }),
     };
     if (form.show(found, ['name', 'balance', 'date'])) return;
-    const account = original ? editAccount(original, input) : newAccount(input);
-    save.mutate({ save: { accounts: [account] } }, { onSuccess: () => props.onSaved(account) });
+    props.onSave(original ? editAccount(original, input) : newAccount(input));
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form id={props.id} onSubmit={submit} noValidate className="flex flex-col gap-5">
       <Field label={t('accountForm.name')} {...form.field('name')}>
         {(control) => (
           <Input
@@ -206,15 +211,6 @@ function AccountForm(props: {
           )}
         </Field>
       )}
-
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={props.onCancel}>
-          {t('accountForm.cancel')}
-        </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {original ? t('accountForm.saveEdit') : t('accountForm.save')}
-        </Button>
-      </DialogFooter>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import type { Account, Transaction } from '@pillowfund/core';
-import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 
 describe('Accounts', () => {
@@ -145,9 +145,9 @@ describe('Accounts: edit, archive, delete', () => {
     const { user, storage } = await render([card, account('savings', 'Savings')]);
     await user.click(screen.getByRole('button', { name: 'Delete Card' }));
     const dialog = within(
-      screen.getByRole('dialog', { name: 'Delete Card and its 2 transactions?' }),
+      screen.getByRole('alertdialog', { name: 'Delete Card and its 2 transactions?' }),
     );
-    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(
       'Transfers with other accounts stay there as plain transactions.',
     );
     expect(dialog.getByRole('button', { name: 'Keep it' })).toHaveFocus();
@@ -178,8 +178,14 @@ describe('Accounts: edit, archive, delete', () => {
   it('asks a shorter question for an account with no transactions, and Keep it keeps it', async () => {
     const { user, storage } = await render([{ ...account('cash', 'Cash'), archived: true }]);
     await user.click(screen.getByRole('button', { name: 'Delete Cash' }));
-    const dialog = within(screen.getByRole('dialog', { name: 'Delete Cash?' }));
+    const dialog = within(screen.getByRole('alertdialog', { name: 'Delete Cash?' }));
+    expect(dialog.getByRole('button', { name: 'Keep it' })).toHaveFocus();
     await user.click(dialog.getByRole('button', { name: 'Keep it' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete Cash' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(await storage.collection('accounts').getAll()).toHaveLength(1);
   });
 
@@ -189,5 +195,32 @@ describe('Accounts: edit, archive, delete', () => {
     expect(
       within(screen.getByRole('dialog', { name: 'Edit account' })).getByLabelText('Currency'),
     ).toBeEnabled();
+  });
+});
+
+describe('Form dialogs on phones', () => {
+  beforeEach(() => {
+    const desktop = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...desktop(query),
+      matches: false,
+    }));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('fill the screen from the bottom: Add account and quick add', async () => {
+    const { user } = await renderApp('/accounts');
+    await user.click(screen.getByRole('button', { name: 'Add account' }));
+    expect(screen.getByRole('dialog', { name: 'Add account' })).toHaveAttribute(
+      'data-side',
+      'bottom',
+    );
+    await user.keyboard('{Escape}');
+
+    fireEvent.keyDown(window, { key: 'k', code: 'KeyK', ctrlKey: true });
+    expect(await screen.findByRole('dialog', { name: 'Quick add' })).toHaveAttribute(
+      'data-side',
+      'bottom',
+    );
   });
 });
