@@ -1,5 +1,5 @@
 import { budgetMonthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillowfund/core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonthPicker } from '@/components/MonthPicker';
 import { MonthSteps } from '@/components/MonthSwitcher';
@@ -25,6 +25,7 @@ export function HomeScreen() {
   const transactions = useCollection('transactions');
   const budgets = useCollection('budgets');
 
+  const heading = useRef<HTMLHeadingElement>(null);
   const [today] = useState(() => toIsoDate(new Date()));
   const currentMonth = budgetMonthOf(today, settings.monthStartDay);
   const [month, setMonth] = useState(currentMonth);
@@ -38,7 +39,12 @@ export function HomeScreen() {
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div>
         <p className="text-label text-muted-foreground">{greeting}</p>
-        <h1 className="mt-0.5 text-page font-bold" aria-live="polite">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="mt-0.5 text-page font-bold outline-none"
+          aria-live="polite"
+        >
           {firstTime ? (
             <BudgetMonthName month={month} currentMonth={currentMonth} />
           ) : (
@@ -66,7 +72,7 @@ export function HomeScreen() {
         <div className="flex flex-col gap-6">
           {header}
           {quickAdd}
-          <FirstSteps hasAccount={hasAccount} />
+          <FirstSteps hasAccount={hasAccount} focusFallback={() => heading.current} />
         </div>
       </>
     );

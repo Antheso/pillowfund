@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import type { useTransactionFilters } from './useTransactionFilters';
 
@@ -81,38 +81,38 @@ function FiltersSheet(props: Props) {
   const count = Number(filters.accountId !== undefined) + Number(filters.categoryId !== undefined);
 
   return (
-    <>
-      <Button
-        variant="outline"
-        className={cn('shrink-0', count > 0 && activeFilter)}
-        aria-label={count > 0 ? t('transactions.filtersOn', { count }) : undefined}
-        onClick={() => setOpen(true)}
-      >
-        <SlidersHorizontal aria-hidden="true" />
-        {t('transactions.filters')}
-        {count > 0 && <span aria-hidden="true">· {count}</span>}
-      </Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="bottom"
-          closeLabel={t('nav.close')}
-          aria-describedby={undefined}
-          className="max-h-dvh gap-5 overflow-y-auto p-6"
+    <Sheet open={open} onOpenChange={setOpen}>
+      {/* A Radix trigger, so focus comes back to it when the sheet closes. */}
+      <SheetTrigger asChild>
+        <Button
+          variant="outline"
+          className={cn('shrink-0', count > 0 && activeFilter)}
+          aria-label={count > 0 ? t('transactions.filtersOn', { count }) : undefined}
         >
-          <SheetHeader className="p-0">
-            <SheetTitle className="text-heading font-bold">{t('transactions.filters')}</SheetTitle>
-          </SheetHeader>
-          <Field label={t('transactions.account')}>
-            {({ id }) => <AccountSelect id={id} {...props} />}
-          </Field>
-          <Field label={t('transactions.category')}>
-            {({ id }) => <CategorySelect id={id} {...props} />}
-          </Field>
-          <GroupBySwitch value={filters.group} onChange={filters.setGroup} className="w-full" />
-          <Button onClick={() => setOpen(false)}>{t('transactions.done')}</Button>
-        </SheetContent>
-      </Sheet>
-    </>
+          <SlidersHorizontal aria-hidden="true" />
+          {t('transactions.filters')}
+          {count > 0 && <span aria-hidden="true">· {count}</span>}
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side="bottom"
+        closeLabel={t('nav.close')}
+        aria-describedby={undefined}
+        className="max-h-dvh gap-5 overflow-y-auto p-6"
+      >
+        <SheetHeader className="p-0">
+          <SheetTitle className="text-heading font-bold">{t('transactions.filters')}</SheetTitle>
+        </SheetHeader>
+        <Field label={t('transactions.account')}>
+          {({ id }) => <AccountSelect id={id} {...props} />}
+        </Field>
+        <Field label={t('transactions.category')}>
+          {({ id }) => <CategorySelect id={id} {...props} />}
+        </Field>
+        <GroupBySwitch value={filters.group} onChange={filters.setGroup} className="w-full" />
+        <Button onClick={() => setOpen(false)}>{t('transactions.done')}</Button>
+      </SheetContent>
+    </Sheet>
   );
 }
 

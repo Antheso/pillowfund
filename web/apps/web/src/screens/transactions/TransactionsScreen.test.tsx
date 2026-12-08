@@ -194,7 +194,9 @@ describe('Transactions on phones', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Done' }));
 
     expect(router.state.location.search).toBe('?account=hryvnia&group=category');
-    expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toHaveFocus(),
+    );
     expect(payees()).toEqual(['Silpo']);
   });
 });
@@ -293,6 +295,10 @@ describe('Transaction editor', () => {
 
     expect(await storage.collection('transactions').get('t-cinema')).toBeUndefined();
     expect(payees()).not.toContain('Cinema');
+    // Its row opened the editor and is gone, so focus goes to the page heading.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Transactions' })).toHaveFocus(),
+    );
   });
 
   it('brings a deleted transaction back with Undo, keeping its id', async () => {

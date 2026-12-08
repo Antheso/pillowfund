@@ -5,7 +5,7 @@ import {
   type Storage,
   type Transaction,
 } from '@pillowfund/core';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 
@@ -193,6 +193,8 @@ describe('Home', () => {
       await user.click(dialog.getByRole('button', { name: 'Add account' }));
 
       expect(screen.getByRole('heading', { name: 'Bring in your history' })).toBeInTheDocument();
+      // The button that opened the form now offers the next step.
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Import CSV' })).toHaveFocus());
       expect(screen.getByRole('link', { name: 'Set budgets' })).toHaveAttribute('href', '/budgets');
     });
   });

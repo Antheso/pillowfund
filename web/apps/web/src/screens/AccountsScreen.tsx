@@ -6,7 +6,7 @@ import {
   type AccountDeletion,
 } from '@pillowfund/core';
 import { Archive, ArchiveRestore, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatMoney } from '@/app/format';
 import { AccountDialog } from '@/components/accounts/AccountDialog';
@@ -15,6 +15,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { useToast } from '@/components/toast/toastContext';
+import { focusRow, useFocusAfterChange } from '@/components/useFocusAfterChange';
 import { Button } from '@/components/ui/button';
 import { useCollection, useRecordWriter, useSettings } from '@/data/queries';
 import { ImportWizard } from './import/ImportWizard';
@@ -43,9 +44,16 @@ export function AccountsScreen() {
   const [importing, setImporting] = useState(false);
   const title = t('nav.accounts');
   const archivedId = useId();
+  const titleHeading = useRef<HTMLHeadingElement>(null);
+  const archivedHeading = useRef<HTMLHeadingElement>(null);
+  const focusAfter = useFocusAfterChange();
+  // When the archived list empties, its heading goes too.
+  const headingFallback = () => archivedHeading.current ?? titleHeading.current;
 
   const setArchived = async (account: Account, archived: boolean) => {
-    const undo = await writer.write({ save: { accounts: [{ ...account, archived }] } });
+    const undo = await focusAfter(account.id, headingFallback, () =>
+      writer.write({ save: { accounts: [{ ...account, archived }] } }),
+    );
     toast({
       message: t(archived ? 'toast.accountArchived' : 'toast.accountUnarchived', {
         name: account.name,
@@ -58,10 +66,12 @@ export function AccountsScreen() {
     const { account, deletion } = deleting;
     if (!account || !deletion) return;
     setDeleting((current) => ({ ...current, open: false }));
-    const undo = await writer.write({
-      save: { transactions: deletion.save },
-      remove: { transactions: deletion.remove, accounts: [account.id] },
-    });
+    const undo = await focusAfter(account.id, headingFallback, () =>
+      writer.write({
+        save: { transactions: deletion.save },
+        remove: { transactions: deletion.remove, accounts: [account.id] },
+      }),
+    );
     toast({
       message: t('toast.accountDeleted', { name: account.name }),
       action: {
@@ -75,7 +85,9 @@ export function AccountsScreen() {
     <>
       <PageTitle page={title} />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-page font-bold">{title}</h1>
+        <h1 ref={titleHeading} tabIndex={-1} className="text-page font-bold outline-none">
+          {title}
+        </h1>
         <div className="flex flex-wrap gap-3">
           {accounts.length > 0 && (
             <Button variant="outline" onClick={() => setImporting(true)}>
@@ -116,7 +128,12 @@ export function AccountsScreen() {
 
       {archived.length > 0 && (
         <section className="mt-10" aria-labelledby={archivedId}>
-          <h2 id={archivedId} className="text-title font-bold">
+          <h2
+            id={archivedId}
+            ref={archivedHeading}
+            tabIndex={-1}
+            className="text-title font-bold outline-none"
+          >
             {t('accounts.archived')}
           </h2>
           <AccountList
@@ -159,6 +176,7 @@ export function AccountsScreen() {
         deletion={deleting.deletion}
         onOpenChange={(open) => setDeleting((current) => ({ ...current, open }))}
         onDelete={() => void deleteAccount()}
+        focusFallback={headingFallback}
       />
       <ImportWizard open={importing} onOpenChange={setImporting} />
     </>
@@ -179,6 +197,7 @@ function AccountList(props: {
         {props.accounts.map((account) => (
           <li
             key={account.id}
+            {...focusRow(account.id)}
             className="flex items-center gap-3 border-b border-border py-3 pr-2 pl-6 last:border-b-0"
           >
             <div className="min-w-0 flex-1">

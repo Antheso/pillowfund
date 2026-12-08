@@ -1,6 +1,7 @@
 import type { Account, AccountDeletion } from '@pillowfund/core';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import type { FocusFallback } from '@/components/useReturnFocus';
 import { DialogFooter } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -21,6 +22,8 @@ export function DeleteAccountDialog(props: {
   account: Account | undefined;
   deletion: AccountDeletion | undefined;
   onDelete: () => void;
+  /** Where focus goes on close if the Delete button that opened it is gone. */
+  focusFallback?: FocusFallback | undefined;
 }) {
   const { t } = useTranslation();
   const { account, deletion } = props;
@@ -28,6 +31,7 @@ export function DeleteAccountDialog(props: {
   return (
     <AlertDialog open={props.open} onOpenChange={props.onOpenChange}>
       <AlertDialogContent
+        focusFallback={props.focusFallback}
         // Without transfers, the question says it all.
         {...(!transfers && { 'aria-describedby': undefined })}
       >

@@ -1,17 +1,25 @@
 import * as React from 'react';
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
+import { useReturnFocus, type FocusFallback } from '@/components/useReturnFocus';
 import { centeredClass, overlayClass } from './dialog';
 
 function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
 }
 
-/** Centered on every screen width; Radix focuses its Cancel button when it opens. */
+/**
+ * Centered on every screen width; Radix focuses its Cancel button when it opens. On close,
+ * focus goes back to what opened it (see `useReturnFocus`).
+ */
 function AlertDialogContent({
   className,
+  focusFallback,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
+  focusFallback?: FocusFallback | undefined;
+}) {
+  const returnFocus = useReturnFocus(focusFallback);
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Overlay data-slot="alert-dialog-overlay" className={overlayClass} />
@@ -19,6 +27,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         className={cn(centeredClass, className)}
         {...props}
+        {...returnFocus}
       />
     </AlertDialogPrimitive.Portal>
   );

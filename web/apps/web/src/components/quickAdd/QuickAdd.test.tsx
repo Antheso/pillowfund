@@ -159,6 +159,18 @@ describe('Quick add', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('gives focus back to where Ctrl+K was pressed when the dialog closes', async () => {
+    const { user } = await renderApp('/accounts', { sample: true });
+    const opener = screen.getByRole('button', { name: 'Add account' });
+    opener.focus();
+    fireEvent.keyDown(opener, { key: 'k', code: 'KeyK', ctrlKey: true });
+    expect(
+      within(screen.getByRole('dialog', { name: 'Quick add' })).getByLabelText('Quick add'),
+    ).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
   it('ignores the shortcut with other modifiers', async () => {
     await renderApp('/accounts', { sample: true });
     fireEvent.keyDown(window, { key: 'k', code: 'KeyK', metaKey: true });

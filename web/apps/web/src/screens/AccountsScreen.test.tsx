@@ -189,6 +189,41 @@ describe('Accounts: edit, archive, delete', () => {
     expect(await storage.collection('accounts').getAll()).toHaveLength(1);
   });
 
+  it('keeps focus on an account as it moves between the lists', async () => {
+    const { user } = await render();
+    await user.click(screen.getByRole('button', { name: 'Archive Card' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Unarchive Card' })).toHaveFocus(),
+    );
+    await user.click(screen.getByRole('button', { name: 'Unarchive Card' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Card' })).toHaveFocus());
+  });
+
+  it('moves focus to the next archived account after a delete, then to the heading', async () => {
+    const { user } = await render([
+      { ...account('card', 'Card'), archived: true },
+      { ...account('savings', 'Savings'), archived: true },
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Delete Card' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Unarchive Savings' })).toHaveFocus(),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Delete Savings' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Accounts' })).toHaveFocus(),
+    );
+  });
+
+  it('returns focus to Delete when Keep it closes the question', async () => {
+    const { user } = await render([{ ...account('cash', 'Cash'), archived: true }]);
+    await user.click(screen.getByRole('button', { name: 'Delete Cash' }));
+    await user.click(screen.getByRole('button', { name: 'Keep it' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete Cash' })).toHaveFocus());
+  });
+
   it('lets the currency change while an account has no transactions', async () => {
     const { user } = await render([account('cash', 'Cash')]);
     await user.click(screen.getByRole('button', { name: 'Edit Cash' }));

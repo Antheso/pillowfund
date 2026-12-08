@@ -16,7 +16,7 @@ import {
   type TransactionGroup,
 } from '@pillowfund/core';
 import { Plus } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMediaQuery, wideScreen } from '@/app/media';
 import { useDayLabel, useFormatMoney } from '@/app/format';
@@ -43,6 +43,7 @@ export function TransactionsScreen() {
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
   const wide = useMediaQuery(wideScreen);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const [today] = useState(() => toIsoDate(new Date()));
   const currentMonth = budgetMonthOf(today, settings.monthStartDay);
@@ -75,7 +76,9 @@ export function TransactionsScreen() {
       <PageTitle page={title} />
       <div className="flex flex-col gap-5">
         <header className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
-          <h1 className="text-page font-bold">{title}</h1>
+          <h1 ref={heading} tabIndex={-1} className="text-page font-bold outline-none">
+            {title}
+          </h1>
           <div className="flex flex-1 items-center gap-1">
             <MonthSwitcher
               month={filters.month}
@@ -139,6 +142,7 @@ export function TransactionsScreen() {
             ? today
             : budgetMonthDates(filters.month, settings.monthStartDay).first
         }
+        focusFallback={() => heading.current}
       />
     </>
   );

@@ -14,6 +14,7 @@ import { useBlocker } from 'react-router';
 import { useDiscardQuestion } from '@/components/discardQuestion';
 import { lastQuickAddAccount } from '@/components/quickAdd/lastAccount';
 import { ResponsiveDialog } from '@/components/ResponsiveDialog';
+import type { FocusFallback } from '@/components/useReturnFocus';
 import { useToast } from '@/components/toast/toastContext';
 import { Button } from '@/components/ui/button';
 import { useOpeningKey } from '@/components/useOpeningKey';
@@ -41,6 +42,8 @@ interface WizardProps {
   onOpenChange: (open: boolean) => void;
   /** The account to import into first; else the one quick add used last. */
   accountId?: string | undefined;
+  /** Where focus goes on close if what opened it is gone. */
+  focusFallback?: FocusFallback | undefined;
 }
 
 /** CSV import: Upload, Map columns (for formats it doesn't know yet), Review. */
@@ -57,7 +60,7 @@ export interface ReadFile {
   mapping: Mapping | null;
 }
 
-function Wizard({ open, onOpenChange, accountId }: WizardProps) {
+function Wizard({ open, onOpenChange, accountId, focusFallback }: WizardProps) {
   const { t } = useTranslation();
   const settings = useSettings();
   const accounts = useCollection('accounts').filter((account) => !account.archived);
@@ -240,6 +243,7 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
+      focusFallback={focusFallback}
       wide="dialog"
       className="sm:max-w-3xl"
       title={t('import.title')}
