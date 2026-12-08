@@ -8,12 +8,14 @@ import {
   type Category,
   type StorageChanges,
 } from '@pillowfund/core';
-import { useId, useState, type Ref, type SubmitEvent } from 'react';
+import { useId, useRef, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useFormatMoney } from '@/app/format';
 import { quickAddAriaKeys, quickAddKeys } from '@/app/shortcuts';
 import { CategoryOptions } from '@/components/CategoryOptions';
+import { useField } from '@/components/useField';
+import { useFormErrors } from '@/components/useFormErrors';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -45,7 +47,7 @@ export function QuickAddForm({
   onLeave,
 }: {
   variant: 'inline' | 'dialog';
-  inputRef?: Ref<HTMLInputElement>;
+  inputRef?: (element: HTMLInputElement | null) => void;
   autoFocus?: boolean;
   /** Called when a link takes the user elsewhere, so a dialog can close. */
   onLeave?: () => void;
@@ -59,17 +61,26 @@ export function QuickAddForm({
   const save = useWrite();
   const writer = useRecordWriter();
   const id = useId();
+  const form = useFormErrors<'text'>();
+  const input = useRef<HTMLInputElement | null>(null);
 
   const [text, setText] = useState('');
   const [accountId, setAccountId] = useState(lastQuickAddAccount);
   const [choice, setChoice] = useState<CategoryChoice | null>(null);
-  const [tried, setTried] = useState(false);
   /** The last one added, for the status line and Undo. */
   const [added, setAdded] = useState<{
     undo: StorageChanges;
     text: { amount: string; payee: string };
     undone: boolean;
   } | null>(null);
+
+  const { amount, payee } = parseQuickAdd(text);
+  const problem = amount === null ? 'needAmount' : payee === '' ? 'needPayee' : null;
+  // While typing, the problem shows as a hint once there's something to read; pressing Add
+  // turns it into an error, even for an empty field, so the button never seems to do nothing.
+  const error = form.errors.text;
+  const hint = problem !== null && text.trim() !== '' ? t(`quickAdd.${problem}`) : undefined;
+  const field = useField({ hint, ...form.field('text') });
 
   const account = pickAccount({
     accounts,
@@ -90,7 +101,6 @@ export function QuickAddForm({
     );
   }
 
-  const { amount, payee } = parseQuickAdd(text);
   const kind: Category['kind'] = amount !== null && amount > 0 ? 'income' : 'expense';
   const choices = categories.filter((category) => !category.archived && category.kind === kind);
   // A hand-picked category holds while the payee stays the same and it still fits the kind
@@ -103,19 +113,10 @@ export function QuickAddForm({
     ? choice.categoryId
     : guessCategory({ payee, amount: amount ?? -1, categories, transactions });
 
-  const problem = amount === null ? 'needAmount' : payee === '' ? 'needPayee' : null;
-  // While typing, the hint appears once there's something to read; after pressing Add it
-  // appears even for an empty field, so the button never seems to do nothing.
-  const showProblem = problem !== null && (text.trim() !== '' || tried);
-  const inputId = `${id}-text`;
-  const hintId = `${id}-hint`;
-
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (amount === null || problem !== null) {
-      setTried(true);
-      // Clicking Add moved focus to the button; bring it back to where the fix goes.
-      document.getElementById(inputId)?.focus();
+      form.show({ text: t(`quickAdd.${problem ?? 'needAmount'}`) }, ['text']);
       return;
     }
     const transaction = newTransaction({
@@ -132,7 +133,7 @@ export function QuickAddForm({
           rememberQuickAddAccount(account.id);
           setText('');
           setChoice(null);
-          setTried(false);
+          form.clear();
           setAdded({
             undo,
             text: { amount: formatMoney(amount, account.currency, { sign: 'always' }), payee },
@@ -152,7 +153,7 @@ export function QuickAddForm({
         )}
       >
         <Label
-          htmlFor={inputId}
+          {...field.label}
           className={cn(
             'text-label whitespace-nowrap text-muted-foreground',
             variant === 'dialog' && 'sr-only',
@@ -161,12 +162,16 @@ export function QuickAddForm({
           {t('quickAdd.label')}
         </Label>
         <input
-          ref={inputRef}
-          id={inputId}
+          {...field.control}
+          ref={(element: HTMLInputElement | null) => {
+            input.current = element;
+            field.control.ref?.(element);
+            inputRef?.(element);
+          }}
           value={text}
           onChange={(event) => {
             setText(event.target.value);
-            setTried(false);
+            form.clear();
             setAdded(null);
           }}
           // The dialog focuses its field on open, as a dialog should; Home never steals focus.
@@ -176,8 +181,6 @@ export function QuickAddForm({
           spellCheck={false}
           enterKeyHint="done"
           aria-keyshortcuts={variant === 'inline' ? quickAddAriaKeys : undefined}
-          aria-invalid={tried && problem !== null ? true : undefined}
-          aria-describedby={showProblem ? hintId : undefined}
           className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-control outline-none placeholder:text-placeholder"
         />
         {variant === 'inline' && (
@@ -190,15 +193,15 @@ export function QuickAddForm({
         </Button>
       </div>
 
-      {showProblem && (
+      {(error ?? hint) && (
         <p
-          id={hintId}
+          id={error ? field.errorId : field.hintId}
           className={cn(
             'mt-2 px-1 text-small',
-            tried ? 'text-destructive' : 'text-muted-foreground',
+            error ? 'text-destructive' : 'text-muted-foreground',
           )}
         >
-          {t(`quickAdd.${problem}`)}
+          {error ?? hint}
         </p>
       )}
 
@@ -258,7 +261,7 @@ export function QuickAddForm({
             className="h-auto p-0 text-small text-link"
             onClick={() => {
               setAdded({ ...added, undone: true });
-              document.getElementById(inputId)?.focus();
+              input.current?.focus();
               void writer.write(added.undo);
             }}
           >

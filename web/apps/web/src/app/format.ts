@@ -1,4 +1,5 @@
 import {
+  amountInputText,
   budgetMonthDates,
   formatMoney,
   intlLocales,
@@ -13,6 +14,12 @@ import { useSettings } from '@/data/queries';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from './i18n';
 import type { Locale } from '@pillowfund/core';
+
+/** A saved amount as text to edit in a `MoneyField`; empty when there's none yet. */
+export function useFormatAmountInput() {
+  const locale = useLocale();
+  return (cents: Cents | null) => (cents === null ? '' : amountInputText(cents, locale));
+}
 
 /** `formatMoney` bound to the current language. */
 export function useFormatMoney() {

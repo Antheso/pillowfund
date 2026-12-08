@@ -77,7 +77,6 @@ export function TransactionFilters(props: Props) {
 function FiltersSheet(props: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const id = useId();
   const { filters } = props;
   const count = Number(filters.accountId !== undefined) + Number(filters.categoryId !== undefined);
 
@@ -103,11 +102,11 @@ function FiltersSheet(props: Props) {
           <SheetHeader className="p-0">
             <SheetTitle className="text-heading font-bold">{t('transactions.filters')}</SheetTitle>
           </SheetHeader>
-          <Field id={`${id}-account`} label={t('transactions.account')}>
-            <AccountSelect id={`${id}-account`} {...props} />
+          <Field label={t('transactions.account')}>
+            {({ id }) => <AccountSelect id={id} {...props} />}
           </Field>
-          <Field id={`${id}-category`} label={t('transactions.category')}>
-            <CategorySelect id={`${id}-category`} {...props} />
+          <Field label={t('transactions.category')}>
+            {({ id }) => <CategorySelect id={id} {...props} />}
           </Field>
           <GroupBySwitch value={filters.group} onChange={filters.setGroup} className="w-full" />
           <Button onClick={() => setOpen(false)}>{t('transactions.done')}</Button>
