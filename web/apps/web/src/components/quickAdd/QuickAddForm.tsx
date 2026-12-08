@@ -1,6 +1,5 @@
 import {
   accountChoices,
-  guessCategory,
   newTransaction,
   parseQuickAdd,
   pickAccount,

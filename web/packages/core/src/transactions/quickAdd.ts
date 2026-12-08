@@ -1,6 +1,5 @@
 import { accountsByName } from '../accounts/accounts.ts';
-import { defaultCategoryId } from '../model/defaults.ts';
-import type { Account, Category, Transaction } from '../model/types.ts';
+import type { Account, Transaction } from '../model/types.ts';
 import { currencyMarks, type Currency } from '../money/currency.ts';
 import { parseMoney, type Cents } from '../money/money.ts';
 
