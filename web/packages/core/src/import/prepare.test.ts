@@ -57,7 +57,7 @@ describe('prepareImport', () => {
         accountCurrency: 'EUR',
         existing: [imported],
       },
-      { rules: [], categories: defaultCategories('en'), history },
+      { categories: defaultCategories('en'), history },
       { accountId: 'card', accounts: [account('card'), account('savings')] },
     );
 

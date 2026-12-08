@@ -60,7 +60,7 @@ pillowfund/
   justfile              one entry point across both sides
 ```
 
-- `packages/core` holds everything that isn't UI (data model, crypto, sync and merge, CSV import, payee rules, money formatting, English and Ukrainian strings) with no browser APIs, and storage behind an interface so it runs on IndexedDB today and SQLite on a phone later.
+- `packages/core` holds everything that isn't UI (data model, crypto, sync and merge, CSV import, payee names, money formatting, English and Ukrainian strings) with no browser APIs, and storage behind an interface so it runs on IndexedDB today and SQLite on a phone later.
 - `apps/mobile` joins later as an Expo (React Native) app: it shares `packages/core`, with its own native UI styled by NativeWind.
 - `packages/theme` holds the colors, type and spacing, so the web app, the site and the mobile app all read the same tokens.
 - Tooling: pnpm workspaces, a root `justfile`, CI path filters. No Nx; add Turborepo only if builds get slow.
@@ -166,6 +166,7 @@ interface Transaction {
   transferId?: string;           // links the two sides of a transfer
   importHash?: string;           // CSV duplicate detection
   importId?: string;             // shared by one import's transactions, for Undo
+  bankText?: string;             // imported only: the bank's payee text, cleaned up ("rimi lietuva"); names the next import's rows
   createdAt: string;             // ISO timestamp, UTC: when it was added; orders a day's transactions
 }
 
@@ -186,14 +187,6 @@ interface ImportPreset {
   currency?: Currency;           // known for bundled bank presets
 }
 
-// Remembered cleanups for bank payee names, synced like any record
-interface PayeeRule {
-  id: string;                    // deterministic: hash of the normalized bank text
-  match: string;                 // "rimi lietuva", as the bank writes it, normalized
-  payee: string;                 // "Rimi", the clean name shown in the app
-  categoryId?: string;           // remembered category, if any
-}
-
 // A single record of app settings
 interface Settings {
   id: 'settings';
@@ -206,7 +199,7 @@ interface Settings {
 **Rules**
 
 - Money is integer cents everywhere; floats never touch amounts.
-- Records that two offline devices could both create get deterministic IDs (budgets, default categories, settings), so sync merges them instead of duplicating. Payee rules work the same way: their ID comes from the bank text they match.
+- Records that two offline devices could both create get deterministic IDs (budgets, default categories, settings), so sync merges them instead of duplicating.
 - A transfer is two linked transactions sharing a `transferId`; it never counts as spending.
 - `monthStartDay` lets people budget payday to payday. Every month total, filter and heading uses budget months:
   - A budget month runs from the start day to the day before the next one. Start days 1 to 31 are allowed; in a month shorter than the start day, the budget month starts on that month's last day (31 starts on 28 or 29 February).
@@ -218,7 +211,7 @@ interface Settings {
 **Bank formats and payee names**
 
 - **Bank formats are global and curated:** formats for the main Baltic and Ukrainian banks (Swedbank, SEB, Luminor, Revolut, Monobank, PrivatBank) ship with the app as code (a header signature and a row reader each, since banks differ in fee columns, sign columns, row types and dates) and are recognized by the CSV's header row. A user's own preset, a stored `ImportPreset`, is recognized by its saved header and overrides the bundled format. The UI never lists the banks by name ("Most bank exports are recognized automatically"). Later, an opt-in "Share this format" sends only header names and settings for review; never automatic, since some bank exports carry personal details in their top lines.
-- **Payee names resolve on the device, in order:** the user's own `PayeeRule`, then a bundled merchant dictionary of public chains (Rimi, Maxima, Bolt, Telia…) with clean names and default categories, then cleanup heuristics (strip UAB, AB, SIA; fix capitals), then the raw bank text.
+- **Payee names resolve on the device, in order:** the name on the latest transaction with the same bank text (so a rename in Review or in the editor reaches the next import, and Undo of an import forgets the renames made in it; transfer sides never teach a name), then a bundled merchant dictionary of public chains (Rimi, Maxima, Bolt, Telia…) with clean names and default categories, then cleanup heuristics (strip UAB, AB, SIA; fix capitals), then the raw bank text.
 - **A file's balance can fix the starting point:** when a bank file shows the balance (a running balance column, or an opening balance row), Review offers the latest end-of-day balance as the account's opening balance and date, unticked. It's offered only when it's on or after the current starting date, since starting earlier would count transactions Pillowfund may not have, and not while a payment from that day or before is still pending, since it would later land before the starting point; accepting saves in the same write as the import, and Undo restores the old starting point.
 - **Nothing is learned from users' data on the server.** It only holds ciphertext, and where people shop is exactly what Pillowfund promises to keep private.
 

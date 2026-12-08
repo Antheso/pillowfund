@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountBalance } from '../accounts/accounts.ts';
+import { accountBalance, accountDeletion } from '../accounts/accounts.ts';
 import type { Account, Transaction } from '../model/types.ts';
 import type { TransferInput } from './transfers.ts';
 import type { StorageChanges } from '../storage/storage.ts';
@@ -489,5 +489,65 @@ describe('editorChanges', () => {
       { kind: 'transaction', input: { ...plain, accountId: 'sav', amount: 1000 } },
     );
     expect(fromGot.remove?.transactions).toEqual(['sent']);
+  });
+});
+
+describe('the bank text of an imported transaction', () => {
+  const texts = { out: 'to savings', in: 'from current', refund: 'shop' };
+  const withText = (transaction: Transaction) => ({
+    ...transaction,
+    bankText: texts[transaction.id as keyof typeof texts],
+  });
+  const fromFile = {
+    transactions: [withText(out), withText(into), coffee, withText(refund)],
+    accounts,
+  };
+  const textOf = (changes: StorageChanges, id: string) =>
+    changes.save?.transactions?.find((saved) => saved.id === id)?.bankText;
+
+  it('stays through a plain edit', () => {
+    const changes = editorChanges(withText(refund), fromFile, {
+      kind: 'transaction',
+      input: {
+        accountId: 'sav',
+        date: '2026-12-04',
+        amount: 2500,
+        payee: 'Shop',
+        categoryId: null,
+      },
+    });
+    expect(textOf(changes, 'refund')).toBe('shop');
+  });
+
+  it('stays when the transaction becomes a transfer side, and when it turns back', () => {
+    const toTransfer = editorChanges(withText(refund), fromFile, {
+      kind: 'transfer',
+      input: {
+        fromAccountId: 'cur',
+        toAccountId: 'sav',
+        amount: 2000,
+        received: null,
+        date: '2026-12-03',
+      },
+    });
+    expect(textOf(toTransfer, 'refund')).toBe('shop');
+
+    const back = editorChanges(withText(into), fromFile, {
+      kind: 'transaction',
+      input: {
+        accountId: 'sav',
+        date: '2026-12-01',
+        amount: 5000,
+        payee: 'Gift',
+        categoryId: null,
+      },
+    });
+    expect(textOf(back, 'in')).toBe('from current');
+    expect(textOf(back, 'out')).toBe('to savings');
+  });
+
+  it('stays on a side left behind when the other account is deleted', () => {
+    const { save } = accountDeletion(accounts[0] as Account, fromFile.transactions);
+    expect(save.find((side) => side.id === 'in')?.bankText).toBe('from current');
   });
 });

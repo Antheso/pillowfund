@@ -1,7 +1,6 @@
 import {
   fileBalance,
   importedTransactions,
-  payeeRulesFrom,
   pickAccount,
   startAccountFrom,
   startingPointOffer,
@@ -64,7 +63,6 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
   const accounts = useCollection('accounts').filter((account) => !account.archived);
   const transactions = useCollection('transactions');
   const categories = useCollection('categories');
-  const payeeRules = useCollection('payeeRules');
   const writer = useRecordWriter();
   const toast = useToast();
   const formId = useId();
@@ -123,7 +121,7 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
         accountCurrency: target.currency,
         existing: transactions.filter((transaction) => transaction.accountId === target.id),
       },
-      { rules: payeeRules, categories, history: transactions },
+      { categories, history: transactions },
       { accountId: target.id, accounts },
     );
     const startingPoint = startingPointOffer(
@@ -138,12 +136,10 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
 
   const save = (drafts: readonly NamedDraft[], startingPoint: BalancePoint | null) =>
     work(async () => {
-      const rules = await payeeRulesFrom(drafts, payeeRules);
       const restarted = account && startingPoint && startAccountFrom(account, startingPoint);
       const undo = await writer.write({
         save: {
           transactions: importedTransactions(drafts, state.accountId, transactions),
-          payeeRules: rules,
           ...(restarted && { accounts: [restarted] }),
         },
       });
@@ -152,13 +148,9 @@ function Wizard({ open, onOpenChange, accountId }: WizardProps) {
         message: t('toast.imported', { count: drafts.filter((draft) => draft.include).length }),
         action: {
           label: t('toast.undo'),
-          // Renames stay remembered: they're preferences, not data. The other sides of linked
-          // transfers, and the account's starting point, go back to how they were.
-          run: () =>
-            writer.write({
-              save: { ...undo.save, payeeRules: [] },
-              remove: { ...undo.remove, payeeRules: [] },
-            }),
+          // As if the import never happened: its rows and the names given in Review go, and the
+          // other sides of linked transfers and the account's starting point go back.
+          run: () => writer.write(undo),
         },
       });
     });

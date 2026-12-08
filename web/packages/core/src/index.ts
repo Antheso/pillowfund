@@ -8,7 +8,6 @@ export type {
   ImportPreset,
   IsoDate,
   Timestamp,
-  PayeeRule,
   Settings,
   Transaction,
   YearMonth,
@@ -146,14 +145,12 @@ export { findMerchant, mccCategory, merchants, type Merchant } from './import/me
 export {
   cleanUpPayee,
   normalizeBankText,
-  payeeRuleId,
   resolvePayee,
   type ResolvedPayee,
 } from './import/payees.ts';
 export {
   chooseCategory,
   nameDrafts,
-  payeeRulesFrom,
   renamePayee,
   type NameInput,
   type NamedDraft,

@@ -57,14 +57,25 @@ export function editTransaction(original: Transaction, input: TransactionInput):
   if (Object.keys(problems).length > 0) {
     throw new Error(`Invalid transaction: ${JSON.stringify(problems)}`);
   }
-  const { id, createdAt, importHash, importId, transferId } = original;
+  const { id, createdAt, transferId } = original;
   return {
     id,
     createdAt,
     ...fieldsFrom(input),
+    ...importFieldsOf(original),
+    ...(transferId !== undefined && { transferId }),
+  };
+}
+
+/** What an import stamped on a transaction, which it keeps through every edit. */
+export function importFieldsOf(
+  transaction: Transaction | undefined,
+): Pick<Transaction, 'importHash' | 'importId' | 'bankText'> {
+  const { importHash, importId, bankText } = transaction ?? {};
+  return {
     ...(importHash !== undefined && { importHash }),
     ...(importId !== undefined && { importId }),
-    ...(transferId !== undefined && { transferId }),
+    ...(bankText !== undefined && { bankText }),
   };
 }
 
