@@ -16,6 +16,18 @@ const browserApis = [
   'navigator',
 ];
 
+/**
+ * An import that binds nothing, from a module whose path matches `source`.
+ * @param {string} source a regex, escaped for an esquery selector
+ */
+function bareImportOf(source) {
+  return {
+    selector: `ImportDeclaration[specifiers.length=0][source.value=/^(${source})/]`,
+    message:
+      'An import that binds nothing runs only for its side effects, which the build may drop. Import what you use.',
+  };
+}
+
 export default defineConfig(
   {
     ignores: [
@@ -82,6 +94,29 @@ export default defineConfig(
             { group: ['react', 'react-*', 'react/*'], message: 'No React in shared packages.' },
             { group: ['dexie', 'dexie/*'], message: 'Storage goes through an interface.' },
           ],
+        },
+      ],
+    },
+  },
+
+  // core is marked `"sideEffects": false`, so a production build drops any core module whose
+  // exports go unused, along with whatever it does when imported. Dev and tests don't
+  // tree-shake, so code that relies on import-time effects would vanish only in the build.
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', bareImportOf('@pillowfund\\/core')] },
+  },
+  {
+    files: ['packages/core/src/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        bareImportOf('@pillowfund\\/core|\\.\\.?\\/'),
+        {
+          selector: 'Program > ExpressionStatement',
+          message:
+            'Core modules must not run code when imported: the build may drop them. Export a function the app calls instead.',
         },
       ],
     },
