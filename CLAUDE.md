@@ -41,6 +41,7 @@ Each side keeps its own native tooling. No Nx. Add Turborepo only if builds get 
 **`packages/core` purity**
 - No `window`, `document`, `localStorage`, `indexedDB`, DOM types, or React in `packages/core`. It must run unchanged in a Web Worker, in Node tests, and later in React Native.
 - Storage goes through an interface; `apps/web` provides the Dexie/IndexedDB implementation.
+- Core modules don't run code when imported (no top-level calls, registrations or polyfills). Core is marked `"sideEffects": false`, so the production build drops modules whose exports go unused; dev and tests don't, so such code would vanish only in the build. ESLint enforces this. If core ever needs one, list that file in `sideEffects` in its `package.json`.
 
 **Money and dates**
 - Money is always integer cents (`type Cents = number`). Never floats for amounts; format only at the edge.
