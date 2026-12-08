@@ -1,6 +1,5 @@
 import {
   accountChoices,
-  guessCategory,
   newTransaction,
   parseQuickAdd,
   pickAccount,
@@ -19,7 +18,13 @@ import { useFormErrors } from '@/components/useFormErrors';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { useCollection, useRecordWriter, useSettings, useWrite } from '@/data/queries';
+import {
+  useCategoryGuesser,
+  useCollection,
+  useRecordWriter,
+  useSettings,
+  useWrite,
+} from '@/data/queries';
 import { cn } from '@/lib/utils';
 import { lastQuickAddAccount, rememberQuickAddAccount } from './lastAccount';
 
@@ -58,6 +63,7 @@ export function QuickAddForm({
   const accounts = accountChoices(useCollection('accounts'));
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
+  const guessCategory = useCategoryGuesser();
   const save = useWrite();
   const writer = useRecordWriter();
   const id = useId();
@@ -109,9 +115,7 @@ export function QuickAddForm({
     choice !== null &&
     choice.payee === payee &&
     (choice.categoryId === null || choices.some((category) => category.id === choice.categoryId));
-  const categoryId = choiceHolds
-    ? choice.categoryId
-    : guessCategory({ payee, amount: amount ?? -1, categories, transactions });
+  const categoryId = choiceHolds ? choice.categoryId : guessCategory({ payee, kind });
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

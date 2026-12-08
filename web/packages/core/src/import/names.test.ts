@@ -185,6 +185,14 @@ describe('names from history', () => {
     expect(payees([draft('UAB KAVOS NAMAI')], [renamed])).toEqual(['Morning coffee']);
   });
 
+  it('files a chain under the category last chosen for it in the editor', () => {
+    const saved = imported('Rimi', 'rimi hyper', { categoryId: groceries });
+    const moved = editTransaction(saved, { ...saved, categoryId: eatingOut });
+    expect(named([draft('RIMI HYPER 01234 VILNIUS')], { history: [moved] })).toEqual([
+      { payee: 'Rimi', categoryId: eatingOut },
+    ]);
+  });
+
   it('never learns from transfer sides, hand-added transactions or empty payees', () => {
     const history = [
       imported('', 'rimi hyper', { transferId: 'x' }),
