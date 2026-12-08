@@ -1,4 +1,5 @@
 import {
+  accountsByName,
   accountBalance,
   accountDeletion,
   type Account,
@@ -25,10 +26,10 @@ import { PageTitle } from './PageTitle';
  */
 export function AccountsScreen() {
   const { t } = useTranslation();
-  const allAccounts = useCollection('accounts').toSorted((a, b) => a.name.localeCompare(b.name));
+  const allAccounts = useCollection('accounts');
   const transactions = useCollection('transactions');
-  const accounts = allAccounts.filter((account) => !account.archived);
-  const archived = allAccounts.filter((account) => account.archived);
+  const accounts = accountsByName(allAccounts.filter((account) => !account.archived));
+  const archived = accountsByName(allAccounts.filter((account) => account.archived));
   const writer = useRecordWriter();
   const toast = useToast();
   const [adding, setAdding] = useState(false);

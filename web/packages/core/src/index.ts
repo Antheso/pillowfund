@@ -35,8 +35,10 @@ export { budgetMonthDates, budgetMonthOf, budgetMonthProgress } from './model/bu
 export { setUpVault, type SetupOptions } from './vault/setup.ts';
 export {
   accountBalance,
+  accountChoices,
   accountDeletion,
   accountProblems,
+  accountsByName,
   accountTypes,
   editAccount,
   maxAccountNameLength,
