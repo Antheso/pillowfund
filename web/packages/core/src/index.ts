@@ -18,19 +18,20 @@ export {
   addMonths,
   isIsoDate,
   isYearMonth,
-  monthOf,
-  monthProgress,
   partOfDay,
   previousDay,
   toIsoDate,
 } from './model/dates.ts';
+export { budgetMonthDates, budgetMonthOf, budgetMonthProgress } from './model/budgetMonth.ts';
 
 // Vault and accounts
 export { setUpVault } from './vault/setup.ts';
 export {
   accountBalance,
+  accountChoices,
   accountDeletion,
   accountProblems,
+  accountsByName,
   accountTypes,
   editAccount,
   maxAccountNameLength,
@@ -53,7 +54,6 @@ export {
   groupings,
   groupTransactions,
   listItems,
-  newestFirst,
   queryTransactions,
   totalsByCurrency,
   transfersGroup,
@@ -113,7 +113,8 @@ export { currencies, type Currency } from './money/currency.ts';
 export {
   amountInputText,
   formatMoney,
-  parseMoney,
+  readAmount,
+  type AmountReading,
   type Cents,
   type FormatMoneyOptions,
 } from './money/money.ts';

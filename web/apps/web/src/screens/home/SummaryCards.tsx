@@ -1,6 +1,12 @@
-import { monthProgress, type Currency, type IsoDate, type MonthSummary } from '@pillowfund/core';
+import {
+  budgetMonthProgress,
+  type Currency,
+  type IsoDate,
+  type MonthSummary,
+} from '@pillowfund/core';
 import { useTranslation } from 'react-i18next';
 import { useFormatMoney } from '@/app/format';
+import { useSettings } from '@/data/queries';
 import { ProgressBar } from './ProgressBar';
 import { Card } from '@/components/Card';
 import { cn } from '@/lib/utils';
@@ -15,6 +21,7 @@ export function LeftToSpendCard(props: {
   const { t } = useTranslation();
   const money = useFormatMoney();
   const { summary, currency, today } = props;
+  const { monthStartDay } = useSettings();
   const whole = { wholeUnits: true } as const;
 
   const hasBudgets = summary.budgeted > 0;
@@ -35,7 +42,7 @@ export function LeftToSpendCard(props: {
     );
   }
   if (today) {
-    const progress = monthProgress(today);
+    const progress = budgetMonthProgress(today, monthStartDay);
     details.push(
       t('home.monthProgress', {
         elapsed: t('home.days', { count: progress.day }),

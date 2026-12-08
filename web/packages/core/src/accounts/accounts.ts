@@ -39,6 +39,23 @@ export function accountProblems(input: AccountInput): AccountProblems {
   return problems;
 }
 
+/** Accounts in name order, as lists and selects show them. */
+export function accountsByName(accounts: readonly Account[]): Account[] {
+  return accounts.toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The accounts to offer for a record: the active ones by name, plus the archived ones in
+ * `keep` (the ones the record already uses, so editing it doesn't drop them).
+ */
+export function accountChoices(
+  accounts: readonly Account[],
+  keep: Iterable<string> = [],
+): Account[] {
+  const kept = new Set(keep);
+  return accountsByName(accounts.filter((account) => !account.archived || kept.has(account.id)));
+}
+
 /** A new account from valid input (check `accountProblems` first). */
 export function newAccount(input: AccountInput): Account {
   const problems = accountProblems(input);

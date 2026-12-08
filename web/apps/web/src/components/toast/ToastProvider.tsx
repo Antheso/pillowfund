@@ -19,7 +19,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const { action } = current?.input ?? {};
 
   return (
-    <Toast.Provider duration={6000} label={t('toast.region')}>
+    <Toast.Provider duration={6000} label={t('toast.announcement')}>
       <ToastContext value={show}>{children}</ToastContext>
       {current && (
         <Toast.Root
@@ -47,7 +47,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           </Toast.Close>
         </Toast.Root>
       )}
-      <Toast.Viewport className="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col outline-none md:inset-x-auto md:right-6 md:bottom-6 md:w-96" />
+      <Toast.Viewport
+        label={t('toast.region')}
+        className="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col outline-none md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
+      />
     </Toast.Provider>
   );
 }

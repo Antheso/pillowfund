@@ -1,3 +1,4 @@
+import { accountsByName } from '../accounts/accounts.ts';
 import type { Account, Transaction } from '../model/types.ts';
 import { currencyMarks, type Currency } from '../money/currency.ts';
 import { parseMoney, type Cents } from '../money/money.ts';
@@ -91,7 +92,7 @@ export function pickAccount(input: PickAccountInput): Account | undefined {
   const recent = accounts.find((account) => account.id === latest?.accountId);
   if (recent) return recent;
 
-  const byName = [...accounts].sort((a, b) => a.name.localeCompare(b.name));
+  const byName = accountsByName(accounts);
   return byName.find((account) => account.currency === input.mainCurrency) ?? byName[0];
 }
 

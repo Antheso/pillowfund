@@ -201,7 +201,11 @@ interface Settings {
 - Money is integer cents everywhere; floats never touch amounts.
 - Records that two offline devices could both create get deterministic IDs (budgets, default categories, settings), so sync merges them instead of duplicating.
 - A transfer is two linked transactions sharing a `transferId`; it never counts as spending.
-- `monthStartDay` lets people budget payday to payday.
+- `monthStartDay` lets people budget payday to payday. Every month total, filter and heading uses budget months:
+  - A budget month runs from the start day to the day before the next one. Start days 1 to 31 are allowed; in a month shorter than the start day, the budget month starts on that month's last day (31 starts on 28 or 29 February).
+  - With start days 1 to 15 a budget month is named after the month it starts in (5 Dec – 4 Jan is December); with 16 to 31, after the month it ends in (25 Dec – 24 Jan is January, the month that payday's money is for). Consecutive budget months always get consecutive names, so none is skipped or named twice.
+  - When the start day isn't 1, a budget month's name is shown with its dates under it ("January", then "25 Dec – 24 Jan").
+  - Budgets are keyed by the budget month's name, so changing the start day relabels nothing stored.
 - The optional name lives in the encrypted Settings record, so the server never sees it; account emails use a generic greeting. Without a name, the greeting says "friend" ("Good evening, friend").
 
 **Bank formats and payee names**
@@ -249,6 +253,12 @@ The app is offline-first: every write lands in local storage instantly, and sync
 - Change stamps use a hybrid logical clock (wall time plus a counter that never runs backwards), since device clocks can be off.
 - No real-time push (websockets) in the MVP.
 
+**Notes for build step 10** (from sizing a 5-year vault in Dec 2026: 7,200 transactions for typical use, 21,000 for heavy use)
+
+- Pulls are paged. A new device's first pull is about 7 MB of JSON for a typical vault and about 20 MB for a heavy one, over Lambda's 6 MB response limit. Each page follows DynamoDB's own 1 MB query pages, with a cursor for the next.
+- Keep change stamps compact: a stamp on every field roughly doubles a record (about 290 bytes to about 610 as text), so a heavy vault grows from about 8.5 MB to about 15 MB on each device.
+- Decide what the "by version" index projects. Copying each encrypted blob into it doubles server storage (about 18 MB to 37 MB for a heavy user); projecting only keys and the version keeps one copy, at the cost of a batch fetch after each page. Either costs pennies at this scale.
+
 **What the server can see:** record count, blob sizes and sync times, never contents. The privacy policy says so in one line.
 
 ## Storage and API
@@ -289,7 +299,7 @@ One DynamoDB table holds every item type, keyed so each access pattern is a sing
 | DELETE | `/api/me` | Delete the account and all data |
 | POST | `/api/vault/reset` | Wipe vault data, keep the account |
 | POST | `/api/sync/push` | Base version + up to 99 records; `409` if another device pushed first |
-| GET | `/api/sync/pull?since=N` | Records newer than version N |
+| GET | `/api/sync/pull?since=N` | Records newer than version N, a page at a time |
 | POST | `/api/webhooks/paddle` | Signed billing events, applied idempotently by event ID |
 
 ## Payments and entitlements
@@ -426,7 +436,7 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 | Categories | Add, rename, group and archive categories; this month's spending per category | Transactions, filtered |
 | Accounts | Balances; add, edit, archive or delete accounts (deleting takes the account's transactions too, with Undo; a transfer's other side stays as a plain transaction) | Transactions, filtered; Import CSV |
 | Insights | Spending by category, 6-month trend; a friendly empty state until there's about a month of data | Transactions, filtered |
-| Settings | Name, email and password, sync and plan, Recovery Kit, main currency, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
+| Settings | Name, email and password, sync and plan, Recovery Kit, main currency, month start day, import presets, language, theme, export, reset vault, delete account | Enable sync flow |
 
 **Overlays:** Quick add (`⌘K` on Mac, `Ctrl+K` on Windows and Linux, anywhere: it focuses the field on Home and opens a dialog elsewhere; `12.50 coffee` fills amount, payee and a guessed category), the transaction editor (a side drawer with every field, transfers, delete), and the Import CSV wizard (upload, map columns, preview with duplicates flagged, confirm). Quick add, deletes and imports confirm with a toast that offers Undo.
 
@@ -456,3 +466,4 @@ Enable sync (from Settings): Verify email → Save Recovery Kit → Paddle check
 **Open**
 
 - [ ] Marketing emails need opt-in consent under EU rules; account emails (verification, billing) don't.
+- [ ] Research before launch: Safari deletes a site's local data, IndexedDB included, after 7 days of Safari use without a visit; Home Screen web apps keep their own counter. A free-tier vault lives only on the device, so it could vanish. Find out whether `navigator.storage.persist()` protects it, and consider detecting Safari to explain the risk kindly, with the ways around it (add to Home Screen, export, or turn on sync).
