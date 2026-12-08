@@ -16,7 +16,10 @@ const browserApis = [
   'navigator',
 ];
 
-/** An import that binds nothing, from a module whose path matches `source` (a regex). */
+/**
+ * An import that binds nothing, from a module whose path matches `source`.
+ * @param {string} source a regex, escaped for an esquery selector
+ */
 function bareImportOf(source) {
   return {
     selector: `ImportDeclaration[specifiers.length=0][source.value=/^(${source})/]`,
