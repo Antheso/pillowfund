@@ -1,4 +1,4 @@
-import type { messages } from '../i18n/i18n.ts';
+import type { messages } from '../i18n/messages.ts';
 
 type CategoryKey = keyof (typeof messages)['en']['defaults']['categories'];
 

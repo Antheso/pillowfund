@@ -42,6 +42,30 @@ describe('Home', () => {
     expect(screen.queryByRole('button', { name: /import/i })).not.toBeInTheDocument();
   });
 
+  it('opens the import wizard from the first-steps card', async () => {
+    const { user } = await renderApp('/', {
+      seed: (storage) =>
+        storage.write({
+          save: {
+            accounts: [
+              {
+                id: 'card',
+                name: 'Card',
+                type: 'checking',
+                currency: 'EUR',
+                openingBalance: 0,
+                openingDate: '2026-01-01',
+                archived: false,
+              },
+            ],
+          },
+        }),
+    });
+    await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+    const wizard = await screen.findByRole('dialog', { name: 'Import transactions' });
+    expect(within(wizard).getByLabelText('Choose file')).toBeInTheDocument();
+  });
+
   it('greets and titles the current month', async () => {
     await renderApp('/', { sample: true });
     expect(screen.getByText('Good morning, friend')).toBeInTheDocument();
