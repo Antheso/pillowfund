@@ -25,9 +25,6 @@ const formatters = new Map<string, Intl.NumberFormat>();
  * Formats an amount for display: `formatMoney(-320, 'EUR', 'en')` → `"−€3.20"`,
  * `formatMoney(124050, 'UAH', 'uk')` → `"1 240,50 ₴"`. Uses the typographic minus (−).
  * The currency is required on purpose: nothing can fall back to euros by accident.
- *
- * `Intl` gets an exact decimal string (`"-3.20"`), not `cents / 100`: dividing would make a
- * float, which loses cents on very large amounts.
  */
 export function formatMoney(
   cents: Cents,
@@ -54,6 +51,10 @@ export function formatUnsupportedMoney(
   return format(cents, /^[a-z]{3}$/i.test(code) ? code : 'XXX', locale, options);
 }
 
+/**
+ * `Intl` gets an exact decimal string (`"-3.20"`), not `cents / 100`: dividing would make a
+ * float, which loses cents on very large amounts.
+ */
 function format(cents: Cents, currency: string, locale: Locale, options: FormatMoneyOptions) {
   const { sign = 'negative', wholeUnits = false } = options;
   const key = `${currency}|${locale}|${sign}|${String(wholeUnits)}`;

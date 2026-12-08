@@ -81,6 +81,11 @@ describe('formatUnsupportedMoney', () => {
     expect(formatUnsupportedMoney(cents, code, locale)).toBe(expected);
   });
 
+  it('shows a plus for positive amounts when asked, but never on zero', () => {
+    expect(formatUnsupportedMoney(320, 'USD', 'en', { sign: 'always' })).toBe('+$3.20');
+    expect(formatUnsupportedMoney(0, 'USD', 'en', { sign: 'always' })).toBe('$0.00');
+  });
+
   it('shows the amount without a currency when the code is not one', () => {
     expect(formatUnsupportedMoney(-320, 'EURO', 'en')).toBe(`${minus}¤3.20`);
     expect(formatUnsupportedMoney(-320, '', 'en')).toBe(`${minus}¤3.20`);
