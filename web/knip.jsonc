@@ -1,0 +1,13 @@
+{
+  // Fails `pnpm lint` (and CI) on unused files, dependencies and exports.
+  "workspaces": {
+    // Core's entry is what the apps may use: an export nothing imports is an error.
+    "packages/core": { "includeEntryExports": true },
+    // Tests compile tailwind.css, whose `@import "tailwindcss"` knip can't see.
+    "packages/theme": { "ignoreDependencies": ["tailwindcss"] },
+    // The API client is wired in with the API (build step 9).
+    "apps/web": { "ignoreDependencies": ["@pillowfund/api-client"] },
+  },
+  // shadcn/ui components are copied in whole; their unused parts are kept for later use.
+  "ignoreIssues": { "apps/web/src/components/ui/**": ["exports"] },
+}

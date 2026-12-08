@@ -16,7 +16,7 @@ const edges = /^[\s./-]+|[\s./-]+$/g;
  * masked card numbers, a postcode with the city after it, and other runs of four or more
  * digits (terminal IDs). Keeps the case.
  */
-export function stripNoise(text: string): string {
+function stripNoise(text: string): string {
   const cleaned = text
     .replace(quotes, ' ')
     .replace(separators, ' ')

@@ -15,7 +15,7 @@ export interface LoadedFile {
 }
 
 /** Problems that stop a file at Upload. Currency problems are worked out from the account. */
-export type UploadProblem = 'tooLarge' | 'empty' | 'unreadable' | 'failed';
+type UploadProblem = 'tooLarge' | 'empty' | 'unreadable' | 'failed';
 
 export type FileRead = Extract<ReadResult, { kind: 'read' }>;
 
