@@ -69,3 +69,8 @@ export function startingPointOffer(
   if (point.date === account.openingDate && point.balance === account.openingBalance) return null;
   return point;
 }
+
+/** `account` restarted from an accepted starting point: that balance, on that date. */
+export function startAccountFrom(account: Account, point: BalancePoint): Account {
+  return { ...account, openingBalance: point.balance, openingDate: point.date };
+}

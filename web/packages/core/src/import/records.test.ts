@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { maxNoteLength, maxPayeeLength, type NamedDraft, type Transaction } from '@pillowfund/core';
-import { importedTransactions } from './importRecords';
+import type { Transaction } from '../model/types.ts';
+import {
+  maxNoteLength,
+  maxPayeeLength,
+  transactionProblems,
+} from '../transactions/transactions.ts';
+import type { NamedDraft } from './names.ts';
+import { importedTransactions } from './records.ts';
 
 const importRecords = (drafts: NamedDraft[], accountId: string) =>
   importedTransactions(drafts, accountId, []);
@@ -86,6 +92,7 @@ describe('importedTransactions', () => {
     );
     expect(long?.payee).toHaveLength(maxPayeeLength);
     expect(long?.note).toHaveLength(maxNoteLength);
+    expect(long && transactionProblems(long)).toEqual({});
     expect(empty).not.toHaveProperty('note');
   });
 

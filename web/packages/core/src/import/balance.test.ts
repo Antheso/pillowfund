@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Account } from '../model/types.ts';
-import { fileBalance, startingPointOffer } from './balance.ts';
+import { fileBalance, startAccountFrom, startingPointOffer } from './balance.ts';
 import { monobank } from './formats/monobank.ts';
 import { swedbankLt } from './formats/swedbank.ts';
 import { utf8Bytes } from './decode.ts';
@@ -160,5 +160,24 @@ describe('startingPointOffer', () => {
     expect(startingPointOffer(account, { date: '2026-10-31', balance: 4680 })).toBeNull();
     expect(startingPointOffer(account, { date: '2026-11-01', balance: 100000 })).toBeNull();
     expect(startingPointOffer(account, null)).toBeNull();
+  });
+});
+
+describe('startAccountFrom', () => {
+  it('restarts the account from the accepted balance and date, keeping the rest', () => {
+    const account: Account = {
+      id: 'rev',
+      name: 'Revolut',
+      type: 'checking',
+      currency: 'EUR',
+      openingBalance: 100000,
+      openingDate: '2026-11-01',
+      archived: false,
+    };
+    expect(startAccountFrom(account, { date: '2026-11-03', balance: 4680 })).toEqual({
+      ...account,
+      openingBalance: 4680,
+      openingDate: '2026-11-03',
+    });
   });
 });

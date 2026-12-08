@@ -68,7 +68,8 @@ export function editTransaction(original: Transaction, input: TransactionInput):
   };
 }
 
-function fieldsFrom(input: TransactionInput): Omit<Transaction, 'id' | 'createdAt'> {
+/** A transaction's own fields from input: trimmed, with an empty note left out. */
+export function fieldsFrom(input: TransactionInput): Omit<Transaction, 'id' | 'createdAt'> {
   const note = input.note?.trim() ?? '';
   return {
     accountId: input.accountId,
