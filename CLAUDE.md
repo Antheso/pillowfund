@@ -16,7 +16,7 @@ pillowfund/
     apps/web            React app: Vite, React Router, TanStack Query, shadcn/ui, Tailwind, Dexie
     apps/site           Astro site (landing, pricing, privacy, bank export guides)
     apps/mobile         Expo (React Native) app, NOT yet; don't create it until asked
-    packages/core       domain logic: models, money, crypto, sync, CSV import, payee rules, i18n strings
+    packages/core       domain logic: models, money, crypto, sync, CSV import, payee names, i18n strings
     packages/theme      Lavender dusk design tokens (colors, type, spacing, radii)
     packages/api-client TypeScript client generated from the API's OpenAPI spec
   backend/              one .NET solution (current LTS .NET)
@@ -49,7 +49,7 @@ Each side keeps its own native tooling. No Nx. Add Turborepo only if builds get 
 - Balances are always computed from transactions, never stored.
 
 **Sync**
-- Records that two offline devices could both create get deterministic IDs: budgets (`${month}:${categoryId}`), default categories (fixed IDs), settings (`'settings'`), payee rules (hash of the normalized bank text).
+- Records that two offline devices could both create get deterministic IDs: budgets (`${month}:${categoryId}`), default categories (fixed IDs), settings (`'settings'`).
 - Conflict rule: last write wins per field, using hybrid logical clock stamps. Deletes are tombstones.
 
 **UI and copy**
@@ -71,7 +71,7 @@ Each side keeps its own native tooling. No Nx. Add Turborepo only if builds get 
 - `just dev`: Vite dev server (proxying `/api`), `dotnet watch` for the API, DynamoDB Local in Docker
 - `just test`: Vitest across the pnpm workspace and `dotnet test`
 - `just e2e`: build the web app and run Playwright against it under the production CSP
-- `just lint`: ESLint, Prettier check, `dotnet format --verify-no-changes`
+- `just lint`: ESLint, knip (unused files, dependencies and exports), Prettier check, `dotnet format --verify-no-changes`
 - `just gen-client`: regenerate `packages/api-client` from the API's OpenAPI spec
 - `just deploy-dev`: `cdk deploy` the dev stack
 
@@ -84,7 +84,7 @@ Work in small, reviewable steps; get each one running and tested before the next
 3. **`packages/core` foundations**: domain types, money helpers (parse and format, EUR and UAH, en and uk locales), i18n setup, storage interface. Unit tests.
 4. **`apps/web` shell**: shadcn/ui themed with the tokens, sidebar layout (bottom tabs at phone width), light/dark switch, routing for the seven sidebar screens, Home built from `docs/mockups/Main.dc.html` with sample data.
 5. **Local data**: Dexie storage implementation, accounts, categories (fixed-ID defaults), transactions, quick add, Transactions screen with grouping and summary bar.
-6. **CSV import**: upload, map columns, review; bundled bank presets; payee cleanup and `PayeeRule`.
+6. **CSV import**: upload, map columns, review; bundled bank presets; payee cleanup, with names learned from the bank text on imported transactions.
 7. **Budgets, Categories, Accounts, Insights, Settings.**
    Then **review the codebase** before step 8, while changes are still cheap (no encryption, nothing synced): data model and deterministic IDs, performance with ~20,000 transactions, oversized components and repeated patterns, accessibility, i18n completeness, bundle size, and Playwright for the critical flows so far.
 8. **Local encryption**: key derivation, vault key, encrypted IndexedDB, unlock screen, "keep this device unlocked".

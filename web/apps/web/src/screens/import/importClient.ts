@@ -1,49 +1,30 @@
 import {
-  draftImport,
   importFormats,
-  matchTransfers,
-  nameDrafts,
+  prepareImport,
   presetFormat,
   readFile,
   readRows,
   type DraftInput,
   type ImportPreset,
-  type ImportRow,
-  type StatedBalance,
   type NameInput,
   type NamedDraft,
-  type TransferMatchInput,
+  type ReadFileResult,
+  type ReadRowsResult,
+  type TransferLookup,
 } from '@pillowfund/core';
 
-export interface ReadRows {
-  formatId: string;
-  rows: ImportRow[];
-  skipped: number;
-  invalidRows: number[];
-  balances: StatedBalance[];
-  pending: ImportRow[];
-}
+/** Core's result with its format named by ID: formats hold functions, which can't cross `postMessage`. */
+type WithFormatId<T> = T extends { format: unknown } ? Omit<T, 'format'> & { formatId: string } : T;
 
-export type ReadResult =
-  | { kind: 'problem'; problem: 'tooLarge' | 'empty' | 'unreadable' }
-  | { kind: 'unrecognized'; header: string[]; cells: string[][] }
-  | ({ kind: 'read'; header: string[]; cells: string[][] } & ReadRows);
+export type ReadRows = WithFormatId<ReadRowsResult>;
+export type ReadResult = WithFormatId<ReadFileResult>;
 
 export type WorkerRequest =
   | { kind: 'read'; bytes: Uint8Array; presets: ImportPreset[] }
   | { kind: 'reread'; header: string[]; cells: string[][]; preset: ImportPreset }
-  | {
-      kind: 'draft';
-      input: DraftInput;
-      names: NameInput;
-      /** Transfers are looked up in `names.history`, which the worker has already. */
-      link: Omit<TransferMatchInput, 'transactions'>;
-    };
+  | { kind: 'draft'; input: DraftInput; names: NameInput; transfers: TransferLookup };
 
-/**
- * Answers one request. Formats hold functions, which can't cross `postMessage`, so the answer
- * names the format by ID instead.
- */
+/** Answers one request, naming formats by ID (see `WithFormatId`). */
 async function handle(request: WorkerRequest): Promise<unknown> {
   switch (request.kind) {
     case 'read': {
@@ -60,10 +41,8 @@ async function handle(request: WorkerRequest): Promise<unknown> {
       );
       return { ...rest, formatId: format.id };
     }
-    case 'draft': {
-      const named = nameDrafts(await draftImport(request.input), request.names);
-      return matchTransfers(named, { ...request.link, transactions: request.names.history });
-    }
+    case 'draft':
+      return prepareImport(request.input, request.names, request.transfers);
   }
 }
 
@@ -137,8 +116,5 @@ export const readImport = (bytes: Uint8Array, presets: ImportPreset[]) =>
 export const rereadImport = (header: string[], cells: string[][], preset: ImportPreset) =>
   run<ReadRows>({ kind: 'reread', header, cells, preset });
 
-export const draftImportRows = (
-  input: DraftInput,
-  names: NameInput,
-  link: Omit<TransferMatchInput, 'transactions'>,
-) => run<NamedDraft[]>({ kind: 'draft', input, names, link });
+export const draftImportRows = (input: DraftInput, names: NameInput, transfers: TransferLookup) =>
+  run<NamedDraft[]>({ kind: 'draft', input, names, transfers });

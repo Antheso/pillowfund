@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultCategories, defaultCategoryId } from '../model/defaults.ts';
-import type { Account, Category, Transaction } from '../model/types.ts';
-import {
-  guessCategory,
-  keywordCategory,
-  parseQuickAdd,
-  payeeKey,
-  pickAccount,
-  usableCategories,
-} from './quickAdd.ts';
+import type { Account, Transaction } from '../model/types.ts';
+import { parseQuickAdd, payeeKey, pickAccount } from './quickAdd.ts';
 
 describe('parseQuickAdd', () => {
   it.each([
@@ -47,91 +39,6 @@ describe('parseQuickAdd', () => {
     expect(parseQuickAdd('0 coffee')).toEqual({ amount: null, payee: '0 coffee' });
     expect(parseQuickAdd('12.5.5 coffee')).toEqual({ amount: null, payee: '12.5.5 coffee' });
     expect(parseQuickAdd('coffee 1,2,3')).toEqual({ amount: null, payee: 'Coffee 1,2,3' });
-  });
-});
-
-describe('guessCategory', () => {
-  const categories = defaultCategories('en');
-  const id = defaultCategoryId;
-
-  const tx = (payee: string, categoryId: string | null, date = '2026-11-01'): Transaction => ({
-    id: `${payee}-${date}`,
-    accountId: 'a',
-    date,
-    amount: -100,
-    payee,
-    categoryId,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  });
-
-  const guess = (payee: string, amount = -100, transactions: Transaction[] = []) =>
-    guessCategory({ payee, amount, categories, transactions });
-
-  it('reuses the category of the latest transaction with that payee', () => {
-    const history = [
-      tx('Kofeinas', id('fun'), '2026-10-01'),
-      tx('kofeinas ', id('eatingOut'), '2026-11-20'),
-      tx('Kofeinas', null, '2026-11-25'),
-      tx('Rimi', id('groceries'), '2026-12-01'),
-    ];
-    expect(guess('KOFEINAS', -100, history)).toBe(id('eatingOut'));
-  });
-
-  it('prefers history over keywords', () => {
-    expect(guess('Coffee', -100, [tx('coffee', id('groceries'))])).toBe(id('groceries'));
-  });
-
-  it('finds a category named in the text, including your own', () => {
-    const own: Category = {
-      id: 'mine',
-      name: 'Cat food',
-      group: 'Home',
-      kind: 'expense',
-      archived: false,
-    };
-    expect(guess('Groceries')).toBe(id('groceries'));
-    expect(guess('Weekly eating out')).toBe(id('eatingOut'));
-    expect(
-      guessCategory({
-        payee: 'Cat food',
-        amount: -100,
-        categories: [...categories, own],
-        transactions: [],
-      }),
-    ).toBe('mine');
-  });
-
-  it.each([
-    ['Coffee', 'eatingOut'],
-    ['Lunch with Ana', 'eatingOut'],
-    ['Таксі додому', 'transport'],
-    ['Піцу', 'eatingOut'],
-    ['Pharmacy', 'health'],
-    ['Аптека', 'health'],
-    ['Birthday gift', 'gifts'],
-  ] as const)('guesses %j from everyday words', (payee, key) => {
-    expect(guess(payee)).toBe(id(key));
-  });
-
-  it('looks only among income categories for income', () => {
-    expect(guess('Salary', 240000)).toBe(id('salary'));
-    expect(guess('Refund', 1500)).toBe(id('otherIncome'));
-    expect(guess('Coffee', 1500)).toBeNull();
-  });
-
-  it('skips archived categories and the ones history points to', () => {
-    const archived = categories.map((category) =>
-      category.id === id('eatingOut') ? { ...category, archived: true } : category,
-    );
-    const history = [tx('Coffee', id('eatingOut'))];
-    expect(
-      guessCategory({ payee: 'Coffee', amount: -100, categories: archived, transactions: history }),
-    ).toBeNull();
-  });
-
-  it('guesses nothing for unknown text', () => {
-    expect(guess('Kavun')).toBeNull();
-    expect(guess('')).toBeNull();
   });
 });
 
@@ -183,30 +90,8 @@ describe('pickAccount', () => {
   });
 });
 
-describe('category guessing helpers', () => {
-  const categories = defaultCategories('en');
-
-  it('keeps active categories of the kind the amount needs', () => {
-    const archived = categories.map((category) =>
-      category.id === defaultCategoryId('groceries') ? { ...category, archived: true } : category,
-    );
-    const spending = usableCategories(archived, -500);
-    expect(spending.has(defaultCategoryId('eatingOut'))).toBe(true);
-    expect(spending.has(defaultCategoryId('groceries'))).toBe(false);
-    expect(spending.has(defaultCategoryId('salary'))).toBe(false);
-    expect([...usableCategories(categories, 500).values()].every((c) => c.kind === 'income')).toBe(
-      true,
-    );
-  });
-
+describe('payeeKey', () => {
   it('compares payees by trimmed, lowercased, single-spaced text', () => {
     expect(payeeKey('  Corner   COFFEE ')).toBe('corner coffee');
-  });
-
-  it('finds a default category from everyday words', () => {
-    expect(keywordCategory('corner coffee', usableCategories(categories, -500))).toBe(
-      defaultCategoryId('eatingOut'),
-    );
-    expect(keywordCategory('corner coffee', usableCategories(categories, 500))).toBeNull();
   });
 });

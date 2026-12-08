@@ -45,7 +45,7 @@ describe('importClient', () => {
         accountCurrency: 'EUR',
         existing: [],
       },
-      { rules: [], categories: defaultCategories('en'), history: [] },
+      { categories: defaultCategories('en'), history: [] },
       { accountId: 'card', accounts: [] },
     );
     expect(drafts.map((draft) => draft.include)).toEqual([true, true]);
@@ -78,7 +78,7 @@ describe('importClient', () => {
     };
     const [coffee] = await draftImportRows(
       { formatId: result.formatId, rows: result.rows, accountCurrency: 'EUR', existing: [] },
-      { rules: [], categories: defaultCategories('en'), history: [savingsIn] },
+      { categories: defaultCategories('en'), history: [savingsIn] },
       { accountId: 'card', accounts: [account('card'), account('savings')] },
     );
     expect(coffee?.transfer).toEqual({

@@ -1,13 +1,19 @@
 import {
   MemoryStorage,
   type Account,
+  type CategoryGuesser,
   type CollectionName,
   type Transaction,
 } from '@pillowfund/core';
 import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DataProvider } from './DataProvider';
-import { preloadCollections, useRecordWriter, type RecordWriter } from './queries';
+import {
+  preloadCollections,
+  useCategoryGuesser,
+  useRecordWriter,
+  type RecordWriter,
+} from './queries';
 import { createQueryClient } from './queryClient';
 
 const transaction: Transaction = {
@@ -176,5 +182,33 @@ describe('preloadCollections', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('useCategoryGuesser', () => {
+  it('builds once per change to the data, not on every render', async () => {
+    const storage = new MemoryStorage();
+    const queryClient = createQueryClient();
+    await preloadCollections(queryClient, storage);
+    const built: CategoryGuesser[] = [];
+    let writer: RecordWriter | undefined;
+    function Grab() {
+      built.push(useCategoryGuesser());
+      writer = useRecordWriter();
+      return null;
+    }
+    const app = () => (
+      <DataProvider storage={storage} queryClient={queryClient}>
+        <Grab />
+      </DataProvider>
+    );
+    const { rerender } = render(app());
+    rerender(app());
+    rerender(app());
+    expect(built.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(built).size).toBe(1);
+
+    await act(() => writer?.write({ save: { transactions: [transaction] } }));
+    await waitFor(() => expect(new Set(built).size).toBe(2));
   });
 });

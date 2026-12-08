@@ -3,7 +3,7 @@ import { decodeFile } from './decode.ts';
 import type { BankFormat, ImportRow, StatedBalance } from './types.ts';
 
 export const maxFileBytes = 5 * 1024 * 1024;
-export const maxRows = 20_000;
+const maxRows = 20_000;
 
 export interface ReadRowsResult {
   format: BankFormat;

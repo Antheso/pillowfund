@@ -1,4 +1,10 @@
-import { groupsOf, maxFileBytes, type Account, type Currency } from '@pillowfund/core';
+import {
+  groupsOf,
+  guessMapping,
+  maxFileBytes,
+  type Account,
+  type Currency,
+} from '@pillowfund/core';
 import { FileUp } from 'lucide-react';
 import { useId, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,13 +17,7 @@ import { useCollection } from '@/data/queries';
 import { cn } from '@/lib/utils';
 import { readImport } from './importClient';
 import type { ReadFile } from './ImportWizard';
-import {
-  currencyProblem,
-  guessMapping,
-  rowsOf,
-  type CurrencyProblem,
-  type WizardState,
-} from './wizardState';
+import { currencyProblem, rowsOf, type CurrencyProblem, type WizardState } from './wizardState';
 
 const newAccountOption = 'new';
 
@@ -126,32 +126,34 @@ export function UploadStep(props: {
         }}
         className="flex flex-col gap-5"
       >
-        <Field id={`${id}-account`} label={t('import.into')}>
-          <NativeSelect
-            id={`${id}-account`}
-            value={account ? state.accountId : ''}
-            className="sm:max-w-xs"
-            onChange={(event) => {
-              if (event.target.value === newAccountOption) setAdding({});
-              else onChange({ ...state, accountId: event.target.value });
-            }}
-          >
-            {/* Without a chosen account, "New account…" would look selected and choosing it
+        <Field label={t('import.into')}>
+          {(control) => (
+            <NativeSelect
+              {...control}
+              value={account ? state.accountId : ''}
+              className="sm:max-w-xs"
+              onChange={(event) => {
+                if (event.target.value === newAccountOption) setAdding({});
+                else onChange({ ...state, accountId: event.target.value });
+              }}
+            >
+              {/* Without a chosen account, "New account…" would look selected and choosing it
                 would fire no change. */}
-            {account === undefined && (
-              <NativeSelectOption value="" disabled>
-                {t('import.chooseAccount')}
+              {account === undefined && (
+                <NativeSelectOption value="" disabled>
+                  {t('import.chooseAccount')}
+                </NativeSelectOption>
+              )}
+              {props.accounts.map((option) => (
+                <NativeSelectOption key={option.id} value={option.id}>
+                  {option.name}
+                </NativeSelectOption>
+              ))}
+              <NativeSelectOption value={newAccountOption}>
+                {t('import.newAccount')}
               </NativeSelectOption>
-            )}
-            {props.accounts.map((option) => (
-              <NativeSelectOption key={option.id} value={option.id}>
-                {option.name}
-              </NativeSelectOption>
-            ))}
-            <NativeSelectOption value={newAccountOption}>
-              {t('import.newAccount')}
-            </NativeSelectOption>
-          </NativeSelect>
+            </NativeSelect>
+          )}
         </Field>
 
         <label
@@ -231,21 +233,23 @@ export function UploadStep(props: {
         </div>
 
         {groups.length > 1 && account && (
-          <Field id={`${id}-group`} label={t('import.group', { account: account.name })}>
-            <NativeSelect
-              id={`${id}-group`}
-              value={state.file === null ? '' : (state.group ?? '')}
-              className="sm:max-w-xs"
-              onChange={(event) => {
-                if (state.file !== null) onChange({ ...state, group: event.target.value });
-              }}
-            >
-              {groups.map((group) => (
-                <NativeSelectOption key={group} value={group}>
-                  {group}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+          <Field label={t('import.group', { account: account.name })}>
+            {(control) => (
+              <NativeSelect
+                {...control}
+                value={state.file === null ? '' : (state.group ?? '')}
+                className="sm:max-w-xs"
+                onChange={(event) => {
+                  if (state.file !== null) onChange({ ...state, group: event.target.value });
+                }}
+              >
+                {groups.map((group) => (
+                  <NativeSelectOption key={group} value={group}>
+                    {group}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
           </Field>
         )}
 

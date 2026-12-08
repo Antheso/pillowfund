@@ -1,9 +1,11 @@
 import {
   applyChanges,
+  categoryGuesser,
   changedCollections,
   collectionNames,
   inverseOf,
   SETTINGS_ID,
+  type CategoryGuesser,
   type CollectionName,
   type Entities,
   type Settings,
@@ -51,6 +53,14 @@ export function useCollection<K extends CollectionName>(name: K): Entities[K][] 
     queryKey: collectionKey(name),
     queryFn: () => storage.collection(name).getAll(),
   }).data;
+}
+
+/**
+ * Guesses categories from the stored history (see `categoryGuesser`). React Compiler keeps
+ * the same guesser until transactions or categories change, so typing never rescans history.
+ */
+export function useCategoryGuesser(): CategoryGuesser {
+  return categoryGuesser(useCollection('transactions'), useCollection('categories'));
 }
 
 /** The settings record. `setUpVault` creates it before the app first renders. */

@@ -5,7 +5,7 @@ import { colors, fonts, fontSizes, radii, type ColorTokens } from './tokens.ts';
  * plus Pillowfund's own roles. Watch the one name flip: the design's `accent` (lavender
  * fills) is shadcn's `primary`; shadcn's `accent` is the soft hover background.
  */
-export const cssVariables = {
+const cssVariables = {
   background: 'background',
   foreground: 'text',
   card: 'surface',

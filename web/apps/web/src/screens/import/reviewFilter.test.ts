@@ -6,7 +6,7 @@ const draft = (changes: Partial<NamedDraft> = {}): NamedDraft => ({
   row: { date: '2026-11-02', amount: -320, currency: 'EUR', text: 'Shop', key: 'Shop' },
   importHash: `hash-${Math.random()}`,
   include: true,
-  match: 'shop',
+  bankText: 'shop',
   payee: 'Shop',
   resolvedPayee: 'Shop',
   categoryId: null,

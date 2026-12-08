@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { defaultCategories, defaultCategoryId } from '../model/defaults.ts';
-import type { Category, PayeeRule, Transaction } from '../model/types.ts';
+import type { Category, Transaction } from '../model/types.ts';
+import { editTransaction } from '../transactions/transactions.ts';
 import type { ImportDraft } from './drafts.ts';
 import {
   chooseCategory,
   nameDrafts,
-  payeeRulesFrom,
   renamePayee,
   type NameInput,
   type NamedDraft,
 } from './names.ts';
-import { payeeRuleId } from './payees.ts';
 
 const categories = defaultCategories('en');
 const groceries = defaultCategoryId('groceries');
@@ -41,7 +40,6 @@ const spent = (payee: string, categoryId: string, date = '2026-10-01'): Transact
 });
 
 const input = (fields: Partial<NameInput> = {}): NameInput => ({
-  rules: [],
   categories,
   history: [],
   ...fields,
@@ -54,7 +52,7 @@ describe('nameDrafts', () => {
   it('names a known chain and files it under its default category', () => {
     const [rimi] = nameDrafts([draft('RIMI HYPER 01234 VILNIUS')], input());
     expect(rimi).toMatchObject({
-      match: 'rimi hyper',
+      bankText: 'rimi hyper',
       payee: 'Rimi',
       resolvedPayee: 'Rimi',
       categoryId: groceries,
@@ -93,18 +91,6 @@ describe('nameDrafts', () => {
       { payee: 'Kavine Saulute', categoryId: eatingOut },
       { payee: 'Corner Coffee', categoryId: eatingOut },
     ]);
-  });
-
-  it("puts the user's rule before history", () => {
-    const rule: PayeeRule = {
-      id: 'payee:1',
-      match: 'rimi hyper',
-      payee: 'Rimi',
-      categoryId: shopping,
-    };
-    expect(
-      named([draft('RIMI HYPER')], { rules: [rule], history: [spent('Rimi', groceries)] }),
-    ).toEqual([{ payee: 'Rimi', categoryId: shopping }]);
   });
 
   it('names a big file quickly', () => {
@@ -149,102 +135,70 @@ describe('editing names in Review', () => {
   });
 });
 
-describe('payeeRulesFrom', () => {
-  it('makes one rule per renamed bank text, with a category chosen on its rows', async () => {
-    let rows = nameDrafts([draft('UAB "KAVOS NAMAI"'), draft('UAB KAVOS NAMAI', -450)], input());
-    rows = renamePayee(rows, 0, '  Kavos ');
-    rows = chooseCategory(rows, 1, eatingOut);
-    expect(await payeeRulesFrom(rows, [])).toEqual([
-      {
-        id: await payeeRuleId('uab kavos namai'),
-        match: 'uab kavos namai',
-        payee: 'Kavos',
-        categoryId: eatingOut,
-      },
+describe('names from history', () => {
+  const imported = (
+    payee: string,
+    bankText: string,
+    fields: Partial<Transaction> = {},
+  ): Transaction => ({
+    id: `${payee}-${bankText}`,
+    accountId: 'card',
+    date: '2026-10-01',
+    amount: -500,
+    payee,
+    categoryId: null,
+    createdAt: '2026-10-01T10:00:00.000Z',
+    bankText,
+    ...fields,
+  });
+  const payees = (drafts: ImportDraft[], history: Transaction[]) =>
+    nameDrafts(drafts, input({ history })).map((row) => row.payee);
+
+  it('names a row after the latest transaction with the same bank text', () => {
+    const history = [
+      imported('Kavos', 'uab kavos namai', { date: '2026-09-01' }),
+      imported('Coffee place', 'uab kavos namai', {
+        id: 'later',
+        date: '2026-10-05',
+        createdAt: '2026-10-05T12:00:00.000Z',
+      }),
+      imported('Same day, added earlier', 'uab kavos namai', {
+        id: 'same-day',
+        date: '2026-10-05',
+        createdAt: '2026-10-05T09:00:00.000Z',
+      }),
+    ];
+    expect(payees([draft('UAB "KAVOS NAMAI"')], history)).toEqual(['Coffee place']);
+  });
+
+  it('puts a name from history before the chain, the cleanup and the raw text', () => {
+    const history = [imported('My Rimi', 'rimi hyper')];
+    expect(payees([draft('RIMI HYPER 01234 VILNIUS'), draft('UAB "KNYGYNAS"')], history)).toEqual([
+      'My Rimi',
+      'Knygynas',
     ]);
   });
 
-  it("keeps an existing rule's category when none was chosen", async () => {
-    const existing: PayeeRule = {
-      id: await payeeRuleId('rimi hyper'),
-      match: 'rimi hyper',
-      payee: 'Rimi',
-      categoryId: groceries,
-    };
-    const rows = renamePayee(
-      nameDrafts([draft('RIMI HYPER')], input({ rules: [existing] })),
-      0,
-      'Rimi Hyper',
-    );
-    expect(await payeeRulesFrom(rows, [existing])).toEqual([{ ...existing, payee: 'Rimi Hyper' }]);
+  it('learns a rename made in the editor', () => {
+    const saved = imported('Kavos Namai', 'uab kavos namai');
+    const renamed = editTransaction(saved, { ...saved, payee: 'Morning coffee' });
+    expect(payees([draft('UAB KAVOS NAMAI')], [renamed])).toEqual(['Morning coffee']);
   });
 
-  it("remembers a category changed on a rule's rows, with the name unchanged", async () => {
-    const existing: PayeeRule = {
-      id: await payeeRuleId('rimi hyper'),
-      match: 'rimi hyper',
-      payee: 'Rimi',
-      categoryId: groceries,
-    };
-    const rows = chooseCategory(
-      nameDrafts([draft('RIMI HYPER')], input({ rules: [existing] })),
-      0,
-      eatingOut,
-    );
-    const rules = await payeeRulesFrom(rows, [existing]);
-    expect(rules).toEqual([{ ...existing, categoryId: eatingOut }]);
-    expect(named([draft('RIMI HYPER')], { rules })).toEqual([
+  it('files a chain under the category last chosen for it in the editor', () => {
+    const saved = imported('Rimi', 'rimi hyper', { categoryId: groceries });
+    const moved = editTransaction(saved, { ...saved, categoryId: eatingOut });
+    expect(named([draft('RIMI HYPER 01234 VILNIUS')], { history: [moved] })).toEqual([
       { payee: 'Rimi', categoryId: eatingOut },
     ]);
   });
 
-  it("remembers a category changed from a known chain's", async () => {
-    const rows = chooseCategory(nameDrafts([draft('RIMI HYPER 01234')], input()), 0, eatingOut);
-    const rules = await payeeRulesFrom(rows, []);
-    expect(rules).toEqual([
-      {
-        id: await payeeRuleId('rimi hyper'),
-        match: 'rimi hyper',
-        payee: 'Rimi',
-        categoryId: eatingOut,
-      },
-    ]);
-    expect(named([draft('RIMI HYPER 01234')], { rules })).toEqual([
-      { payee: 'Rimi', categoryId: eatingOut },
-    ]);
-  });
-
-  it("leaves a chain's category alone when money in from it gets an income category", async () => {
-    const refunds = defaultCategoryId('otherIncome');
-    let rows = nameDrafts([draft('RIMI HYPER', -3200), draft('RIMI HYPER', 450)], input());
-    rows = chooseCategory(rows, 1, refunds);
-    expect(await payeeRulesFrom(rows, [])).toEqual([]);
-  });
-
-  it("drops a rule's category when its rows are set to no category", async () => {
-    const existing: PayeeRule = {
-      id: await payeeRuleId('rimi hyper'),
-      match: 'rimi hyper',
-      payee: 'Rimi',
-      categoryId: groceries,
-    };
-    const rows = chooseCategory(
-      nameDrafts([draft('RIMI HYPER')], input({ rules: [existing] })),
-      0,
-      null,
-    );
-    expect(await payeeRulesFrom(rows, [existing])).toEqual([
-      { id: existing.id, match: 'rimi hyper', payee: 'Rimi' },
-    ]);
-  });
-
-  it('makes no rule for a category chosen where nothing suggested one', async () => {
-    const rows = chooseCategory(nameDrafts([draft('Book Nook')], input()), 0, shopping);
-    expect(await payeeRulesFrom(rows, [])).toEqual([]);
-  });
-
-  it('makes no rule for an unchanged or cleared name', async () => {
-    const rows = nameDrafts([draft('RIMI HYPER'), draft('Book Nook')], input());
-    expect(await payeeRulesFrom(renamePayee(rows, 1, ' '), [])).toEqual([]);
+  it('never learns from transfer sides, hand-added transactions or empty payees', () => {
+    const history = [
+      imported('', 'rimi hyper', { transferId: 'x' }),
+      imported('  ', 'rimi hyper', { id: 'blank' }),
+      { ...spent('Corner shop', groceries), payee: 'Not from a file' },
+    ];
+    expect(payees([draft('RIMI HYPER')], history)).toEqual(['Rimi']);
   });
 });

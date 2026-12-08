@@ -60,6 +60,7 @@ describe('newTransaction', () => {
       payee: 'Coffee',
       categoryId: 'default:eatingOut',
     });
+    expect(transaction).not.toHaveProperty('bankText');
     expect(newTransaction(valid).id).not.toBe(transaction.id);
   });
 

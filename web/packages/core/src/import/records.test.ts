@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { maxNoteLength, maxPayeeLength, type NamedDraft, type Transaction } from '@pillowfund/core';
-import { importedTransactions } from './importRecords';
+import type { Transaction } from '../model/types.ts';
+import {
+  maxNoteLength,
+  maxPayeeLength,
+  transactionProblems,
+} from '../transactions/transactions.ts';
+import type { NamedDraft } from './names.ts';
+import { importedTransactions } from './records.ts';
 
 const importRecords = (drafts: NamedDraft[], accountId: string) =>
   importedTransactions(drafts, accountId, []);
@@ -16,7 +22,7 @@ const draft = (text: string, include = true, note?: string, date = '2026-11-02')
   },
   importHash: `hash-${text}`,
   include,
-  match: text.toLowerCase(),
+  bankText: text.toLowerCase(),
   payee: text,
   resolvedPayee: text,
   categoryId: null,
@@ -74,6 +80,7 @@ describe('importedTransactions', () => {
       amount: -320,
       categoryId: null,
       importHash: 'hash-Coffee Corner',
+      bankText: 'coffee corner',
     });
     expect(new Set(records.map((record) => record.importId)).size).toBe(1);
     expect(new Set(records.map((record) => record.id)).size).toBe(2);
@@ -86,6 +93,7 @@ describe('importedTransactions', () => {
     );
     expect(long?.payee).toHaveLength(maxPayeeLength);
     expect(long?.note).toHaveLength(maxNoteLength);
+    expect(long && transactionProblems(long)).toEqual({});
     expect(empty).not.toHaveProperty('note');
   });
 

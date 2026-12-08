@@ -1,10 +1,9 @@
-import { addMonths, budgetMonthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillowfund/core';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { budgetMonthOf, partOfDay, summarizeMonth, toIsoDate } from '@pillowfund/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonthPicker } from '@/components/MonthPicker';
+import { MonthSteps } from '@/components/MonthSwitcher';
 import { InlineQuickAdd } from '@/components/quickAdd/InlineQuickAdd';
-import { Button } from '@/components/ui/button';
 import { BudgetMonthName } from '@/components/BudgetMonthName';
 import { useCollection, useSettings } from '@/data/queries';
 import { PageTitle } from '../PageTitle';
@@ -49,24 +48,7 @@ export function HomeScreen() {
       </div>
       {!firstTime && (
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            className="bg-card"
-            aria-label={t('home.previousMonth')}
-            onClick={() => setMonth((value) => addMonths(value, -1))}
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="bg-card"
-            aria-label={t('home.nextMonth')}
-            onClick={() => setMonth((value) => addMonths(value, 1))}
-          >
-            <ChevronRight aria-hidden="true" />
-          </Button>
+          <MonthSteps variant="outline" month={month} onChange={setMonth} />
         </div>
       )}
     </header>

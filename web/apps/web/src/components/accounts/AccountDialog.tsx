@@ -1,22 +1,22 @@
 import {
   accountProblems,
   accountTypes,
-  amountInputText,
   currencies,
   editAccount,
   maxAccountNameLength,
   newAccount,
-  parseMoney,
+  readAmount,
   toIsoDate,
   type Account,
   type AccountInput,
   type Currency,
 } from '@pillowfund/core';
-import { useId, useState, type SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFormatCurrencyName } from '@/app/format';
-import { useLocale } from '@/app/i18n';
+import { useFormatAmountInput, useFormatCurrencyName } from '@/app/format';
 import { Field } from '@/components/Field';
+import { MoneyField } from '@/components/MoneyField';
+import { useFormErrors } from '@/components/useFormErrors';
 import { useOpeningKey } from '@/components/useOpeningKey';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,8 +30,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useCollection, useSettings, useWrite } from '@/data/queries';
-
-type Errors = { name?: string; balance?: string; date?: string };
 
 /**
  * Adds an account (name, type, currency and today's balance), or edits `account`: the same
@@ -86,11 +84,11 @@ function AccountForm(props: {
 }) {
   const { t } = useTranslation();
   const formatCurrencyName = useFormatCurrencyName();
-  const locale = useLocale();
+  const formatAmountInput = useFormatAmountInput();
   const settings = useSettings();
   const transactions = useCollection('transactions');
   const save = useWrite();
-  const id = useId();
+  const form = useFormErrors<'name' | 'balance' | 'date'>();
   const original = props.account;
 
   const [name, setName] = useState(original?.name ?? '');
@@ -98,11 +96,8 @@ function AccountForm(props: {
   const [currency, setCurrency] = useState<Currency>(
     original?.currency ?? props.currency ?? settings.mainCurrency,
   );
-  const [balance, setBalance] = useState(
-    original ? amountInputText(original.openingBalance, locale) : '',
-  );
+  const [balance, setBalance] = useState(formatAmountInput(original?.openingBalance ?? null));
   const [date, setDate] = useState(original?.openingDate ?? toIsoDate(new Date()));
-  const [errors, setErrors] = useState<Errors>({});
 
   const currencyFixed =
     original !== undefined &&
@@ -110,123 +105,105 @@ function AccountForm(props: {
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const openingBalance = balance.trim() === '' ? 0 : parseMoney(balance);
+    const reading = readAmount(balance);
     const input: AccountInput = {
       name,
       type,
       currency,
-      openingBalance: openingBalance ?? 0,
+      // An empty balance is an account with nothing in it yet.
+      openingBalance: reading.kind === 'amount' ? reading.cents : 0,
       openingDate: date,
     };
     const problems = accountProblems(input);
-    const found: Errors = {
+    const found = {
       ...(problems.name && { name: t('accountForm.nameRequired') }),
-      ...(openingBalance === null && { balance: t('accountForm.balanceInvalid') }),
+      ...(reading.kind === 'invalid' && { balance: t('accountForm.balanceInvalid') }),
       ...(problems.openingDate && { date: t('accountForm.dateInvalid') }),
     };
-    setErrors(found);
-    const first = (['name', 'balance', 'date'] as const).find((field) => found[field]);
-    if (first) {
-      // Move focus to the first field to fix, so keyboard and screen reader users land on it.
-      document.getElementById(`${id}-${first}`)?.focus();
-      return;
-    }
+    if (form.show(found, ['name', 'balance', 'date'])) return;
     const account = original ? editAccount(original, input) : newAccount(input);
     save.mutate({ save: { accounts: [account] } }, { onSuccess: () => props.onSaved(account) });
   };
 
-  const describedBy = (field: 'balance' | 'date') =>
-    errors[field] ? `${id}-${field}-error` : `${id}-${field}-hint`;
-
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <Field id={`${id}-name`} label={t('accountForm.name')} error={errors.name}>
-        <Input
-          id={`${id}-name`}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={maxAccountNameLength}
-          autoComplete="off"
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={errors.name ? `${id}-name-error` : undefined}
-        />
+      <Field label={t('accountForm.name')} {...form.field('name')}>
+        {(control) => (
+          <Input
+            {...control}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={maxAccountNameLength}
+            autoComplete="off"
+          />
+        )}
       </Field>
 
-      <Field id={`${id}-type`} label={t('accountForm.type')}>
-        <NativeSelect
-          id={`${id}-type`}
-          value={type}
-          onChange={(event) => {
-            const chosen = accountTypes.find((value) => value === event.target.value);
-            if (chosen) setType(chosen);
-          }}
-        >
-          {accountTypes.map((value) => (
-            <NativeSelectOption key={value} value={value}>
-              {t(`accountTypes.${value}`)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+      <Field label={t('accountForm.type')}>
+        {(control) => (
+          <NativeSelect
+            {...control}
+            value={type}
+            onChange={(event) => {
+              const chosen = accountTypes.find((value) => value === event.target.value);
+              if (chosen) setType(chosen);
+            }}
+          >
+            {accountTypes.map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {t(`accountTypes.${value}`)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        )}
       </Field>
 
       <Field
-        id={`${id}-currency`}
         label={t('accountForm.currency')}
         hint={currencyFixed ? t('accountForm.currencyFixed') : undefined}
       >
-        <NativeSelect
-          id={`${id}-currency`}
-          value={currency}
-          disabled={currencyFixed}
-          aria-describedby={currencyFixed ? `${id}-currency-hint` : undefined}
-          onChange={(event) => {
-            const chosen = currencies.find((value) => value === event.target.value);
-            if (chosen) setCurrency(chosen);
-          }}
-        >
-          {currencies.map((value) => (
-            <NativeSelectOption key={value} value={value}>
-              {`${formatCurrencyName(value)} (${value})`}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        {(control) => (
+          <NativeSelect
+            {...control}
+            value={currency}
+            disabled={currencyFixed}
+            onChange={(event) => {
+              const chosen = currencies.find((value) => value === event.target.value);
+              if (chosen) setCurrency(chosen);
+            }}
+          >
+            {currencies.map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {`${formatCurrencyName(value)} (${value})`}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        )}
       </Field>
 
-      <Field
-        id={`${id}-balance`}
+      <MoneyField
         label={original ? t('accountForm.startBalance') : t('accountForm.balance')}
         hint={original ? t('accountForm.startBalanceHint') : t('accountForm.balanceHint')}
-        error={errors.balance}
-      >
-        <Input
-          id={`${id}-balance`}
-          value={balance}
-          onChange={(event) => setBalance(event.target.value)}
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0.00"
-          className="tabular-nums"
-          aria-invalid={errors.balance ? true : undefined}
-          aria-describedby={describedBy('balance')}
-        />
-      </Field>
+        value={balance}
+        onChange={setBalance}
+        {...form.field('balance')}
+      />
 
       {original && (
         <Field
-          id={`${id}-date`}
           label={t('accountForm.startDate')}
           hint={t('accountForm.startDateHint')}
-          error={errors.date}
+          {...form.field('date')}
         >
-          <Input
-            id={`${id}-date`}
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            required
-            aria-invalid={errors.date ? true : undefined}
-            aria-describedby={describedBy('date')}
-          />
+          {(control) => (
+            <Input
+              {...control}
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              required
+            />
+          )}
         </Field>
       )}
 

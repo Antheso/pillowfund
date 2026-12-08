@@ -1,21 +1,26 @@
 import {
   cellValue,
+  mappingPreset,
+  mappingProblems,
   currencies,
   parseBankAmount,
   parseBankDate,
   presetId,
   type Account,
   type BankDateFormat,
+  type Mapping,
+  type MappingProblems,
 } from '@pillowfund/core';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatCurrencyName, useFormatMoney, useFormatShortDate } from '@/app/format';
 import { Field } from '@/components/Field';
+import { useFormErrors } from '@/components/useFormErrors';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useRecordWriter } from '@/data/queries';
 import { rereadImport } from './importClient';
 import type { ReadFile } from './ImportWizard';
-import { mappingPreset, mappingProblems, type Mapping, type WizardState } from './wizardState';
+import type { WizardState } from './wizardState';
 
 type Column = 'date' | 'amount' | 'payee' | 'note';
 const columns: Column[] = ['date', 'amount', 'payee', 'note'];
@@ -41,15 +46,18 @@ export function MapStep(props: {
   const currencyName = useFormatCurrencyName();
   const writer = useRecordWriter();
   const id = useId();
+  const form = useFormErrors<Column | 'currency'>();
   const { state, account } = props;
   const { file, mapping } = state;
   const [submitted, setSubmitted] = useState(false);
   const [noneRead, setNoneRead] = useState(false);
-  const problems = submitted ? mappingProblems(mapping) : {};
 
   const update = (changes: Partial<Mapping>) => {
     setNoneRead(false);
-    props.onChange({ ...state, mapping: { ...mapping, ...changes } });
+    const next = { ...mapping, ...changes };
+    // Once submitted, errors follow the mapping as it changes; no order, so focus stays put.
+    if (submitted) form.show(errorTexts(mappingProblems(next)), []);
+    props.onChange({ ...state, mapping: next });
   };
 
   const columnName = (index: number) =>
@@ -68,25 +76,18 @@ export function MapStep(props: {
   const fieldLabels: Record<Column, string> = { ...roleLabels, note: t('import.map.note') };
   const roleOf = (index: number) => columns.find((column) => mapping[column] === index);
 
-  const errorText = (field: Column | 'currency') => {
-    const problem = field === 'note' ? undefined : problems[field];
-    if (problem === 'same') return t('import.map.same');
-    if (problem === 'required') {
-      return field === 'currency' ? t('import.map.currencyRequired') : t('import.map.required');
-    }
-    return undefined;
-  };
-  const invalid = (field: Column | 'currency') =>
-    errorText(field) ? { 'aria-invalid': true, 'aria-describedby': `${id}-${field}-error` } : {};
-
+  const errorText = (problem: 'required' | 'same' | undefined, requiredText: string) =>
+    problem === 'same' ? t('import.map.same') : problem === 'required' ? requiredText : undefined;
+  const errorTexts = (found: MappingProblems) => ({
+    date: errorText(found.date, t('import.map.required')),
+    amount: errorText(found.amount, t('import.map.required')),
+    payee: errorText(found.payee, t('import.map.required')),
+    currency: errorText(found.currency, t('import.map.currencyRequired')),
+  });
   const submit = () => {
     setSubmitted(true);
-    const found = mappingProblems(mapping);
-    const first = (['date', 'amount', 'payee', 'currency'] as const).find((field) => found[field]);
-    if (first) {
-      document.getElementById(`${id}-${first}`)?.focus();
-      return;
-    }
+    const found = errorTexts(mappingProblems(mapping));
+    if (form.show(found, ['date', 'amount', 'payee', 'currency'])) return;
     void props.work(async () => {
       const preset = mappingPreset(await presetId(file.header), file.name, file.header, mapping);
       const read = await rereadImport(file.header, file.cells, preset);
@@ -143,85 +144,83 @@ export function MapStep(props: {
         <legend className="mb-4 text-title font-bold">{t('import.map.question')}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           {columns.map((column) => (
-            <Field
-              key={column}
-              id={`${id}-${column}`}
-              label={fieldLabels[column]}
-              error={errorText(column)}
-            >
-              <NativeSelect
-                id={`${id}-${column}`}
-                value={mapping[column] ?? ''}
-                {...invalid(column)}
-                onChange={(event) =>
-                  update({
-                    [column]: event.target.value === '' ? null : Number(event.target.value),
-                  })
-                }
-              >
-                <NativeSelectOption value="">
-                  {column === 'note' ? t('import.map.skip') : t('import.map.pick')}
-                </NativeSelectOption>
-                {file.header.map((_, index) => (
-                  <NativeSelectOption key={index} value={index}>
-                    {[columnName(index), example(index)].filter(Boolean).join(' · ')}
+            <Field key={column} label={fieldLabels[column]} {...form.field(column)}>
+              {(control) => (
+                <NativeSelect
+                  {...control}
+                  value={mapping[column] ?? ''}
+                  onChange={(event) =>
+                    update({
+                      [column]: event.target.value === '' ? null : Number(event.target.value),
+                    })
+                  }
+                >
+                  <NativeSelectOption value="">
+                    {column === 'note' ? t('import.map.skip') : t('import.map.pick')}
                   </NativeSelectOption>
-                ))}
-              </NativeSelect>
+                  {file.header.map((_, index) => (
+                    <NativeSelectOption key={index} value={index}>
+                      {[columnName(index), example(index)].filter(Boolean).join(' · ')}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
             </Field>
           ))}
 
-          <Field id={`${id}-dateFormat`} label={t('import.map.dateFormat')}>
-            <NativeSelect
-              id={`${id}-dateFormat`}
-              value={mapping.dateFormat}
-              onChange={(event) => {
-                const chosen = dateFormats.find((format) => format === event.target.value);
-                if (chosen) update({ dateFormat: chosen });
-              }}
-            >
-              {dateFormats.map((format) => (
-                <NativeSelectOption key={format} value={format}>
-                  {format}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+          <Field label={t('import.map.dateFormat')}>
+            {(control) => (
+              <NativeSelect
+                {...control}
+                value={mapping.dateFormat}
+                onChange={(event) => {
+                  const chosen = dateFormats.find((format) => format === event.target.value);
+                  if (chosen) update({ dateFormat: chosen });
+                }}
+              >
+                {dateFormats.map((format) => (
+                  <NativeSelectOption key={format} value={format}>
+                    {format}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
           </Field>
 
-          <Field id={`${id}-decimal`} label={t('import.map.decimal')}>
-            <NativeSelect
-              id={`${id}-decimal`}
-              value={mapping.decimalSeparator}
-              onChange={(event) =>
-                update({ decimalSeparator: event.target.value === ',' ? ',' : '.' })
-              }
-            >
-              <NativeSelectOption value=",">{t('import.map.comma')}</NativeSelectOption>
-              <NativeSelectOption value=".">{t('import.map.dot')}</NativeSelectOption>
-            </NativeSelect>
+          <Field label={t('import.map.decimal')}>
+            {(control) => (
+              <NativeSelect
+                {...control}
+                value={mapping.decimalSeparator}
+                onChange={(event) =>
+                  update({ decimalSeparator: event.target.value === ',' ? ',' : '.' })
+                }
+              >
+                <NativeSelectOption value=",">{t('import.map.comma')}</NativeSelectOption>
+                <NativeSelectOption value=".">{t('import.map.dot')}</NativeSelectOption>
+              </NativeSelect>
+            )}
           </Field>
 
-          <Field
-            id={`${id}-currency`}
-            label={t('import.map.currency')}
-            error={errorText('currency')}
-          >
-            <NativeSelect
-              id={`${id}-currency`}
-              value={mapping.currency ?? ''}
-              {...invalid('currency')}
-              onChange={(event) =>
-                update({
-                  currency: currencies.find((currency) => currency === event.target.value) ?? null,
-                })
-              }
-            >
-              {currencies.map((currency) => (
-                <NativeSelectOption key={currency} value={currency}>
-                  {`${currencyName(currency)} (${currency})`}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+          <Field label={t('import.map.currency')} {...form.field('currency')}>
+            {(control) => (
+              <NativeSelect
+                {...control}
+                value={mapping.currency ?? ''}
+                onChange={(event) =>
+                  update({
+                    currency:
+                      currencies.find((currency) => currency === event.target.value) ?? null,
+                  })
+                }
+              >
+                {currencies.map((currency) => (
+                  <NativeSelectOption key={currency} value={currency}>
+                    {`${currencyName(currency)} (${currency})`}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
           </Field>
         </div>
       </fieldset>

@@ -1,4 +1,5 @@
 import {
+  accountsByName,
   groupings,
   uncategorized,
   type Account,
@@ -76,7 +77,6 @@ export function TransactionFilters(props: Props) {
 function FiltersSheet(props: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const id = useId();
   const { filters } = props;
   const count = Number(filters.accountId !== undefined) + Number(filters.categoryId !== undefined);
 
@@ -102,11 +102,11 @@ function FiltersSheet(props: Props) {
           <SheetHeader className="p-0">
             <SheetTitle className="text-heading font-bold">{t('transactions.filters')}</SheetTitle>
           </SheetHeader>
-          <Field id={`${id}-account`} label={t('transactions.account')}>
-            <AccountSelect id={`${id}-account`} {...props} />
+          <Field label={t('transactions.account')}>
+            {({ id }) => <AccountSelect id={id} {...props} />}
           </Field>
-          <Field id={`${id}-category`} label={t('transactions.category')}>
-            <CategorySelect id={`${id}-category`} {...props} />
+          <Field label={t('transactions.category')}>
+            {({ id }) => <CategorySelect id={id} {...props} />}
           </Field>
           <GroupBySwitch value={filters.group} onChange={filters.setGroup} className="w-full" />
           <Button onClick={() => setOpen(false)}>{t('transactions.done')}</Button>
@@ -126,13 +126,12 @@ function AccountSelect({ id, filters, accounts }: Props & { id: string }) {
       onChange={(event) => filters.setAccount(event.target.value)}
     >
       <NativeSelectOption value="">{t('transactions.allAccounts')}</NativeSelectOption>
-      {accounts
-        .toSorted((a, b) => a.name.localeCompare(b.name))
-        .map((account) => (
-          <NativeSelectOption key={account.id} value={account.id}>
-            {account.name}
-          </NativeSelectOption>
-        ))}
+      {/* Archived accounts too: their transactions still show. */}
+      {accountsByName(accounts).map((account) => (
+        <NativeSelectOption key={account.id} value={account.id}>
+          {account.name}
+        </NativeSelectOption>
+      ))}
     </NativeSelect>
   );
 }

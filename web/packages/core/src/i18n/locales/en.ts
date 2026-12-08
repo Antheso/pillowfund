@@ -193,6 +193,8 @@ export const en = {
   toast: {
     /** The toast area's label for screen readers; Radix fills in the hotkey (F8). */
     region: 'Notifications ({hotkey})',
+    /** Read before each toast's text: "Notification Card archived". */
+    announcement: 'Notification',
     undo: 'Undo',
     dismiss: 'Dismiss',
     deleted: 'Transaction deleted',

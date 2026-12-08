@@ -1,7 +1,9 @@
 import {
+  amountInputText,
   budgetMonthDates,
   formatMoney,
   intlLocales,
+  previousDay,
   type Cents,
   type Currency,
   type FormatMoneyOptions,
@@ -9,8 +11,15 @@ import {
   type YearMonth,
 } from '@pillowfund/core';
 import { useSettings } from '@/data/queries';
+import { useTranslation } from 'react-i18next';
 import { useLocale } from './i18n';
 import type { Locale } from '@pillowfund/core';
+
+/** A saved amount as text to edit in a `MoneyField`; empty when there's none yet. */
+export function useFormatAmountInput() {
+  const locale = useLocale();
+  return (cents: Cents | null) => (cents === null ? '' : amountInputText(cents, locale));
+}
 
 /** `formatMoney` bound to the current language. */
 export function useFormatMoney() {
@@ -20,7 +29,7 @@ export function useFormatMoney() {
 }
 
 /** A local `Date` at midnight for a `'YYYY-MM-DD'` string (never parsed as UTC). */
-export function dateFromIso(date: IsoDate): Date {
+function dateFromIso(date: IsoDate): Date {
   return new Date(
     Number(date.slice(0, 4)),
     Number(date.slice(5, 7)) - 1,
@@ -72,6 +81,15 @@ export function useFormatDay() {
     }).format(dateFromIso(date));
     return capitalizeFirst(text, locale);
   };
+}
+
+/** "Today", "Yesterday", or the day as a heading, as seen from `today`. */
+export function useDayLabel(today: IsoDate) {
+  const { t } = useTranslation();
+  const formatDay = useFormatDay();
+  const yesterday = previousDay(today);
+  return (date: IsoDate) =>
+    date === today ? t('dates.today') : date === yesterday ? t('dates.yesterday') : formatDay(date);
 }
 
 /** "29 Nov", or "29 Nov 2025" outside the current year: compact, for rows in a long list. */
