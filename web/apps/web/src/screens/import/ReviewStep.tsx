@@ -1,7 +1,7 @@
 import {
   chooseCategory,
+  formatUnsupportedMoney,
   linkTransfer,
-  intlLocales,
   maxPayeeLength,
   renamePayee,
   supportedCurrency,
@@ -89,12 +89,7 @@ export function ReviewStep(props: {
     const code = draft.row.currency === '' ? props.account.currency : draft.row.currency;
     const currency = supportedCurrency(code);
     if (currency) return money(draft.row.amount, currency, { sign: 'always' });
-    // A currency Pillowfund doesn't support yet, shown only to explain the skip.
-    return new Intl.NumberFormat(intlLocales[locale], {
-      style: 'currency',
-      currency: /^[A-Z]{3}$/.test(code) ? code : 'XXX',
-      signDisplay: 'always',
-    }).format(draft.row.amount / 100);
+    return formatUnsupportedMoney(draft.row.amount, code, locale, { sign: 'always' });
   };
 
   const reasonText = (draft: NamedDraft) => {
