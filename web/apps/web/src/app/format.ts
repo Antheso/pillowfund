@@ -3,6 +3,7 @@ import {
   budgetMonthDates,
   formatMoney,
   intlLocales,
+  previousDay,
   type Cents,
   type Currency,
   type FormatMoneyOptions,
@@ -10,6 +11,7 @@ import {
   type YearMonth,
 } from '@pillowfund/core';
 import { useSettings } from '@/data/queries';
+import { useTranslation } from 'react-i18next';
 import { useLocale } from './i18n';
 import type { Locale } from '@pillowfund/core';
 
@@ -79,6 +81,15 @@ export function useFormatDay() {
     }).format(dateFromIso(date));
     return capitalizeFirst(text, locale);
   };
+}
+
+/** "Today", "Yesterday", or the day as a heading, as seen from `today`. */
+export function useDayLabel(today: IsoDate) {
+  const { t } = useTranslation();
+  const formatDay = useFormatDay();
+  const yesterday = previousDay(today);
+  return (date: IsoDate) =>
+    date === today ? t('dates.today') : date === yesterday ? t('dates.yesterday') : formatDay(date);
 }
 
 /** "29 Nov", or "29 Nov 2025" outside the current year: compact, for rows in a long list. */
