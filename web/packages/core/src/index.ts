@@ -21,7 +21,6 @@ export {
   isIsoDate,
   isYearMonth,
   monthOf,
-  monthProgress,
   nextDay,
   now,
   partOfDay,
@@ -29,13 +28,16 @@ export {
   toIsoDate,
   type PartOfDay,
 } from './model/dates.ts';
+export { budgetMonthDates, budgetMonthOf, budgetMonthProgress } from './model/budgetMonth.ts';
 
 // Vault and accounts
 export { setUpVault, type SetupOptions } from './vault/setup.ts';
 export {
   accountBalance,
+  accountChoices,
   accountDeletion,
   accountProblems,
+  accountsByName,
   accountTypes,
   editAccount,
   maxAccountNameLength,
@@ -180,6 +182,8 @@ export {
   formatMoney,
   isCents,
   parseMoney,
+  readAmount,
+  type AmountReading,
   type Cents,
   type FormatMoneyOptions,
 } from './money/money.ts';

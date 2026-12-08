@@ -1,4 +1,6 @@
 import {
+  accountChoices,
+  guessCategory,
   newTransaction,
   parseQuickAdd,
   pickAccount,
@@ -59,9 +61,7 @@ export function QuickAddForm({
   const { t } = useTranslation();
   const formatMoney = useFormatMoney();
   const settings = useSettings();
-  const accounts = useCollection('accounts')
-    .filter((account) => !account.archived)
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const accounts = accountChoices(useCollection('accounts'));
   const categories = useCollection('categories');
   const transactions = useCollection('transactions');
   const guessCategory = useCategoryGuesser();

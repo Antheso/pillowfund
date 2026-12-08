@@ -4,7 +4,8 @@
 import {
   budgetId,
   defaultCategoryId,
-  monthOf,
+  budgetMonthOf,
+  SETTINGS_ID,
   previousDay,
   type Account,
   type Budget,
@@ -19,13 +20,14 @@ export interface SampleRecords {
   budgets: Budget[];
 }
 
-export function sampleRecords(today: IsoDate): SampleRecords {
+/** Sample records as of `today`; budgets go in today's budget month for `monthStartDay`. */
+export function sampleRecords(today: IsoDate, monthStartDay = 1): SampleRecords {
   const daysAgo = (count: number) => {
     let date = today;
     for (let i = 0; i < count; i++) date = previousDay(date);
     return date;
   };
-  const month = monthOf(today);
+  const month = budgetMonthOf(today, monthStartDay);
   const category = defaultCategoryId;
 
   const accounts: Account[] = [
@@ -105,7 +107,8 @@ export function sampleRecords(today: IsoDate): SampleRecords {
 
 /** Writes the sample records into a vault, next to whatever is already there. */
 export async function loadSampleData(storage: Storage, today: IsoDate): Promise<void> {
-  const records = sampleRecords(today);
+  const settings = await storage.collection('settings').get(SETTINGS_ID);
+  const records = sampleRecords(today, settings?.monthStartDay);
   await storage.write({
     save: {
       accounts: records.accounts,

@@ -1,4 +1,5 @@
 import {
+  accountsByName,
   accountBalance,
   accountDeletion,
   type Account,
@@ -11,6 +12,7 @@ import { useFormatMoney } from '@/app/format';
 import { AccountDialog } from '@/components/accounts/AccountDialog';
 import { DeleteAccountDialog } from '@/components/accounts/DeleteAccountDialog';
 import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { useToast } from '@/components/toast/toastContext';
 import { Button } from '@/components/ui/button';
@@ -24,10 +26,10 @@ import { PageTitle } from './PageTitle';
  */
 export function AccountsScreen() {
   const { t } = useTranslation();
-  const allAccounts = useCollection('accounts').toSorted((a, b) => a.name.localeCompare(b.name));
+  const allAccounts = useCollection('accounts');
   const transactions = useCollection('transactions');
-  const accounts = allAccounts.filter((account) => !account.archived);
-  const archived = allAccounts.filter((account) => account.archived);
+  const accounts = accountsByName(allAccounts.filter((account) => !account.archived));
+  const archived = accountsByName(allAccounts.filter((account) => account.archived));
   const writer = useRecordWriter();
   const toast = useToast();
   const [adding, setAdding] = useState(false);
@@ -184,12 +186,9 @@ function AccountList(props: {
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground">
                 {t(`accountTypes.${account.type}`)}
                 {account.currency !== settings.mainCurrency && (
-                  <span
-                    className="rounded-full bg-secondary px-2 py-px text-caption text-secondary-foreground"
-                    title={t('accounts.otherCurrency')}
-                  >
+                  <Chip className="px-2 py-px" title={t('accounts.otherCurrency')}>
                     {account.currency}
-                  </span>
+                  </Chip>
                 )}
               </p>
             </div>

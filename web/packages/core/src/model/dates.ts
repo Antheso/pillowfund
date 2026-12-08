@@ -60,18 +60,6 @@ export function addMonths(value: YearMonth, count: number): YearMonth {
   return formatYearMonth(Math.floor(index / 12), (index % 12) + 1);
 }
 
-/** How far into its month a date is: `'2026-12-29'` → day 29 of 31, 2 days to go. */
-export function monthProgress(date: IsoDate): {
-  day: number;
-  daysInMonth: number;
-  remaining: number;
-} {
-  const { year, month } = parseYearMonth(monthOf(date));
-  const day = Number(date.slice(8, 10));
-  const total = daysInMonth(year, month);
-  return { day, daysInMonth: total, remaining: total - day };
-}
-
 /** `'2026-12-03'` → `'2026-12-02'`; crosses months and years. */
 export function previousDay(date: IsoDate): IsoDate {
   const day = Number(date.slice(8, 10));
@@ -98,7 +86,7 @@ export function daysBetween(a: IsoDate, b: IsoDate): number {
   return Math.abs(day(a) - day(b)) / 86_400_000;
 }
 
-function daysInMonth(year: number, month: number): number {
+export function daysInMonth(year: number, month: number): number {
   if (month === 2) return isLeapYear(year) ? 29 : 28;
   return [4, 6, 9, 11].includes(month) ? 30 : 31;
 }

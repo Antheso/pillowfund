@@ -1,4 +1,5 @@
 import {
+  accountsByName,
   groupings,
   uncategorized,
   type Account,
@@ -125,13 +126,12 @@ function AccountSelect({ id, filters, accounts }: Props & { id: string }) {
       onChange={(event) => filters.setAccount(event.target.value)}
     >
       <NativeSelectOption value="">{t('transactions.allAccounts')}</NativeSelectOption>
-      {accounts
-        .toSorted((a, b) => a.name.localeCompare(b.name))
-        .map((account) => (
-          <NativeSelectOption key={account.id} value={account.id}>
-            {account.name}
-          </NativeSelectOption>
-        ))}
+      {/* Archived accounts too: their transactions still show. */}
+      {accountsByName(accounts).map((account) => (
+        <NativeSelectOption key={account.id} value={account.id}>
+          {account.name}
+        </NativeSelectOption>
+      ))}
     </NativeSelect>
   );
 }
