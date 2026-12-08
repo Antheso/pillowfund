@@ -2,7 +2,8 @@ import {
   addMonths,
   groupings,
   groupTransactions,
-  monthOf,
+  budgetMonthDates,
+  budgetMonthOf,
   previousDay,
   queryTransactions,
   toIsoDate,
@@ -45,7 +46,7 @@ export function TransactionsScreen() {
   const wide = useMediaQuery(wideScreen);
 
   const [today] = useState(() => toIsoDate(new Date()));
-  const currentMonth = monthOf(today);
+  const currentMonth = budgetMonthOf(today, settings.monthStartDay);
   const filters = useTransactionFilters(currentMonth);
   // Kept while the drawer animates closed, so its contents don't vanish mid-slide.
   const [editor, setEditor] = useState<{ open: boolean; transaction: Transaction | null }>({
@@ -55,6 +56,7 @@ export function TransactionsScreen() {
 
   const shown = queryTransactions(transactions, {
     month: filters.month,
+    monthStartDay: settings.monthStartDay,
     accountId: filters.accountId,
     categoryId: filters.categoryId,
     search: filters.search,
@@ -152,7 +154,11 @@ export function TransactionsScreen() {
         open={editor.open}
         onOpenChange={(open) => setEditor((previous) => ({ ...previous, open }))}
         transaction={editor.transaction}
-        defaultDate={filters.month === currentMonth ? today : `${filters.month}-01`}
+        defaultDate={
+          filters.month === currentMonth
+            ? today
+            : budgetMonthDates(filters.month, settings.monthStartDay).first
+        }
       />
     </>
   );

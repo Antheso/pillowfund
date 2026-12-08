@@ -1,4 +1,4 @@
-import { monthOf } from '../model/dates.ts';
+import { budgetMonthDates } from '../model/budgetMonth.ts';
 import type { Account, Budget, Category, Transaction, YearMonth } from '../model/types.ts';
 import type { Currency } from '../money/currency.ts';
 import type { Cents } from '../money/money.ts';
@@ -27,7 +27,9 @@ export interface MonthSummary {
 }
 
 export interface MonthSummaryInput {
+  /** A budget month, as `monthStartDay` (from Settings) lays it out. */
   month: YearMonth;
+  monthStartDay: number;
   mainCurrency: Currency;
   accounts: readonly Account[];
   categories: readonly Category[];
@@ -46,6 +48,7 @@ export interface MonthSummaryInput {
  */
 export function summarizeMonth(input: MonthSummaryInput): MonthSummary {
   const { month, mainCurrency, accounts, categories, transactions, budgets } = input;
+  const { first, last } = budgetMonthDates(month, input.monthStartDay);
 
   const countedAccountIds = new Set(
     accounts.filter((account) => account.currency === mainCurrency).map((account) => account.id),
@@ -59,7 +62,7 @@ export function summarizeMonth(input: MonthSummaryInput): MonthSummary {
   const spentByCategory = new Map<string, Cents>();
 
   for (const transaction of transactions) {
-    if (monthOf(transaction.date) !== month) continue;
+    if (transaction.date < first || transaction.date > last) continue;
     if (!countedAccountIds.has(transaction.accountId)) continue;
     if (transaction.transferId !== undefined) continue;
 

@@ -1,5 +1,6 @@
 import {
   amountInputText,
+  budgetMonthDates,
   formatMoney,
   intlLocales,
   type Cents,
@@ -8,6 +9,7 @@ import {
   type IsoDate,
   type YearMonth,
 } from '@pillowfund/core';
+import { useSettings } from '@/data/queries';
 import { useLocale } from './i18n';
 import type { Locale } from '@pillowfund/core';
 
@@ -43,6 +45,22 @@ export function useFormatMonthTitle() {
       ...(sameYear ? {} : { year: 'numeric' }),
     }).format(dateFromIso(`${month}-01`));
     return capitalizeFirst(text, locale);
+  };
+}
+
+/**
+ * "25 Dec – 24 Jan": a budget month's dates, shown under its name so the name never has to be
+ * guessed. `undefined` with start day 1, where budget months are calendar months.
+ */
+export function useFormatBudgetMonthDates() {
+  const locale = useLocale();
+  const { monthStartDay } = useSettings();
+  const format = new Intl.DateTimeFormat(intlLocales[locale], { day: 'numeric', month: 'short' });
+  return (month: YearMonth) => {
+    if (monthStartDay === 1) return undefined;
+    const { first, last } = budgetMonthDates(month, monthStartDay);
+    // Not formatRange: it adds both years when the dates straddle New Year.
+    return `${format.format(dateFromIso(first))} – ${format.format(dateFromIso(last))}`;
   };
 }
 

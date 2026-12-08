@@ -22,7 +22,6 @@ export {
   isIsoDate,
   isYearMonth,
   monthOf,
-  monthProgress,
   nextDay,
   now,
   partOfDay,
@@ -30,6 +29,7 @@ export {
   toIsoDate,
   type PartOfDay,
 } from './model/dates.ts';
+export { budgetMonthDates, budgetMonthOf, budgetMonthProgress } from './model/budgetMonth.ts';
 
 // Vault and accounts
 export { setUpVault, type SetupOptions } from './vault/setup.ts';
