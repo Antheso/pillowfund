@@ -185,6 +185,7 @@ export const uk = {
   },
   toast: {
     region: 'Сповіщення ({hotkey})',
+    announcement: 'Сповіщення',
     undo: 'Скасувати',
     dismiss: 'Закрити',
     deleted: 'Операцію видалено',
