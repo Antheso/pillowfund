@@ -391,6 +391,12 @@ export const en = {
   errors: {
     storageUnavailable:
       "This browser isn't letting Pillowfund save data on this device. Private windows sometimes block it; a regular window should work.",
+    /** A screen's or dialog's code didn't download. Not the user's doing, so calm, no red. */
+    downloadFailed: {
+      title: "This part didn't load",
+      text: 'It downloads the first time you open it, and that needs a connection. Connect and try again. Your data is safe on this device.',
+      retry: 'Try again',
+    },
   },
   /** Developer tools in Settings, only in development builds. */
   dev: {

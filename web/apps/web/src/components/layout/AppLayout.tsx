@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
+import { preloadLazyModules, whenIdle } from '@/app/lazyModules';
 import { isQuickAddShortcut } from '@/app/shortcuts';
 import { QuickAddDialog } from '@/components/quickAdd/QuickAddDialog';
 import { QuickAddContext, type QuickAddControls } from '@/components/quickAdd/quickAddContext';
@@ -26,6 +27,9 @@ export function AppLayout() {
       };
     },
   };
+
+  // Once the first screen is up, fetch the rest of the app's code in the background.
+  useEffect(() => whenIdle(preloadLazyModules), []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

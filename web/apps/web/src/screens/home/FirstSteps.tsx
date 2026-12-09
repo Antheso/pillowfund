@@ -1,17 +1,17 @@
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { loadImportWizard } from '@/app/lazyModules';
 import { AccountDialog } from '@/components/accounts/AccountDialog';
 import { Card } from '@/components/Card';
+import { DownloadBoundary, DownloadFailedText } from '@/components/DownloadFailed';
 import { Mascot } from '@/components/layout/Logo';
+import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { Button } from '@/components/ui/button';
 import type { FocusFallback } from '@/components/useReturnFocus';
 
-// Downloaded when the import button is pointed at or focused, not with Home: most visits
-// never import. The browser fetches the module once, however often this runs.
-const loadImportWizard = () =>
-  import('@/screens/import/ImportWizard').then((module) => ({ default: module.ImportWizard }));
-const ImportWizard = lazy(loadImportWizard);
+// Not downloaded with Home, since most visits never import: it comes once the app is idle.
+const ImportWizard = lazy(() => loadImportWizard().then((wizard) => ({ default: wizard })));
 
 /**
  * Home before the first transaction (docs/mockups/HomeEmpty.dc.html): an invitation in place
@@ -46,8 +46,6 @@ export function FirstSteps({
           <div className="mt-5 flex flex-wrap gap-3">
             {hasAccount ? (
               <Button
-                onPointerEnter={() => void loadImportWizard()}
-                onFocus={() => void loadImportWizard()}
                 onClick={() => {
                   setWizardMounted(true);
                   setImporting(true);
@@ -72,13 +70,27 @@ export function FirstSteps({
 
       <AccountDialog open={adding} onOpenChange={setAdding} focusFallback={focusFallback} />
       {wizardMounted && (
-        <Suspense fallback={null}>
-          <ImportWizard
-            open={importing}
-            onOpenChange={setImporting}
-            focusFallback={focusFallback}
-          />
-        </Suspense>
+        <DownloadBoundary
+          fallback={
+            <ResponsiveDialog
+              open={importing}
+              onOpenChange={setImporting}
+              wide="dialog"
+              title={t('errors.downloadFailed.title')}
+              focusFallback={focusFallback}
+            >
+              <DownloadFailedText />
+            </ResponsiveDialog>
+          }
+        >
+          <Suspense fallback={null}>
+            <ImportWizard
+              open={importing}
+              onOpenChange={setImporting}
+              focusFallback={focusFallback}
+            />
+          </Suspense>
+        </DownloadBoundary>
       )}
     </>
   );
