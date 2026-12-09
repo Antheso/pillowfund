@@ -25,9 +25,6 @@ const formatters = new Map<string, Intl.NumberFormat>();
  * Formats an amount for display: `formatMoney(-320, 'EUR', 'en')` → `"−€3.20"`,
  * `formatMoney(124050, 'UAH', 'uk')` → `"1 240,50 ₴"`. Uses the typographic minus (−).
  * The currency is required on purpose: nothing can fall back to euros by accident.
- *
- * `Intl` gets an exact decimal string (`"-3.20"`), not `cents / 100`: dividing would make a
- * float, which loses cents on very large amounts.
  */
 export function formatMoney(
   cents: Cents,
@@ -35,6 +32,30 @@ export function formatMoney(
   locale: Locale,
   options: FormatMoneyOptions = {},
 ): string {
+  return format(cents, currency, locale, options);
+}
+
+/**
+ * Formats an amount in a currency Pillowfund doesn't support, such as a USD row in a bank
+ * file, only to show it: `formatUnsupportedMoney(-320, 'PLN', 'en')` → `"−zł 3.20"`.
+ * Looks like `formatMoney`; a code that isn't one shows as `¤`. Never use it for money
+ * Pillowfund keeps.
+ */
+export function formatUnsupportedMoney(
+  cents: Cents,
+  code: string,
+  locale: Locale,
+  options: FormatMoneyOptions = {},
+): string {
+  // `Intl` throws on a code that isn't three letters; XXX is ISO 4217's "no currency" (¤).
+  return format(cents, /^[a-z]{3}$/i.test(code) ? code : 'XXX', locale, options);
+}
+
+/**
+ * `Intl` gets an exact decimal string (`"-3.20"`), not `cents / 100`: dividing would make a
+ * float, which loses cents on very large amounts.
+ */
+function format(cents: Cents, currency: string, locale: Locale, options: FormatMoneyOptions) {
   const { sign = 'negative', wholeUnits = false } = options;
   const key = `${currency}|${locale}|${sign}|${String(wholeUnits)}`;
   let formatter = formatters.get(key);

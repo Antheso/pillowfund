@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { currencies } from './currency.ts';
-import { amountInputText, formatMoney, isCents, parseMoney, readAmount } from './money.ts';
+import {
+  amountInputText,
+  formatMoney,
+  formatUnsupportedMoney,
+  isCents,
+  parseMoney,
+  readAmount,
+} from './money.ts';
 
 // Intl output uses non-breaking spaces (U+00A0) in Ukrainian; spell them out to be exact.
 const nbsp = ' ';
@@ -62,6 +69,26 @@ describe('formatMoney', () => {
     expect(formatMoney(100, 'EUR', 'en')).toBe('€1.00');
     expect(formatMoney(100, 'UAH', 'en')).toBe('₴1.00');
     expect(formatMoney(100, 'EUR', 'en')).toBe('€1.00');
+  });
+});
+
+describe('formatUnsupportedMoney', () => {
+  it.each([
+    [124050, 'USD', 'en', '$1,240.50'],
+    [-320, 'PLN', 'en', `${minus}zł${nbsp}3.20`],
+    [-320, 'USD', 'uk', `${minus}3,20${nbsp}$`],
+  ] as const)('formats %i %s in %s as %s', (cents, code, locale, expected) => {
+    expect(formatUnsupportedMoney(cents, code, locale)).toBe(expected);
+  });
+
+  it('shows a plus for positive amounts when asked, but never on zero', () => {
+    expect(formatUnsupportedMoney(320, 'USD', 'en', { sign: 'always' })).toBe('+$3.20');
+    expect(formatUnsupportedMoney(0, 'USD', 'en', { sign: 'always' })).toBe('$0.00');
+  });
+
+  it('shows the amount without a currency when the code is not one', () => {
+    expect(formatUnsupportedMoney(-320, 'EURO', 'en')).toBe(`${minus}¤3.20`);
+    expect(formatUnsupportedMoney(-320, '', 'en')).toBe(`${minus}¤3.20`);
   });
 });
 

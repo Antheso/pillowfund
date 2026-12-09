@@ -113,6 +113,7 @@ export { currencies, type Currency } from './money/currency.ts';
 export {
   amountInputText,
   formatMoney,
+  formatUnsupportedMoney,
   readAmount,
   type AmountReading,
   type Cents,
