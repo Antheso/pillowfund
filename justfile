@@ -18,6 +18,18 @@ dev web_script="dev":
     #!/usr/bin/env bash
     set -euo pipefail
     docker info >/dev/null 2>&1 || { echo "Docker isn't running. Start it first (DynamoDB Local runs in Docker)." >&2; exit 1; }
+    # Stop the previous run if it's still going: closing the terminal or quitting VS Code can
+    # leave it running (just doesn't pass SIGHUP on), and dotnet watch would keep the API's
+    # port. Each run records its process group; KILL, since a detached watcher ignores TERM.
+    pidfile=.dev.pid
+    if old=$(cat "$pidfile" 2>/dev/null) && ps -A -o pgid=,command= | awk -v g="$old" '$1 == g' | grep -qE 'dotnet watch|vite'; then
+        echo "Stopping the previous dev run (process group $old)."
+        kill -KILL -- "-$old" 2>/dev/null || true
+        for _ in 1 2 3 4 5 6 7 8 9 10; do [ -n "$(lsof -nP -iTCP:5080 -iTCP:5173 -sTCP:LISTEN || true)" ] || break; sleep 0.5; done
+    fi
+    ps -o pgid= -p $$ | tr -d ' ' >"$pidfile"
+    taken=$(lsof -nP -iTCP:5080 -iTCP:5173 -sTCP:LISTEN || true)
+    [ -z "$taken" ] || { echo "$taken" >&2; echo "Ports 5080 or 5173 are taken (above) by something else. Stop it first: kill <PID>" >&2; exit 1; }
     docker compose up -d dynamodb
     trap 'kill 0' EXIT
     (cd backend && dotnet watch --project Api/Api.csproj run --launch-profile http) &

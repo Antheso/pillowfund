@@ -13,6 +13,8 @@
 *.key
 # Local HTTPS certificate and key for `just dev-lan` (`just lan-cert`)
 .certs/
+# The running `just dev` process group, so the next run can stop it
+.dev.pid
 
 # Node
 node_modules/
